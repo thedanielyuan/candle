@@ -16,8 +16,8 @@ const assert = require("node:assert/strict");
 const store = new Map();
 const original = "Sat, 12 Dec 2026 08:00:00 GMT";
 const newer = "Sat, 12 Dec 2026 09:00:00 GMT";
-function load(url = "https://example.github.io/candle/#market") {
-  let now = Date.parse(original);
+function load(url = "https://example.github.io/candle/#market", age = 0) {
+  let now = Date.parse(original) + age;
   const page = {calls: 0, reloads: 0, modified: newer, ok: true};
   const location = new URL(url);
   location.reload = () => { page.reloads++; };
@@ -99,6 +99,24 @@ def test_hosted_rechecks_current_path_and_refreshes_only_for_new_versions():
       cached.modified = "Sat, 12 Dec 2026 10:00:00 GMT";
       await cached.tick();
       assert.equal(cached.reloads, 1);
+    """)
+
+
+def test_expired_hosted_snapshot_checks_immediately_then_observes_cooldown():
+    run_js("""
+      assert.equal(load(undefined, 3599999).calls, 0);
+      assert.equal(load("file:///reports/site/index.html?watch=1", 3600000).calls, 0);
+      const page = load(undefined, 3600000);
+      assert.equal(page.calls, 1);
+      assert.equal(page.request.options.method, "HEAD");
+      page.modified = original;
+      await page.tick(119999);
+      assert.equal(page.calls, 1);
+      assert.equal(page.reloads, 0);
+      page.modified = newer;
+      await page.tick(1);
+      assert.equal(page.calls, 2);
+      assert.equal(page.reloads, 1);
     """)
 
 

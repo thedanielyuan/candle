@@ -336,4 +336,9 @@
   }
   setInterval(reloadIfDue, 30000);
   document.addEventListener("visibilitychange", reloadIfDue);
+  // A cached first response may already be a full forecast window behind.
+  if (hosted && Date.now() - origin * 1000 >= 3600000) {
+    lastCheck = 0;
+    reloadIfDue();
+  }
 })();
