@@ -10,7 +10,7 @@ import pytest
 
 from candle.report import sample_report_data
 from candle.report.schema import normalize
-from candle.report.site import PRICE_FEEDS, build_site_view, horizon_label, round_usd
+from candle.report.site import PRICE_FEEDS, PRICE_STREAM, build_site_view, horizon_label, round_usd
 
 
 @pytest.fixture(scope="module")
@@ -298,6 +298,7 @@ def test_live_record_lines(sample):
 
 def test_config_is_json_ready(view):
     cfg = json.loads(json.dumps(view["config"]))
+    assert cfg["stream"] == PRICE_STREAM == "wss://ws-feed.exchange.coinbase.com"
     assert cfg["feeds"] == [[name, url] for name, url in PRICE_FEEDS]
     assert cfg["staleHours"] == 36 and cfg["pollSeconds"] == 30
     assert cfg["origin"] == "2026-12-11T00:00:00Z" and cfg["originPrice"] == 92400.0

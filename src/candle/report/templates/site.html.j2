@@ -162,7 +162,7 @@
 <li class="step"><span class="n" aria-hidden="true">3</span><h3>Past performance</h3><p>We compare forecast ranges with the prices that followed. Sudden news can put prices well outside the range.</p></li>
 </ol>
 {% endif %}
-<p class="fine"><strong>Not financial advice.</strong> {% if not market %}Forecasts use the {{ t(about.forecast_time) }} close.{% endif %} The spot price comes from <span data-live-source>{{ price.source }}</span>. Your browser checks {{ about.feeds }} for price updates. {% if market %}<span data-local-help hidden>Run <code>candle dashboard --watch --open</code> to refresh the hourly forecasts and news.</span><span id="update-help" hidden>While this tab is visible, it checks for new forecasts and headlines every two minutes.</span>{% endif %}</p>
+<p class="fine"><strong>Not financial advice.</strong> {% if not market %}Forecasts use the {{ t(about.forecast_time) }} close.{% endif %} The spot price comes from <span data-live-source>{{ price.source }}</span>. Your browser streams BTC/USD trades from Coinbase. “Live” means the trade is less than a second old by your device’s clock. If the stream drops, snapshots from {{ about.feeds }} show when they were fetched. {% if market %}<span data-local-help hidden>Run <code>candle dashboard --watch --open</code> to refresh the hourly forecasts and news.</span><span id="update-help" hidden>While this tab is visible, it checks for new forecasts and headlines every two minutes.</span>{% endif %}</p>
 </div>
 </section>
 

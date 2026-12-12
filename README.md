@@ -35,7 +35,8 @@ headlines. **Track record** shows how the forecasts performed.
 Use **Price alerts** for a one-shot alert above or below your chosen levels. You can leave
 one field blank. The first live quote to reach a level triggers a banner and disarms both
 levels. Desktop notifications require a separate opt-in and browser support. Keep the tab
-open. Between polls, during outages or while the computer sleeps, a move may go undetected.
+open. Backup snapshots cannot trigger alerts. A move can go undetected if the stream
+drops, the browser suspends the tab or the computer sleeps.
 
 ### Experimental hourly outlook
 
@@ -368,10 +369,18 @@ closes for All. The separate CSV includes every available hourly bar and earlier
 daily OHLCV data without back-adjustment. Exchange outages can leave gaps. Sharp moves in
 the historical list compare closes in overlapping windows, so one move can appear several times.
 
-The browser polls Coinbase, falling back to CoinGecko and Binance, every 30 seconds while
-the page is visible or an alert is armed. If all feeds fail, the page retains the last
-available quote and labels its age. Alert settings use the tab's session storage when available.
-The tab makes no news requests. Article links open the original publisher.
+While the page is visible or a price alert is armed, the browser subscribes to the
+[Coinbase BTC-USD ticker and heartbeat](https://docs.cdp.coinbase.com/exchange/websocket-feed/channels).
+The price updates to the cent as trades arrive. **Live** shows the exchange's trade time
+in UTC and disappears when the trade is a second old by your device's clock or the
+connection drops. A quiet market can leave the last trade on screen with **As of**.
+Network delay, a slow browser or an inaccurate device clock can affect freshness.
+
+If streaming fails, the browser reconnects automatically and checks for backup snapshots
+every 30 seconds from Coinbase, then CoinGecko and Binance. **Snapshot** shows the fetch
+time because these feeds can be cached. If all feeds fail, the last price stays on screen.
+Alert settings use the tab's session storage when available. The tab makes no news requests.
+Article links open the original publisher.
 
 `--watch` refreshes forecasts and input comparisons after each hourly close.
 It checks headlines, order book, open interest and liquidation trades about every ten

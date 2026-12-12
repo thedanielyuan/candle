@@ -98,9 +98,10 @@
     return check;
   }
 
-  // Whole dollars with thousands separators, as the page prints them: "$46,962".
+  // Show even small moves without rounding the spot price to a whole dollar.
+  var dollars = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
   function formatUsd(x) {
-    return "$" + String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return dollars.format(x);
   }
 
   // "▲ 3.1%", "▼ 1.7%", or "0.0%" when it rounds to nothing: the arrow, not only colour, says which way.
@@ -252,7 +253,7 @@
     }
   }
 
-  // Keep polling hidden pages only while the visitor has opted into a price alert.
+  // The spot stream is independent of the forecast and chart snapshots.
   var priceEl = document.querySelector("[data-live-price]");
   var changeEl = document.querySelector("[data-live-change]");
   var statusEl = document.querySelector("[data-live-status]");
@@ -260,7 +261,14 @@
   var feeds = Array.isArray(config.feeds) ? config.feeds : [];
   var pollMs = Math.max(10, num(config.pollSeconds) || 30) * 1000;
   var timeoutMs = 6000;
-  var lastLive = 0, lastTry = 0, busy = false;
+  var freshMs = 1000, silenceMs = 4000;
+  var socket = null, retryTimer, silenceTimer, expiryTimer, backupTimer;
+  var retryMs = 500, latest = null, streaming = false, paused = false;
+
+  function wanted() {
+    return !paused && (document.visibilityState !== "hidden" ||
+      document.querySelector('#alert-button[aria-pressed="true"]'));
+  }
 
   function browserFetch(url) {
     var options = { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" };
@@ -272,13 +280,19 @@
     return window.fetch(url, options);
   }
 
-  function showLive(got) {
-    priceEl.textContent = formatUsd(got.price);
+  function showPrice(got) {
+    var price = formatUsd(got.price);
+    if (priceEl.textContent !== price) priceEl.textContent = price;
+    Array.prototype.forEach.call(sourceEls, function (el) {
+      if (el.textContent !== got.name) el.textContent = got.name;
+    });
     if (got.change !== null) {
       var text = formatChange(got.change);
+      if (dashboard) text = text.replace("▲", "↗").replace("▼", "↘");
+      if (!changeEl.hidden && changeEl.firstChild && changeEl.firstChild.textContent === text) return;
       var delta = document.createElement("span");
-      delta.className = "delta" + (text.charAt(0) === "▲" ? " is-up" : text.charAt(0) === "▼" ? " is-down" : "");
-      delta.textContent = dashboard ? text.replace("▲", "↗").replace("▼", "↘") : text;
+      delta.className = "delta" + (text === "0.0%" ? "" : got.change > 0 ? " is-up" : " is-down");
+      delta.textContent = text;
       changeEl.textContent = "";
       changeEl.appendChild(delta);
       changeEl.appendChild(document.createTextNode(dashboard ? " 24h" : " in 24 hours"));
@@ -286,37 +300,132 @@
     } else {
       changeEl.hidden = true;
     }
-    statusEl.textContent = "Live";
-    statusEl.classList.add("is-live");
-    Array.prototype.forEach.call(sourceEls, function (el) { el.textContent = got.name; });
-    lastLive = Date.now();
-    document.dispatchEvent(new CustomEvent("candle-quote", {detail: got}));
   }
 
-  function showNotLive() {
-    // Keep the last live price, but stop calling it live once it is two polls old.
-    if (!lastLive || Date.now() - lastLive < 2 * pollMs) return;
-    statusEl.classList.remove("is-live");
-    statusEl.textContent = "Last quote " + new Date(lastLive).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  function status(label, time, live) {
+    var text = label + " " + new Date(time).toISOString().slice(11, 19) + " UTC";
+    if (statusEl.textContent !== text) statusEl.textContent = text;
+    statusEl.classList.toggle("is-live", live);
   }
 
-  function poll() {
-    var armed = document.querySelector('#alert-button[aria-pressed="true"]');
-    if (busy || (document.visibilityState === "hidden" && !armed) || !window.fetch || !feeds.length) return;
-    busy = true;
-    lastTry = Date.now();
+  // REST feeds can be cached and lack a trade timestamp. Never label one live,
+  // fire an alert from it, or let a late response replace a streaming price.
+  function backup() {
+    if (!wanted() || backupTimer || streaming || !window.fetch || !feeds.length) return;
+    var timer = backupTimer = setTimeout(function () {
+      backupTimer = null;
+      backup();
+    }, pollMs);
     loadPrice(feeds, browserFetch, timeoutMs).then(function (got) {
-      busy = false;
-      if (got) showLive(got);
-      else showNotLive();
+      if (!got || timer !== backupTimer || !wanted()) return;
+      showPrice(got);
+      var fetched = Date.now();
+      status("Snapshot ·", fetched, false);
+      statusEl.title = got.name + " snapshot fetched " + new Date(fetched).toISOString() + ". Trade time unknown.";
     });
+  }
+
+  function stopBackup() {
+    clearTimeout(backupTimer);
+    backupTimer = null;
+  }
+
+  function expire() {
+    if (streaming) status("As of", latest.time, false);
+  }
+
+  function disconnect() {
+    clearTimeout(retryTimer);
+    clearTimeout(silenceTimer);
+    clearTimeout(expiryTimer);
+    expire();
+    streaming = false;
+    var old = socket;
+    socket = null;
+    if (old) old.close();
+  }
+
+  function failed() {
+    disconnect();
+    if (!wanted()) return;
+    backup();
+    retryTimer = setTimeout(connect, retryMs);
+    retryMs = Math.min(15000, retryMs * 2);
+  }
+
+  function watchConnection() {
+    clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(failed, silenceMs);
+  }
+
+  function receive(event) {
+    var msg;
+    try { msg = JSON.parse(event.data); } catch (_) { return; }
+    if (!msg) return;
+    if (msg.type === "error") return failed();
+    if (msg.product_id !== "BTC-USD" || typeof msg.time !== "string") return;
+    var time = Date.parse(msg.time), age = Date.now() - time;
+    if (!isFinite(time) || age >= freshMs || age < -freshMs) return;
+    if (msg.type === "heartbeat") {
+      // The market can go quiet. A matching heartbeat keeps the socket open,
+      // but only an actual new trade can refresh the badge or trigger an alert.
+      if (streaming && msg.last_trade_id === latest.id) watchConnection();
+      if (streaming && msg.last_trade_id > latest.id) expire();
+      return;
+    }
+    if (msg.type !== "ticker" || !Number.isSafeInteger(msg.trade_id) || msg.trade_id <= 0) return;
+    if (latest && (msg.trade_id <= latest.id || time < latest.time)) return;
+    var quote = parseFeed("Coinbase", {last: msg.price, open: msg.open_24h});
+    if (!quote) return;
+
+    watchConnection();
+    stopBackup();
+    retryMs = 500;
+    streaming = true;
+    latest = {id: msg.trade_id, time: time, name: "Coinbase", price: quote.price, change: quote.change};
+    showPrice(latest);
+    status("Live ·", time, true);
+    statusEl.title = "Coinbase BTC/USD · " + new Date(time).toISOString();
+    clearTimeout(expiryTimer);
+    expiryTimer = setTimeout(expire, freshMs - Math.max(0, age));
+    document.dispatchEvent(new CustomEvent("candle-quote", {detail: latest}));
+    if (!wanted()) disconnect();  // A one-shot alert just disarmed in a hidden tab.
+  }
+
+  function connect() {
+    if (!wanted() || socket) return;
+    if (!window.WebSocket || !config.stream) return backup();
+    var ws;
+    try { ws = new window.WebSocket(config.stream); } catch (_) { return failed(); }
+    socket = ws;
+    watchConnection();
+    ws.onopen = function () {
+      if (socket !== ws) return;
+      ws.send(JSON.stringify({type: "subscribe", product_ids: ["BTC-USD"], channels: ["ticker", "heartbeat"]}));
+    };
+    ws.onmessage = function (event) { if (socket === ws) receive(event); };
+    ws.onerror = ws.onclose = function () { if (socket === ws) failed(); };
+  }
+
+  function sync() {
+    if (!wanted()) {
+      disconnect();
+      stopBackup();
+    } else if (!socket) {
+      clearTimeout(retryTimer);
+      connect();
+    } else if (streaming && Date.now() - latest.time >= freshMs) {
+      expire();  // Timers may have been suspended in the background.
+    }
   }
 
   if (priceEl && changeEl && statusEl) {
-    poll();
-    setInterval(poll, pollMs);
-    document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible" && Date.now() - lastTry > pollMs / 2) poll();
-    });
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("offline", function () { paused = true; sync(); });
+    window.addEventListener("online", function () { paused = false; sync(); });
+    window.addEventListener("pagehide", function () { paused = true; sync(); });
+    window.addEventListener("pageshow", function (event) { if (event.persisted) { paused = false; sync(); } });
+    // Allow the alert script to restore the armed state before checking a hidden tab.
+    Promise.resolve().then(sync);
   }
 })();

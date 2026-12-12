@@ -138,4 +138,4 @@ def test_active_tab_follows_the_scroll_and_keeps_a_clicked_tab(tmp_path):
 def test_number_formatting(tmp_path):
     out = run_js(tmp_path, """done([site.formatUsd(46962.36), site.formatUsd(123456.5), site.formatUsd(999.4),
       site.formatChange(-0.0172), site.formatChange(0.031), site.formatChange(0.0004), site.formatChange(-0.0004)]);""")
-    assert out == ["$46,962", "$123,457", "$999", "▼ 1.7%", "▲ 3.1%", "0.0%", "0.0%"]
+    assert out == ["$46,962.36", "$123,456.50", "$999.40", "▼ 1.7%", "▲ 3.1%", "0.0%", "0.0%"]

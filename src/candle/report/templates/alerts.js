@@ -19,7 +19,7 @@
   const title = document.title;
   button.setAttribute("aria-haspopup", "dialog");
   button.setAttribute("aria-controls", "price-alerts");
-  const usd = price => price.toLocaleString("en-US", {style: "currency", currency: "USD"});
+  const usd = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"}).format;
   const positive = price => Number.isFinite(price) && price > 0;
   const permitted = () => window.Notification && window.Notification.permission === "granted";
   const reached = (levels, price) => (levels.above !== null && price >= levels.above) ||
@@ -137,9 +137,10 @@
   document.addEventListener("candle-quote", event => {
     const quote = event.detail;
     if (!quote || !positive(quote.price)) return;
-    const time = new Date().toISOString().slice(0, 19).replace("T", " ") + " UTC";
+    const time = new Date(quote.time ?? Date.now()).toISOString().slice(0, 19).replace("T", " ") + " UTC";
     const source = typeof quote.name === "string" ? quote.name : "Live feed";
-    byId("alerts-quote").textContent = usd(quote.price) + " · " + source + " · " + time;
+    const label = usd(quote.price) + " · " + source + " · " + time;
+    if (byId("alerts-quote").textContent !== label) byId("alerts-quote").textContent = label;
     if (!state || state.hit || !reached(state, quote.price)) return;
     update({...state, hit: {price: quote.price, source, time}});
     if (state.desktop === true && permitted()) {

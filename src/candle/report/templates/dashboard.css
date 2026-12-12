@@ -320,6 +320,8 @@ html:not(.no-js) .horizon:not(.selected) { display: none; }
 }
 @media (max-width: 350px) {
   .reading .direction-icon { display: none; }
+  .headline h1 { font-size: 18px; gap: 6px; }
+  .headline .status, .symbol { font-size: 11px; }
   .quote { gap: 8px; }
   .quote .change { font-size: 12px; }
 }

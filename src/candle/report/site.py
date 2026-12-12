@@ -18,7 +18,9 @@ from .charts import VARIANTS, FanChart, build_cone
 from .takeaways import beats_always_up, coverage_at
 from .view import daily_price, forecast_knots, time_ref
 
-#: Keyless public endpoints the visitor's browser asks for the live price, in order of preference.
+#: Public BTC-USD ticker and heartbeat, subscribed to directly by the visitor's browser.
+PRICE_STREAM = "wss://ws-feed.exchange.coinbase.com"
+#: Snapshot backups in order of preference when the stream is unavailable.
 PRICE_FEEDS: tuple[tuple[str, str], ...] = (
     ("Coinbase", "https://api.exchange.coinbase.com/products/BTC-USD/stats"),
     ("CoinGecko", "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true"),
@@ -28,7 +30,7 @@ PRICE_FEEDS: tuple[tuple[str, str], ...] = (
 SITE_HISTORY_DAYS = 90
 #: A forecast older than this gets a banner (the visitor's clock decides).
 STALE_HOURS = 36
-#: Seconds between live price updates while the page is visible.
+#: Minimum seconds between backup snapshot requests. Stream updates have no polling interval.
 POLL_SECONDS = 30
 #: Whole-backtest hit rates of the 8-in-10 ranges inside this band read as "8 in 10".
 HOLD_BAND = (0.77, 0.83)
@@ -322,7 +324,7 @@ def build_site_view(data: dict) -> dict:
         "cards": _cards(forecast, knots),
         "direction_note": _direction_note(forecast, knots),
         "track": _track(data),
-        "about": {"feeds": f"{names[0]}, with {_join(names[1:])} as backups",
+        "about": {"feeds": _join(names),
                   "forecast_time": time_ref(forecast["origin"])},
         "config": {
             "origin": fmt.iso(forecast["origin"]),
@@ -330,10 +332,11 @@ def build_site_view(data: dict) -> dict:
             "spotPrice": spot["price"],
             "spotTime": fmt.iso(spot["time"]),
             "staleHours": STALE_HOURS,
+            "stream": PRICE_STREAM,
             "pollSeconds": POLL_SECONDS,
             "feeds": [list(feed) for feed in PRICE_FEEDS],
         },
     }
 
 
-__all__ = ["PRICE_FEEDS", "TABS", "build_site_view", "horizon_label", "round_usd"]
+__all__ = ["PRICE_FEEDS", "PRICE_STREAM", "TABS", "build_site_view", "horizon_label", "round_usd"]

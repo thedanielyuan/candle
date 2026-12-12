@@ -83,7 +83,7 @@ def render_site(data: Mapping, *, live: Mapping | None = None, news: Mapping | N
 
     One self-contained file, like the report; it validates the same way and the same input always
     gives byte-identical output.  Its only outside request is the live price, made by the visitor's
-    browser (see :data:`candle.report.site.PRICE_FEEDS`).
+    browser (see :data:`candle.report.site.PRICE_STREAM` and :data:`candle.report.site.PRICE_FEEDS`).
     """
     normalized = normalize(data)
     view = build_site_view(normalized)

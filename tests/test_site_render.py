@@ -13,7 +13,7 @@ from importlib import resources
 import pytest
 
 from candle.report import render_site, sample_report_data, write_site
-from candle.report.site import PRICE_FEEDS
+from candle.report.site import PRICE_FEEDS, PRICE_STREAM
 from tests.helpers_report import NETWORK_JS, external_references, parse_html
 from tests.test_site_view import dollars, q_price
 
@@ -62,28 +62,28 @@ def test_well_formed_with_four_tabbed_sections(html):
 def outside_requests(html: str) -> list[str]:
     """What the page could ask for outside itself, other than its price feeds (empty when nothing else).
 
-    Every network call in every script counts, not only the first one: the one allowed is the single
-    ``fetch`` call that asks the feeds.
+    Allow one streaming connection and one fallback fetch call site across all scripts.
     """
     found = []
     for finding in external_references(html):
         if finding.startswith("script uses "):
             continue  # counted below: every call, not only the first
         url = re.fullmatch(r"absolute URL '(.*)'", finding)
-        if not (url and url.group(1).startswith(FEED_ORIGINS)):
+        if not (url and (url.group(1) == PRICE_STREAM or url.group(1).startswith(FEED_ORIGINS))):
             found.append(finding)
-    for attrs, js in parse_html(html).scripts:
-        if attrs.get("type") == "application/json":
-            continue
-        found += [f"script uses {m.group(0)!r}" for m in NETWORK_JS.finditer(js) if m.group(0) != "fetch"]
-        calls = len(re.findall(r"\bfetch\s*\(", js))
+    js = "\n".join(body for attrs, body in parse_html(html).scripts if attrs.get("type") != "application/json")
+    allowed = ("fetch", "WebSocket")
+    found += [f"script uses {m.group(0)!r}" for m in NETWORK_JS.finditer(js) if m.group(0) not in allowed]
+    for name in allowed:
+        calls = len(re.findall(rf"\b{name}\s*\(", js))
         if calls > 1:
-            found.append(f"script calls fetch {calls} times")
+            found.append(f"script calls {name} {calls} times")
     return found
 
 
 def test_only_outside_requests_are_the_price_feeds(html):
     assert outside_requests(html) == []
+    assert "new window.WebSocket(config.stream)" in html
 
 
 def test_the_request_check_sees_every_network_call(html):
@@ -94,6 +94,14 @@ def test_the_request_check_sees_every_network_call(html):
         assert any(call in f for f in found), (call, found)
 
 
+def test_the_request_check_rejects_extra_or_unapproved_sockets(html):
+    end = html.rindex("</script>")
+    extra = html[:end] + "new window.WebSocket(config.stream);" + html[end:]
+    assert "script calls WebSocket 2 times" in outside_requests(extra)
+    other = PRICE_STREAM + ".example.org"
+    assert f"absolute URL {other!r}" in outside_requests(html.replace(PRICE_STREAM, other))
+
+
 def test_page_script_hooks_are_present(html):
     page = parse_html(html)
     assert re.search(r'<html lang="en" class="no-js">', html)
@@ -102,8 +110,10 @@ def test_page_script_hooks_are_present(html):
     for hidden_hook in ("data-live-change", "data-stale"):
         assert re.search(rf"<[a-z]+ [^>]*\b{hidden_hook}\b[^>]*\bhidden\b", html), hidden_hook
     scripts = {attrs.get("id"): js for attrs, js in page.scripts}
-    assert set(json.loads(scripts["site-config"])) == {
-        "origin", "originPrice", "spotPrice", "spotTime", "staleHours", "pollSeconds", "feeds"}
+    config = json.loads(scripts["site-config"])
+    assert config["stream"] == PRICE_STREAM
+    assert set(config) == {
+        "origin", "originPrice", "spotPrice", "spotTime", "staleHours", "pollSeconds", "feeds", "stream"}
     assert json.loads(scripts["hover-fan"])["points"]
     assert re.search(r'<figure class="chart" data-hover="fan"[^>]*>.*?<div class="tip"', html, re.S)
 
