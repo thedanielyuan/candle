@@ -1,0 +1,115 @@
+name: Refresh Candle
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '1 * * * *'
+
+permissions:
+  contents: write  # Append to the private state branch.
+
+concurrency:
+  group: candle-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.repository == 'thedanielyuan/candle-engine' && github.event.repository.private && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      CACHE_PATHS: |
+        data/raw
+        artifacts/backtest
+        artifacts/current.json
+        artifacts/runs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out private history and seed data
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: state
+          path: state
+
+      - name: Restore the ledgers and seed a cold cache
+        id: seed
+        run: |
+          mkdir -p artifacts data/raw
+          for file in artifacts/{ledger,shadow,intelligence}.jsonl data/raw/btc_1h.{parquet,meta.json}; do
+            test -s "state/$file" || { echo "::error::Missing private state/$file"; exit 1; }
+          done
+          cp state/artifacts/{ledger,shadow,intelligence}.jsonl artifacts/
+          cp state/data/raw/*.parquet state/data/raw/*.meta.json data/raw/
+          echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+      - name: Restore daily market and model cache over the seed
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CACHE_PATHS }}
+          key: candle-v1-${{ hashFiles('uv.lock', 'src/candle/**/*.py') }}-${{ steps.seed.outputs.day }}
+          restore-keys: |
+            candle-v1-${{ hashFiles('uv.lock', 'src/candle/**/*.py') }}-
+            candle-v1-
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.12.3'
+          python-version: '3.13'
+          enable-cache: true
+
+      - name: Refresh market data, forecasts and news
+        run: |
+          uv sync --locked --no-dev
+          .venv/bin/candle dashboard --jobs 2 --no-tsfm
+
+      - name: Keep the backtest even if publication fails
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CACHE_PATHS }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Append only the three private logs
+        run: |
+          for file in artifacts/{ledger,shadow,intelligence}.jsonl; do
+            cmp -n "$(stat -c %s "state/$file")" "state/$file" "$file"
+            cp "$file" "state/$file"
+          done
+          cd state
+          git add -- artifacts/{ledger,shadow,intelligence}.jsonl
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record Candle observations'
+            git push origin HEAD:state
+          fi
+
+      - name: Validate the public snapshot
+        run: .venv/bin/python scripts/validate_pages.py reports/site/index.html
+
+      - name: Check out the public site with its own deploy key
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: thedanielyuan/candle
+          ref: main
+          path: public-site
+          ssh-key: ${{ secrets.CANDLE_PAGES_KEY }}
+          ssh-strict: true
+
+      - name: Publish only the validated dashboard
+        working-directory: public-site
+        run: |
+          test ! -L index.html
+          install -m 0644 ../reports/site/index.html index.html
+          git add -- index.html
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh Candle dashboard'
+            git push origin HEAD:main
+          fi
