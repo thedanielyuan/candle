@@ -1,0 +1,26 @@
+{
+  "name": "macro",
+  "schema_version": 1,
+  "description": "Yahoo daily closes (spx, nasdaq, dxy, vix, gold, us10y %), stamped at the session date",
+  "source": "yahoo",
+  "columns": [
+    "spx",
+    "nasdaq",
+    "dxy",
+    "vix",
+    "gold",
+    "us10y"
+  ],
+  "fetched_at": "2026-12-12T12:00:30Z",
+  "last_attempt_at": "2026-12-12T12:00:30Z",
+  "mode": "incremental",
+  "fetched_from": "2026-12-01T00:00:00Z",
+  "rows": 4270,
+  "first": "2010-01-04T00:00:00Z",
+  "last": "2026-12-11T00:00:00Z",
+  "rows_added": 0,
+  "dropped_rows": {},
+  "gaps": null,
+  "last_error": null,
+  "last_full_at": "2026-12-11T01:52:59Z"
+}

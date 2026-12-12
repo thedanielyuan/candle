@@ -1,0 +1,37 @@
+{
+  "name": "dvol",
+  "schema_version": 1,
+  "description": "Deribit BTC DVOL implied-volatility index (annualized %), hourly candles stamped at open",
+  "source": "deribit",
+  "columns": [
+    "open",
+    "high",
+    "low",
+    "close"
+  ],
+  "fetched_at": "2026-12-12T12:00:30Z",
+  "last_attempt_at": "2026-12-12T12:00:30Z",
+  "mode": "incremental",
+  "fetched_from": "2026-12-12T07:00:00Z",
+  "rows": 50147,
+  "first": "2021-03-24T00:00:00Z",
+  "last": "2026-12-12T11:00:00Z",
+  "rows_added": 1,
+  "dropped_rows": {},
+  "gaps": {
+    "grid": "1h",
+    "count": 1,
+    "missing": 1,
+    "off_grid": 0,
+    "largest": [
+      {
+        "after": "2026-11-20T19:00:00Z",
+        "before": "2026-11-20T21:00:00Z",
+        "missing": 1
+      }
+    ]
+  },
+  "last_error": null,
+  "resolution": "1h",
+  "last_full_at": "2026-12-11T01:52:59Z"
+}

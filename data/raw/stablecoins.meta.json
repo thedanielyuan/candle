@@ -1,0 +1,29 @@
+{
+  "name": "stablecoins",
+  "schema_version": 1,
+  "description": "DefiLlama total USD-pegged stablecoin supply, stamped at 00:00 UTC of its day",
+  "source": "defillama",
+  "columns": [
+    "total_usd"
+  ],
+  "fetched_at": "2026-12-12T12:00:30Z",
+  "last_attempt_at": "2026-12-12T12:00:30Z",
+  "mode": "incremental",
+  "fetched_from": "2026-12-08T00:00:00Z",
+  "rows": 3300,
+  "first": "2017-11-29T00:00:00Z",
+  "last": "2026-12-11T00:00:00Z",
+  "rows_added": 0,
+  "dropped_rows": {
+    "in_progress": 1
+  },
+  "gaps": {
+    "grid": "1d",
+    "count": 0,
+    "missing": 0,
+    "off_grid": 0,
+    "largest": []
+  },
+  "last_error": null,
+  "last_full_at": "2026-12-11T01:52:59Z"
+}

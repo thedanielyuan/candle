@@ -1,0 +1,27 @@
+{
+  "name": "funding",
+  "schema_version": 1,
+  "description": "Binance USD-M BTCUSDT perpetual funding rate per 8 h, stamped at funding time",
+  "source": "binance-futures",
+  "columns": [
+    "funding_rate"
+  ],
+  "fetched_at": "2026-12-12T12:00:30Z",
+  "last_attempt_at": "2026-12-12T12:00:30Z",
+  "mode": "incremental",
+  "fetched_from": "2026-12-11T08:00:00Z",
+  "rows": 7951,
+  "first": "2019-09-10T08:00:00Z",
+  "last": "2026-12-12T08:00:00Z",
+  "rows_added": 0,
+  "dropped_rows": {},
+  "gaps": {
+    "grid": "8h",
+    "count": 0,
+    "missing": 0,
+    "off_grid": 0,
+    "largest": []
+  },
+  "last_error": null,
+  "last_full_at": "2026-12-11T01:52:59Z"
+}

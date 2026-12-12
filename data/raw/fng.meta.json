@@ -1,0 +1,38 @@
+{
+  "name": "fng",
+  "schema_version": 1,
+  "description": "alternative.me Crypto Fear & Greed index (0-100), stamped at 00:00 UTC of its day",
+  "source": "alternative.me",
+  "columns": [
+    "value"
+  ],
+  "fetched_at": "2026-12-12T12:00:30Z",
+  "last_attempt_at": "2026-12-12T12:00:30Z",
+  "mode": "incremental",
+  "fetched_from": "2026-12-09T00:00:00Z",
+  "rows": 3233,
+  "first": "2018-02-01T00:00:00Z",
+  "last": "2026-12-12T00:00:00Z",
+  "rows_added": 0,
+  "dropped_rows": {},
+  "gaps": {
+    "grid": "1d",
+    "count": 2,
+    "missing": 4,
+    "off_grid": 0,
+    "largest": [
+      {
+        "after": "2018-04-13T00:00:00Z",
+        "before": "2018-04-17T00:00:00Z",
+        "missing": 3
+      },
+      {
+        "after": "2024-10-25T00:00:00Z",
+        "before": "2024-10-27T00:00:00Z",
+        "missing": 1
+      }
+    ]
+  },
+  "last_error": null,
+  "last_full_at": "2026-12-11T01:52:59Z"
+}
