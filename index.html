@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e0f12">
+<meta name="description" content="The Bitcoin price, and where it is likely to be tomorrow, in a week and in a month, with an honest track record. Not financial advice.">
+<title>Bitcoin price and forecast · candle</title>
+<style>
+/* candle public page: the Night look.  System fonts only; no outside resources. */
+:root {
+  --bg: #0a0d14;
+  --raise: #11151e;
+  --border: #1b2130;
+  --ink: #eef1f6;
+  --ink-2: #8b93a7;
+  --ink-3: #6b7385;
+  --soft: #c9cfdb;
+  --accent: #f7931a;
+  --accent-soft: #ffd08a;
+  --close: #e8ecf4;
+  --median: #ffb547;
+  /* the forecast bands, one hue from faint to strong: Bitcoin orange at 16%, 34% and 58% over the
+     background, as solid colours (lightness 0.27 / 0.38 / 0.52; the median line keeps 3.2:1 on the 50% band) */
+  --band95: #302215;
+  --band80: #5b3b16;
+  --band50: #935b17;
+  --grid: #1a1f2b;
+  --axis: #2a3142;
+  --today: #4a4f5c;
+  --up: #3ddc84;
+  --down: #ff7a7a;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; color: var(--ink); line-height: 1.45;
+  font-family: system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: radial-gradient(900px 620px at 0% 0%, rgba(247, 147, 26, 0.16), rgba(247, 147, 26, 0) 70%) no-repeat, var(--bg);
+}
+a { color: var(--accent-soft); }
+a:focus-visible, .chart-svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.skip { position: absolute; left: -9999px; top: 8px; z-index: 30; background: var(--raise); color: var(--ink); padding: 8px 12px; border-radius: 8px; }
+.skip:focus { left: 12px; }
+time .local { color: var(--ink-2); }
+
+/* the sticky tab bar */
+.bar {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(10, 13, 20, 0.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.bar-in { max-width: 980px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 54px; }
+.logo { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 700; font-size: 17px; text-decoration: none; flex: none; }
+.logo svg { width: 14px; height: 19px; display: block; }
+.flame-o { fill: var(--accent); }
+.flame-i { fill: var(--accent-soft); }
+.tabs { display: flex; gap: 20px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; -ms-overflow-style: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs a { color: var(--ink-2); text-decoration: none; font-size: 14px; padding: 16px 1px 15px; transition: color 0.2s, box-shadow 0.2s; }
+.tabs a:hover { color: var(--soft); }
+.tabs a[aria-current="true"] { color: #ffffff; box-shadow: inset 0 -2px 0 var(--accent); }
+
+.stale { margin: 0; padding: 9px 20px; text-align: center; font-size: 14px; color: var(--accent-soft); background: #2a1d0b; border-bottom: 1px solid #4a3116; }
+.notice { max-width: 940px; margin: 16px auto 0; padding: 10px 14px; font-size: 14px; color: var(--accent-soft); border: 1px dashed #4a3116; border-radius: 10px; }
+
+/* sections */
+main { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+.sec { padding: 40px 0 48px; scroll-margin-top: 56px; }
+.sec + .sec { border-top: 1px solid rgba(255, 255, 255, 0.05); }
+h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 6px; }
+.lede { color: var(--ink-2); font-size: 15px; margin: 0 0 20px; max-width: 44em; }
+.js .fade { opacity: 0; transform: translateY(16px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.js .sec.in .fade { opacity: 1; transform: none; }
+
+/* price */
+.eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; font-size: 12.5px; color: var(--ink-2); }
+.eyebrow > span:first-child { letter-spacing: 0.06em; text-transform: uppercase; }
+.status { display: inline-flex; align-items: center; gap: 6px; }
+.status.is-live { color: var(--up); text-transform: uppercase; letter-spacing: 0.06em; }
+.status.is-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--up); animation: livepulse 2s infinite; }
+@keyframes livepulse {
+  0% { box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(61, 220, 132, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(61, 220, 132, 0); }
+}
+.price {
+  margin: 6px 0 6px; font-size: 56px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05;
+  font-variant-numeric: tabular-nums; text-shadow: 0 0 32px rgba(247, 147, 26, 0.28);
+}
+.change { margin: 0; font-size: 14px; color: var(--ink-2); }
+.delta { font-weight: 600; font-variant-numeric: tabular-nums; }
+.delta.is-up { color: var(--up); }
+.delta.is-down { color: var(--down); }
+
+/* the chart (marks drawn by candle.report.charts.FanChart) */
+figure.chart { position: relative; margin: 22px 0 0; }
+.key { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.chart-svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.chart-svg:focus:not(:focus-visible) { outline: none; }
+.chart-svg text { font-family: inherit; }
+.v-medium, .v-narrow { display: none; }
+@media (max-width: 839px) {
+  .v-wide { display: none; }
+  .v-medium { display: block; }
+}
+@media (max-width: 519px) {
+  .v-medium { display: none; }
+  .v-narrow { display: block; }
+}
+.grid { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
+.baseline, .tickmark { stroke: var(--axis); stroke-width: 1; shape-rendering: crispEdges; }
+.tick { fill: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.note { fill: var(--ink-3); font-size: 12px; }
+.label { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.label.strong { fill: var(--median); font-weight: 600; }
+.now { stroke: var(--today); stroke-width: 1; stroke-dasharray: 3 4; }
+.band95 { fill: var(--band95); }
+.band80 { fill: var(--band80); }
+.band50 { fill: var(--band50); }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.line.close { stroke: var(--close); }
+.line.median { stroke: var(--median); }
+.dot.origin { fill: #ffffff; stroke: var(--bg); stroke-width: 2; }
+.hover-layer { pointer-events: none; visibility: hidden; }
+.chart-svg.is-active .hover-layer { visibility: visible; }
+.xhair { stroke: var(--ink-2); stroke-width: 1; }
+.hdot { stroke: var(--bg); stroke-width: 2; visibility: hidden; }
+.hdot.on { visibility: inherit; }
+.hdot-close { fill: var(--close); }
+.hdot-median { fill: var(--median); }
+.tip {
+  position: absolute; z-index: 5; pointer-events: none; min-width: 160px; max-width: 280px;
+  background: var(--raise); color: var(--ink); border: 1px solid var(--axis); border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); padding: 8px 11px; font-size: 13px; line-height: 1.4;
+}
+.tip-title { color: var(--ink-2); font-size: 12px; margin-bottom: 4px; }
+.tip-row { display: flex; align-items: baseline; gap: 6px; }
+.tip-row b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tip-row span { color: var(--ink-2); }
+
+/* forecast cards */
+.cards, .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.card, .stat { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 12px; padding: 14px 16px 15px; }
+.card p, .stat p { margin: 0; }
+.card-name { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; }
+.card-name span { font-weight: 400; color: var(--ink-2); }
+.mid { margin-top: 10px !important; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mid-label { font-size: 12.5px; color: var(--ink-2); }
+.card.is-empty .mid { color: var(--ink-2); }
+.bar-range { position: relative; height: 8px; margin: 16px 0 11px; border-radius: 4px; background: rgba(255, 255, 255, 0.09); }
+.bar-range .b95, .bar-range .b80 { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.bar-range .b95 { background: rgba(247, 147, 26, 0.3); }
+.bar-range .b80 { background: var(--accent); }
+.bar-range .start { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: #ffffff; }
+.bar-range .median { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #ffe0ad; box-shadow: 0 0 0 2px #141924; }
+.range { font-size: 14px; font-variant-numeric: tabular-nums; }
+.up { margin-top: 3px !important; font-size: 13px; color: var(--ink-2); }
+.direction { margin: 16px 0 0; font-size: 14px; color: var(--ink-2); max-width: 44em; }
+
+/* track record */
+.stat .big { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat .lbl { margin-top: 4px; font-size: 13px; color: var(--ink-2); }
+.stat .txt { margin-top: 10px; font-size: 13.5px; color: var(--soft); }
+.live-record { margin: 18px 0 0; font-size: 14px; color: var(--ink-2); }
+.live-record strong { color: var(--ink); font-weight: 600; }
+
+/* about */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.step .n { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 9px; font-weight: 700; font-size: 13px; color: var(--bg); background: var(--accent); }
+.step h3 { margin: 0 0 4px; font-size: 15px; }
+.step p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.fine { margin: 24px 0 0; font-size: 14px; color: var(--ink-2); max-width: 46em; }
+.fine strong { color: var(--ink); }
+.foot { max-width: 980px; margin: 0 auto; padding: 22px 20px 36px; font-size: 13px; color: var(--ink-3); border-top: 1px solid rgba(255, 255, 255, 0.05); }
+
+/* phones */
+@media (max-width: 480px) {
+  .bar-in { padding: 0 14px; gap: 14px; }
+  .tabs { gap: 16px; }
+  .tabs a { font-size: 13.5px; }
+  main { padding: 0 14px; }
+  .sec { padding: 30px 0 38px; }
+  h2 { font-size: 23px; }
+  .price { font-size: 42px; }
+  .foot { padding: 20px 14px 30px; }
+}
+@media (max-width: 360px) {
+  .logo span, .logo { font-size: 15px; }
+  .tabs { gap: 13px; }
+  .tabs a { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .js .fade { opacity: 1; transform: none; transition: none; }
+  .status.is-live::before { animation: none; }
+}
+@media (forced-colors: active) {
+  .band95, .band80, .band50 { fill: Canvas; stroke: CanvasText; }
+  .line { stroke: CanvasText; }
+  .bar-range .b80, .bar-range .b95 { background: CanvasText; }
+}
+@media print {
+  .bar, .stale, .tip { display: none; }
+  .js .fade { opacity: 1; transform: none; }
+}
+/* Point-in-time sources use their own clocks, independent of price history. */
+.observations { scroll-margin-top: 112px; margin: 10px 0 30px; padding: 26px 0 0; border-top: 1px solid var(--border); }
+.observations .ob-heading { flex-wrap: wrap; }
+.dashboard .observations h2 { font-size: 24px; }
+.observations p, .ob-tone p { margin: 9px 0 0; color: var(--soft); line-height: 1.55; font-size: 14px; }
+.observations .hint { margin: 8px 0 19px; }
+.ob-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px;
+  background: #32343b; border-radius: 16px; overflow: hidden; border: 1px solid #32343b;
+}
+.ob-grid article { display: flex; flex-direction: column; padding: 21px 22px 18px; background: var(--raise); }
+.observations h3 { margin: 0; font-size: 15px; font-weight: 550; letter-spacing: -.01em; color: var(--soft); }
+.ob-value { display: block; font-size: 21px; font-weight: 590; letter-spacing: -.025em; margin: 11px 0 4px; overflow-wrap: anywhere; }
+.ob-age, .ob-source, .ob-pair { font-size: 12px; color: var(--ink-2); line-height: 1.55; }
+.ob-source { margin-top: auto; padding-top: 16px; }
+.ob-stale { color: var(--accent-soft); font-weight: 600; }
+.ob-book { height: 5px; margin: 15px 0 6px; background: var(--down); border-radius: 3px; overflow: hidden; }
+.ob-book div { height: 100%; background: var(--up); }
+.ob-pair { display: flex; justify-content: space-between; gap: 3px 8px; flex-wrap: wrap; color: var(--soft); }
+.ob-pair span:first-child { color: var(--up); }
+.ob-pair span + span { color: var(--down); }
+.ob-calendar { margin-top: 26px; }
+.ob-calendar h3 { font-size: 19px; color: var(--ink); }
+.ob-calendar p { color: var(--ink-2); }
+.ob-events { padding: 0; margin: 17px 0 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 30px; list-style: none; }
+.ob-events li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 12px;
+  border-top: 1px solid var(--border); padding-block: 12px; font-size: 14px; line-height: 1.4; }
+.ob-events time { color: var(--soft); }
+.ob-events li[hidden] { display: none; }
+.ob-events a, .ob-source a { color: var(--accent-soft); text-underline-offset: 3px; }
+.ob-tone { padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.ob-tone b { font-size: 16px; font-weight: 550; }
+.ob-tone .row { flex-wrap: wrap; }
+.ob-tag { color: var(--soft); }
+@media (max-width: 930px) {
+  .ob-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ob-events { grid-template-columns: 1fr; }
+}
+@media (max-width: 650px) {
+  .ob-grid { grid-template-columns: minmax(0, 1fr); }
+  .ob-value { font-size: 19px; margin-top: 7px; }
+  .ob-grid article { padding: 17px; }
+  .ob-source { padding-top: 10px; }
+  .ob-events li { font-size: 13px; }
+  .ob-events time { flex-basis: 100%; }
+}
+/* Shared quote, navigation and charts. All colors and type work offline. */
+.dashboard {
+  --bg: #0e0f12;
+  --raise: #18191e;
+  --border: #292b31;
+  --ink: #f6f6f7;
+  --soft: #ccced6;
+  --ink-2: #9fa2ae;
+  --ink-3: #868994;
+  --accent: #ffab43;
+  --accent-soft: #ffc882;
+  --forecast: #b49afe;
+  --up: #51d6a2;
+  --down: #ff8189;
+  --grid: #282a31;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.dashboard :is(main,.bar-in,.foot,.notice) { width: min(1080px, 90%); max-width: none; padding-inline: 0; }
+.dashboard .bar { background: #0e0f12ef; border-color: var(--border); }
+.dashboard .bar-in { display: grid; grid-template-columns: 1fr auto 1fr; min-height: 74px; }
+.dashboard .logo { justify-self: start; font-size: 26px; line-height: 1; font-weight: 690; letter-spacing: -.055em; }
+.dashboard .logo svg { width: 24px; height: 30px; }
+.dashboard .flame-i { fill: #ffe4a9; }
+.dashboard .tabs { gap: clamp(20px, 3.2vw, 40px); align-self: stretch; }
+.dashboard .tabs a { display: flex; align-items: center; padding: 0 1px; font-size: 15px; font-weight: 500; }
+.dashboard .tabs a[aria-current] { color: var(--ink); box-shadow: inset 0 -2px var(--accent); }
+.dashboard button, .dashboard summary { cursor: pointer; font: inherit; }
+.dashboard button { background: transparent; border: none; color: var(--ink-2); }
+.dashboard :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.dashboard .tabs a:focus-visible { outline-offset: -3px; }
+.dashboard .sec + .sec { border: 0; }
+.dashboard main > section:focus { outline: none; }
+.dashboard :is(#alert-button,.story,.move,.foot) svg, .direction-icon {
+  width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.75;
+  stroke-linejoin: round; stroke-linecap: round; flex-shrink: 0;
+}
+#alert-button {
+  display: flex; justify-self: end; gap: 9px; align-items: center; padding: 10px 15px;
+  border: 1px solid #35363e; background: #191a20; border-radius: 12px;
+  color: var(--ink); font-weight: 550; font-size: 14px; line-height: 1.25;
+}
+#alert-button:hover { background: var(--border); }
+.dashboard main { flex: 1 0 auto; }
+.dashboard main > section { padding: clamp(32px, 5.5vh, 64px) 0 44px; scroll-margin-top: 110px; }
+.dashboard h2 { margin: 0; font-weight: 640; font-size: 30px; letter-spacing: -.035em; }
+.dashboard .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.dashboard .positive, .dashboard .is-up { color: var(--up); }
+.dashboard .negative, .dashboard .is-down { color: var(--down); }
+.dashboard :is(.hint, .lede, .fine, .live-record) { color: var(--ink-2); font-size: 15px; line-height: 1.6; max-width: 48em; }
+.dashboard :is(.hint, .lede) { margin: 10px 0 24px; }
+.dashboard small { font-size: 13px; color: var(--ink-2); font-weight: 400; }
+.dashboard .foot {
+  display: flex; align-items: center; justify-content: space-between; color: var(--ink-3);
+  font-size: 13px; border-top: 1px solid var(--border); padding-block: 21px 25px;
+}
+.foot a { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); text-decoration: none; }
+.foot a:hover, .dashboard .tabs a:hover { color: var(--ink); }
+.no-js .segments, .no-js .plot, .legend.history-only span:not(:first-child) { display: none; }
+
+/* Forecast */
+.headline { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.headline h1 {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  font-size: 23px; font-weight: 610; line-height: 1.28; letter-spacing: -.03em; margin: 0;
+}
+.coin {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  transform: rotate(14deg); font: bold 24px/1 Arial, sans-serif;
+  background: #ff9e24; color: white;
+}
+.symbol, .headline .status { color: var(--ink-2); font-size: 15px; font-weight: 450; letter-spacing: 0; }
+.headline .status { font-size: 13px; gap: 4px; margin-left: 6px; }
+.headline .status.is-live { gap: 8px; color: var(--ink-2); letter-spacing: 0; font-weight: 500; text-transform: none; }
+.headline .status.is-live::before { animation: none; box-shadow: 0 0 0 4px #51d6a216; }
+.quote { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-top: 13px; }
+.quote [data-live-price] { font-size: clamp(48px, 5vw, 64px); font-weight: 600; letter-spacing: -.055em; line-height: 1.06; }
+.quote .change { display: inline-flex; gap: 9px; align-items: center; margin-top: 9px; font-size: 15px; }
+.quote .delta { font-size: 16px; padding: 4px 9px; border-radius: 8px; background: var(--raise); }
+.quote .is-down { background: #ff717d18; }
+.quote .is-up { background: #51d6a219; }
+.segments {
+  display: inline-flex; gap: 3px; padding: 4px; color: var(--ink-2); font-size: 14px;
+  font-weight: 500; background: #191a1f; border: 1px solid var(--border); border-radius: 13px;
+}
+.headline .segments { margin-bottom: 4px; }
+.segments button { padding: 8px 17px; flex: 1 0 auto; white-space: nowrap; border-radius: 9px; transition: background .15s; }
+.segments button:hover { color: var(--ink); }
+.segments button[aria-pressed="true"] {
+  color: var(--ink); background: #33353e; box-shadow: 0 1px 4px #0004, inset 0 1px #ffffff0c;
+}
+.plot { position: relative; margin: clamp(22px, 3.5vh, 40px) 0 0; }
+.plot svg { width: 100%; display: block; height: clamp(260px, 35vh, 390px); touch-action: pan-y; overflow: visible; }
+.plot text { font-family: inherit; font-size: 12.5px; fill: var(--ink-3); }
+.plot .grid { stroke-dasharray: 4 5; }
+.plot .trace, .plot .bounds, .plot .projected { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.plot .trace { stroke-width: 2.5; stroke: var(--accent); }
+.plot .boundary { stroke: #666974; stroke-dasharray: 4 5; }
+.plot .bounds { stroke: var(--forecast); opacity: .48; stroke-width: 1.25; }
+.plot .projected { stroke: var(--forecast); stroke-width: 2.5; stroke-dasharray: 6 6; }
+.plot .forecast-label { fill: var(--forecast); font-weight: 550; font-size: 13px; }
+.plot .tag-bg { fill: #231f30; }
+.plot .tag { fill: #cbb7f5; font-size: 13px; font-weight: 550; }
+.plot .central .tag-bg { fill: #423262; }
+.plot .central .tag { fill: #eee6ff; font-weight: 650; }
+.plot figcaption { color: var(--ink-2); margin-top: 22px; font-size: 13px; }
+.plot .tip { top: 0; min-width: 0; max-width: 100%; white-space: pre-line; line-height: 1.7; }
+.legend { display: flex; align-items: center; gap: 24px; }
+.legend span { display: inline-flex; gap: 8px; align-items: center; }
+.legend span::before { content: ""; width: 19px; border-top: 2.5px solid var(--accent); }
+.legend span:nth-child(2)::before { border-top: 2.5px dashed var(--forecast); }
+.legend span:nth-child(3)::before { width: 15px; height: 11px; border: 1px solid #b49afe66; border-radius: 3px; background: #b49afe40; }
+.outlook {
+  display: grid; grid-template-columns: 2fr 3fr; align-items: center;
+  margin-top: 24px; padding: 24px 32px; column-gap: 24px;
+  border: 1px solid var(--border); border-radius: 18px; background: var(--raise);
+}
+.ended:not([hidden]) + .reading { display: none; }
+.ended h2 { color: var(--accent); }
+.outlook[data-available="false"] { grid-template-columns: 1fr; }
+.outlook noscript { grid-column: 1 / -1; margin-top: 12px; font-size: 14px; }
+.reading { display: flex; gap: 17px; align-items: center; }
+.outlook h2 { font-size: 22px; font-weight: 600; letter-spacing: -.03em; line-height: 1.25; }
+.outlook p, .estimate span { font-size: 14px; margin: 5px 0 0; color: var(--ink-2); }
+.reading .direction-icon {
+  width: 46px; height: 46px; padding: 11px; background: #b49afe19; color: var(--forecast);
+  border-radius: 50%; stroke-width: 2;
+}
+.reading .direction-icon.up { color: var(--up); background: #51d6a219; margin: 0 !important; }
+.reading .direction-icon.down { color: var(--down); background: #ff717d18; transform: scaleY(-1); }
+.estimates { display: grid; grid-template-columns: repeat(3,1fr); border-left: 1px solid #34353d; }
+.estimate { justify-self: center; }
+.estimate small { font: inherit; }
+.estimate.median strong { color: #cebaff; }
+.estimate strong { display: block; font-size: clamp(19px, 2vw, 24px); line-height: 1.25; letter-spacing: -.03em; font-weight: 580; margin-top: 4px; }
+.expired, .deadline strong { color: var(--accent); font-weight: 550; }
+.no-js .outlook { margin-bottom: 18px; }
+
+/* Experimental hourly estimates are independent of the selected daily period. */
+.hourly { padding-top: 26px; margin-top: 32px; border-top: 1px solid var(--border); }
+.hourly .row { flex-wrap: wrap; gap: 4px 10px; }
+.dashboard .hourly h2 { display: flex; align-items: center; gap: 12px; font-size: 21px; }
+.hourly h2 small {
+  padding: 3px 8px; border-radius: 6px; background: #b49afe19;
+  color: #cbb7f5; font-weight: 500; letter-spacing: 0;
+}
+.hourly p, .hourly .regime, .hourly-record p { font-size: 14px; color: var(--ink-2); line-height: 1.6; margin: 9px 0 0; }
+.hourly .regime { margin: 0; }
+.hourly b { color: var(--ink); font-weight: 550; }
+.hourly-grid {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 18px 0 12px;
+  background: var(--raise); border: 1px solid var(--border); border-radius: 16px;
+}
+.hourly-grid article { padding: 20px clamp(16px,2vw,24px); font-size: 14px; }
+.hourly-grid article + article { border-left: 1px solid #34353d; }
+.hourly-grid h3, .hourly-record h3 { margin: 0; font-size: 17px; font-weight: 590; letter-spacing: -.02em; }
+.hourly-grid strong { font-weight: 540; font-size: 13px; }
+.hourly-grid .signal:not(.positive,.negative) { color: var(--soft); }
+.hourly-grid .expired:not([hidden]) + .signal { display: none; }
+.hourly-grid .odds { margin-top: 18px; font-size: 13px; color: var(--soft); }
+.hourly-grid .odds b { margin-left: 2px; font-size: 15px; }
+.split-odds { background: var(--down); height: 5px; border-radius: 5px; margin: 6px 0 14px; overflow: hidden; }
+.split-odds span { display: block; background: var(--up); height: 100%; }
+.hourly-record p { max-width: 60em; margin: 0 0 12px; }
+.hourly-record h3 { margin: 22px 0 6px; }
+.hourly-record .score-wrap { margin-bottom: 12px; }
+.hourly-record th:first-child { position: sticky; left: 0; background: var(--bg); }
+.hourly-record .scores th, .hourly-record .scores td { padding: 10px; }
+.hourly-record .scores td[colspan] { text-align: left; color: var(--ink-2); }
+.hourly-record details summary { padding-block: 12px; font-size: 15px; }
+@media (max-width: 840px) {
+  .hourly-grid { grid-template-columns: 1fr; }
+  .hourly-grid article { padding: 16px 18px; }
+  .hourly-grid article + article { border: none; border-top: 1px solid #34353d; }
+  .hourly-grid .odds { margin-top: 9px; }
+  .split-odds { margin-bottom: 9px; }
+  .hourly p, .hourly-record p, .hourly .regime { font-size: 13px; }
+  .dashboard .hourly h2 { font-size: 19px; }
+}
+
+/* Market, news and the optional details */
+.dashboard :is(#news,#about) { max-width: 790px; margin-inline: auto; }
+.dashboard :is(dl,dd) { margin: 0; }
+.dashboard dt { font-size: 14px; color: var(--ink-2); }
+.dashboard dd { font-size: 18px; font-weight: 580; }
+.dashboard summary {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 0; color: var(--soft); font-size: 17px; font-weight: 550; list-style: none;
+}
+.dashboard summary::-webkit-details-marker { display: none; }
+.dashboard summary::after {
+  content: ""; width: 9px; height: 9px; transform: rotate(45deg);
+  border: solid var(--ink-2); border-width: 0 1.5px 1.5px 0; margin-right: 6px;
+}
+.dashboard details[open] summary::after { transform: rotate(225deg); }
+.dashboard details[open] { padding-bottom: 24px; }
+.dashboard .market-stats { display: grid; grid-template-columns: repeat(4,auto); justify-content: space-between; gap: 18px; margin: 32px 0; }
+.market-stats dd { margin-top: 6px; }
+.chart-tools { flex-wrap: wrap; }
+.risk .segments, .horizon { max-width: 510px; margin-inline: auto; }
+.risk .segments { display: flex; }
+.risk .hint { margin: 5px auto 20px; max-width: 510px; }
+.deadline { color: var(--ink-2); font-size: 12px; padding: 13px 0 0; }
+.expired, .deadline strong { color: var(--accent); font-size: 13px; }
+.horizon { padding-bottom: 4px; }
+html:not(.no-js) .horizon:not(.selected) { display: none; }
+.move { margin-top: 12px; }
+.move b { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; }
+.move strong { font-size: 24px; line-height: 1.3; letter-spacing: -.02em; font-weight: 650; }
+.move .row:last-child { color: var(--ink-2); font-size: 12px; }
+.meter { margin: 5px 0 7px; height: 6px; background: #2b313a; border-radius: 9px; }
+.meter span { display: block; height: 100%; background: currentColor; border-radius: inherit; }
+.target { font-size: 13px; line-height: 1.55; color: var(--ink-2); margin-top: 19px; border-block: 1px solid var(--border); padding: 11px 0; }
+.target b { color: var(--ink); font-weight: 550; font-size: 14px; }
+.target .row + .row { margin-top: 4px; }
+.risk .bottom { margin: 8px auto 0; font-size: 14px; }
+
+#news > .row { margin-bottom: 16px; }
+#news > .row small { text-align: right; }
+.story { display: flex; align-items: center; justify-content: space-between; gap: 20px; text-decoration: none; color: var(--ink); padding: 22px 0; line-height: 1.5; font-size: 18px; font-weight: 530; }
+.story:hover, .dashboard summary:hover { color: var(--accent); }
+.story small { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 6px; }
+.story small b { color: var(--accent-soft); font-weight: 550; }
+.story svg { color: var(--ink-2); }
+.story + .story, .dashboard details, .pulse dl .row + .row { border-top: 1px solid var(--border); }
+.pulse dl .row { padding: 12px 0; }
+.pulse dt { color: var(--soft); font-size: 15px; }
+.pulse dt small { display: block; margin-top: 2px; }
+.pulse .event { font-size: 14px; line-height: 2; color: var(--soft); }
+.dashboard .stat { background: var(--raise); padding: 24px; border-radius: 14px; border-color: var(--border); }
+.dashboard .stat .big { font-weight: 560; }
+.dashboard .stat :is(.txt,.lbl) { font-size: 14px; line-height: 1.55; }
+.test-detail { margin-top: 32px; }
+.score-wrap { overflow-x: auto; }
+.scores { width: 100%; text-align: right; font-size: 14px; white-space: nowrap; border-collapse: collapse; }
+.scores th, .scores td { padding: 12px; border-bottom: 1px solid var(--border); }
+.scores th { font-weight: 500; color: var(--ink-2); }
+.scores th:first-child { text-align: left; }
+.guide > div { padding: 20px 0; border-block-start: 1px solid var(--border); }
+.guide dt { color: var(--ink); font-size: 17px; font-weight: 600; }
+.guide dd { color: var(--soft); font-size: 15px; line-height: 1.65; font-weight: 400; margin-top: 6px; }
+@media (max-width: 1030px) {
+  .dashboard :is(main,.bar-in,.foot,.notice) { width: 92%; }
+  .outlook { padding: 23px; gap: 18px; grid-template-columns: 1fr 1.25fr; }
+  .reading { gap: 12px; }
+  .outlook h2 { font-size: 20px; }
+  .outlook p, .estimate span { font-size: 13px; }
+  .estimate strong { font-size: 18px; }
+  .segments button { padding-inline: 13px; }
+}
+@media (max-width: 840px) {
+  .dashboard .bar-in { grid-template-columns: auto 1fr auto; }
+  .dashboard .tabs { justify-content: center; gap: 18px; }
+  .dashboard .tabs a { font-size: 14px; }
+  .outlook { grid-template-columns: 1fr; gap: 20px; }
+  .outlook :is(.reading,.ended) { grid-column: 1 / -1; padding-bottom: 19px; border-bottom: 1px solid var(--border); }
+  .estimates { grid-template-columns: repeat(3,auto); justify-content: space-between; border: 0; }
+  .chart-tools .segments { font-size: 13px; }
+  .dashboard .stats { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .dashboard :is(main,.bar-in,.foot,.notice) { width: calc(100% - 40px); }
+  .dashboard .bar-in { grid-template-columns: 1fr auto; padding-top: 13px; gap: 4px; }
+  .dashboard .logo { font-size: 23px; gap: 6px; }
+  .dashboard .logo svg { width: 21px; height: 26px; }
+  .dashboard .tabs { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 10px; }
+  .dashboard .tabs a { padding: 14px 0; }
+  #alert-button { padding: 9px 12px; font-size: 13px; }
+  .dashboard main > section { padding-block: 22px 28px; }
+  .dashboard main h2 { font-size: 23px; }
+  .headline { flex-direction: column; align-items: stretch; gap: 16px; }
+  .headline h1 { font-size: 20px; gap: 8px; }
+  .coin { width: 27px; height: 27px; font-size: 20px; }
+  .symbol { font-size: 13px; }
+  .headline .status { font-size: 12px; margin-inline-start: 4px; }
+  .quote { gap: 5px 14px; margin-top: 9px; }
+  .quote [data-live-price] { font-size: clamp(36px, 11.8vw, 48px); }
+  .quote .change, .quote .delta { font-size: 13px; }
+  .quote .change { margin-top: 5px; gap: 6px; }
+  .quote .delta { padding: 4px 7px; }
+  .segments { width: 100%; font-size: 13px; }
+  .segments button { padding: 8px; }
+  .headline .segments { margin: 0; }
+  .plot { margin-top: 24px; }
+  .plot svg { height: clamp(200px, 27vh, 270px); }
+  .plot text, .plot .tag { font-size: 11px; }
+  .plot .trace { stroke-width: 2; }
+  .plot .forecast-label { font-size: 11px; }
+  .plot figcaption { font-size: 12px; flex-wrap: wrap; margin-top: 17px; }
+  .legend { gap: 16px; }
+  .legend span { gap: 6px; }
+  .legend span::before { width: 16px; }
+  .issued { color: var(--ink-3); }
+  .outlook { margin-top: 18px; padding: 16px 18px; gap: 14px 18px; border-radius: 15px; }
+  .outlook :is(.reading,.ended) { gap: 12px; padding-bottom: 14px; }
+  .reading .direction-icon { width: 37px; height: 37px; padding: 8px; }
+  .dashboard .outlook h2 { font-size: 18px; }
+  .outlook p, .estimate span { font-size: 12px; margin-top: 3px; }
+  .estimate strong { font-size: clamp(15px, 4.3vw, 19px); margin-top: 3px; }
+  .dashboard .foot { font-size: 12px; padding-block: 16px 20px; }
+  .dashboard .market-stats { grid-template-columns: repeat(2,1fr); }
+  .story { font-size: 16px; gap: 12px; }
+  .dashboard small { font-size: 12px; }
+  .target .row { flex-wrap: wrap; }
+}
+@media (max-width: 430px) {
+  .estimate small { display: none; }
+}
+@media (max-width: 380px) {
+  .dashboard :is(main,.bar-in,.foot,.notice) { width: calc(100% - 28px); }
+  .dashboard .tabs a { font-size: 13px; }
+  .outlook { padding: 14px; gap: 12px; }
+  .reading .direction-icon { width: 31px; height: 31px; padding: 7px; }
+  .outlook p, .estimate span { font-size: 11.5px; }
+  .estimate strong { font-size: 14px; }
+  .segments button { padding-inline: 5px; }
+}
+@media (max-width: 350px) {
+  .reading .direction-icon { display: none; }
+  .quote { gap: 8px; }
+  .quote .change { font-size: 12px; }
+}
+@media (min-width: 841px) and (max-height: 790px) {
+  .dashboard main > section { padding-block: 26px; }
+  .outlook { margin-top: 18px; padding-block: 19px; }
+  .plot { margin-top: 21px; }
+  .plot figcaption { margin-top: 14px; }
+}
+@media (forced-colors: active) {
+  .plot :is(.trace,.projected,.bounds) { stroke: CanvasText; }
+  .segments button[aria-pressed="true"] { outline: 1px solid Highlight; }
+}
+@media print {
+  .dashboard .bar { display: none; }
+}
+.no-js #alert-button, #price-alerts:not([open]) { display: none; }
+#alert-button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+#price-alerts {
+  width: min(450px, calc(100% - 28px)); max-width: none; margin: auto;
+  padding: clamp(18px, 4vw, 26px); border: 1px solid var(--border); border-radius: 18px;
+  font: inherit; color: var(--ink); background: var(--raise); box-shadow: 0 18px 70px #0008;
+}
+#price-alerts::backdrop { background: rgba(3, 6, 12, 0.76); }
+#alerts-form { display: grid; gap: 16px; font-size: 14px; line-height: 1.5; }
+#alerts-form p { margin: 0; color: var(--soft); }
+#alerts-form .alerts-note { font-size: 13px; color: var(--ink-2); }
+#alerts-form #alerts-quote { font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums; }
+#alerts-form #alerts-error { color: var(--down); }
+#alerts-form #alerts-error:empty { display: none; }
+.alerts-heading, .alerts-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#alerts-heading { margin: 0; font-size: 21px; font-weight: 650; letter-spacing: -0.02em; }
+#alerts-form button, #alerts-dismiss {
+  border-radius: 9px; color: var(--ink); border: 1px solid var(--border);
+  font: inherit; font-weight: 600; padding: 10px 15px; background: var(--bg); cursor: pointer;
+}
+#alerts-form button:hover, #alerts-dismiss:hover { border-color: var(--accent); }
+#alerts-form #alerts-close {
+  background: transparent; border: 0; color: var(--soft); padding: 0; font-size: 24px;
+  line-height: 1; width: 32px; height: 32px; flex: none; margin-right: -6px;
+}
+#alerts-form #alerts-close:hover { color: var(--accent); }
+#alerts-form #alerts-save { color: var(--bg); background: var(--accent); margin-left: auto; }
+#alerts-form #alerts-save:disabled { cursor: wait; color: var(--ink); background: var(--border); }
+.alerts-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.alerts-fields label { display: grid; min-width: 0; gap: 6px; font-weight: 600; }
+.alerts-fields label:first-child { color: var(--up); }
+.alerts-fields label:last-child { color: var(--down); }
+.alerts-fields input {
+  width: 100%; min-width: 0; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums;
+  color: var(--ink); background: var(--bg); border: 1px solid var(--border);
+  border-radius: 9px; padding: 10px;
+}
+#alerts-desktop-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+#alerts-desktop { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+#alerts-banner {
+  position: fixed; z-index: 50; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%;
+  transform: translateX(-50%); width: min(560px, calc(100% - 28px)); padding: 14px 16px;
+  display: flex; align-items: center; gap: 16px; font-size: 14px; font-variant-numeric: tabular-nums;
+  border-radius: 12px; background: var(--raise); color: var(--ink);
+  border: 1px solid var(--border); border-left: 4px solid var(--up); box-shadow: 0 10px 42px #0008;
+}
+#alerts-banner[data-side="down"] { border-left-color: var(--down); }
+#alerts-message { overflow-wrap: anywhere; }
+#alerts-dismiss { margin-left: auto; padding: 8px 12px; }
+#price-alerts :focus-visible, #alerts-dismiss:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 380px) {
+  .alerts-fields { grid-template-columns: 1fr; }
+  #alerts-banner { flex-direction: column; gap: 8px; }
+}
+</style>
+</head>
+<body class="dashboard">
+<a class="skip" href="#price">Skip to the price</a>
+<header class="bar">
+<div class="bar-in">
+<a class="logo" href="#price" aria-label="Candle home">
+<svg viewBox="0 0 26 32" aria-hidden="true"><path class="flame-o" d="M12 1c7 4 13 12 13 19a12 12 0 0 1-24 0c0-4 2-7 5-10 .1 3 1 4.5 2.6 5.5C12 12 14 6 12 1Z"/><path class="flame-i" d="M13 14c0 6-6 7-6 12a6 6 0 0 0 12 0c0-5-3-9-6-12Z"/></svg>candle</a>
+<nav class="tabs" aria-label="Sections">
+<a href="#price">Forecast</a>
+<a href="#market">Market</a>
+<a href="#news">News</a>
+<a href="#track-record">Track record</a>
+</nav>
+<button id="alert-button" type="button" aria-label="Price alerts" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20a2.4 2.4 0 0 0 4 0"/></svg><span>Price alerts</span></button>
+</div>
+</header>
+<dialog id="price-alerts" aria-labelledby="alerts-heading" aria-describedby="alerts-help">
+  <form method="dialog" id="alerts-form" autocomplete="off">
+    <div class="alerts-heading">
+      <h2 id="alerts-heading">Bitcoin price alerts</h2>
+      <button id="alerts-close" type="button" aria-label="Close price alerts">×</button>
+    </div>
+    <p id="alerts-quote">Waiting for a live quote.</p>
+    <p id="alerts-help">Set one or both levels. The defaults come from the 1-hour forecast. The first live quote at or beyond a level triggers one alert and stops both checks.</p>
+    <div class="alerts-fields">
+      <label>At or above ($)
+        <input id="alerts-above" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="Optional"
+value="48144.65">
+      </label>
+      <label>At or below ($)
+        <input id="alerts-below" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="Optional"
+value="47191.29">
+      </label>
+    </div>
+    <label id="alerts-desktop-row" hidden><input type="checkbox" id="alerts-desktop"> Also show a desktop notification</label>
+    <p class="alerts-note">Keep this tab open. Offline periods, background tabs and gaps between quotes can cause missed alerts.</p>
+    <p id="alerts-storage" class="alerts-note" hidden>This browser will forget your alert if the page reloads.</p>
+    <p id="alerts-error" role="alert"></p>
+    <div class="alerts-actions">
+      <button type="button" id="alerts-stop" hidden>Turn off</button>
+      <button type="submit" id="alerts-save">Set alert</button>
+    </div>
+  </form>
+</dialog>
+<div id="alerts-banner" hidden>
+  <span id="alerts-message" role="alert"></span>
+  <button type="button" id="alerts-dismiss">Dismiss</button>
+</div>
+<p class="stale" data-stale role="status" hidden></p>
+<main>
+
+<section id="price" aria-label="Bitcoin price and forecast">
+<div class="headline">
+<div>
+<h1>
+<span class="coin" aria-hidden="true">₿</span>Bitcoin <span class="symbol">BTC/USD</span>
+<span class="status" data-live-status>As of <time datetime="2026-12-12T12:00:42Z">12 Dec, 12:00 UTC</time></span>
+</h1>
+<div class="quote">
+<span data-live-price>$47,650</span>
+<span class="change" data-live-change>
+<span class="delta is-up">+1.54%</span> 24h close
+</span>
+</div>
+</div>
+<div class="segments" role="group" aria-label="Forecast period">
+<button type="button" data-days="1" aria-controls="forecast" aria-pressed="true">1 day</button>
+<button type="button" data-days="7" aria-controls="forecast" aria-pressed="false">7 days</button>
+<button type="button" data-days="30" aria-controls="forecast" aria-pressed="false">30 days</button>
+</div>
+</div>
+
+<div id="forecast">
+<div class="outlooks" aria-live="polite">
+<article class="outlook" data-outlook="1" data-target="2026-12-13T12:00:00Z" data-available="true" aria-label="1-day forecast">
+<div class="ended" hidden>
+<h2>Forecast ended</h2>
+<p>Closed on <time datetime="2026-12-13T12:00:00Z">Sun 13 Dec, 12:00 UTC</time></p>
+</div>
+<div class="reading">
+<svg class="direction-icon up" viewBox="0 0 24 24" aria-hidden="true">
+<path d="m2 17 7-7 4 4 9-10m-7 0h7v7"/></svg>
+<div>
+<h2>Slight upward lean</h2>
+<p>51% chance of closing above $47,668</p>
+</div>
+</div>
+<div class="estimates" role="group" aria-label="Median forecast and 80% closing range">
+<div class="estimate"><span>Low<small> estimate</small></span><strong>$45,800</strong></div>
+<div class="estimate median"><span>Median<small> forecast</small></span><strong>$47,700</strong></div>
+<div class="estimate"><span>High<small> estimate</small></span><strong>$49,700</strong></div>
+</div>
+<noscript>1-day forecast for Sun 13 Dec, 12:00 UTC</noscript>
+</article>
+<article class="outlook" data-outlook="7" data-target="2026-12-19T12:00:00Z" data-available="true" aria-label="7-day forecast">
+<div class="ended" hidden>
+<h2>Forecast ended</h2>
+<p>Closed on <time datetime="2026-12-19T12:00:00Z">Sat 19 Dec, 12:00 UTC</time></p>
+</div>
+<div class="reading">
+<svg class="direction-icon up" viewBox="0 0 24 24" aria-hidden="true">
+<path d="m2 17 7-7 4 4 9-10m-7 0h7v7"/></svg>
+<div>
+<h2>Slight upward lean</h2>
+<p>54% chance of closing above $47,668</p>
+</div>
+</div>
+<div class="estimates" role="group" aria-label="Median forecast and 80% closing range">
+<div class="estimate"><span>Low<small> estimate</small></span><strong>$42,700</strong></div>
+<div class="estimate median"><span>Median<small> forecast</small></span><strong>$48,000</strong></div>
+<div class="estimate"><span>High<small> estimate</small></span><strong>$53,600</strong></div>
+</div>
+<noscript>7-day forecast for Sat 19 Dec, 12:00 UTC</noscript>
+</article>
+<article class="outlook" data-outlook="30" data-target="2027-01-11T12:00:00Z" data-available="true" aria-label="30-day forecast">
+<div class="ended" hidden>
+<h2>Forecast ended</h2>
+<p>Closed on <time datetime="2027-01-11T12:00:00Z">Mon 11 Jan, 12:00 UTC</time></p>
+</div>
+<div class="reading">
+<svg class="direction-icon up" viewBox="0 0 24 24" aria-hidden="true">
+<path d="m2 17 7-7 4 4 9-10m-7 0h7v7"/></svg>
+<div>
+<h2>Slight upward lean</h2>
+<p>57% chance of closing above $47,668</p>
+</div>
+</div>
+<div class="estimates" role="group" aria-label="Median forecast and 80% closing range">
+<div class="estimate"><span>Low<small> estimate</small></span><strong>$38,100</strong></div>
+<div class="estimate median"><span>Median<small> forecast</small></span><strong>$49,000</strong></div>
+<div class="estimate"><span>High<small> estimate</small></span><strong>$64,600</strong></div>
+</div>
+<noscript>30-day forecast for Mon 11 Jan, 12:00 UTC</noscript>
+</article>
+</div>
+<figure class="plot outlook-plot">
+<svg id="forecast-chart" tabindex="0" role="img" aria-label="Bitcoin price and forecast"></svg>
+<div class="tip" role="status" aria-live="polite" hidden></div>
+<figcaption class="row">
+<span class="legend"><span>Price</span><span>Forecast</span><span>80% range</span></span>
+<span class="issued">Forecast from <time datetime="2026-12-12T12:00:00Z">12 Dec</time> to <time id="forecast-end"></time></span>
+</figcaption>
+</figure>
+<noscript><figure class="chart" data-hover="fan" id="fig-fan">
+<svg class="chart-svg v-wide" viewBox="0 0 880 360" role="img" aria-label="Chart of the Bitcoin price in US dollars. From 13 Sep 2026 to 12 Dec 2026 it moved between $43,470 and $86,425. By 11 Jan 2027 it is most likely near $49,000, with an 8 in 10 chance of being between $38,100 and $64,600." tabindex="0" data-plot="64 26 780 330"><g class="y-axis"><line class="grid" x1="64" x2="780" y1="330" y2="330"/><line class="grid" x1="64" x2="780" y1="279.3" y2="279.3"/><line class="grid" x1="64" x2="780" y1="228.7" y2="228.7"/><line class="grid" x1="64" x2="780" y1="178" y2="178"/><line class="grid" x1="64" x2="780" y1="127.3" y2="127.3"/><line class="grid" x1="64" x2="780" y1="76.7" y2="76.7"/><line class="grid" x1="64" x2="780" y1="26" y2="26"/><text class="tick" x="56" y="330" dy="0.32em" text-anchor="end">$30K</text><text class="tick" x="56" y="279.3" dy="0.32em" text-anchor="end">$40K</text><text class="tick" x="56" y="228.7" dy="0.32em" text-anchor="end">$50K</text><text class="tick" x="56" y="178" dy="0.32em" text-anchor="end">$60K</text><text class="tick" x="56" y="127.3" dy="0.32em" text-anchor="end">$70K</text><text class="tick" x="56" y="76.7" dy="0.32em" text-anchor="end">$80K</text><text class="tick" x="56" y="26" dy="0.32em" text-anchor="end">$90K</text></g><line class="now" x1="601" x2="601" y1="12" y2="330"/><text class="note" x="595" y="20" text-anchor="end">past</text><text class="note" x="607" y="20">forecast</text><path class="band band95" d="M601,240.5L607,221.1L612.9,211L618.9,202.6L624.9,195.2L630.8,188.3L636.8,182L642.8,175.9L648.7,170.3L654.7,164.9L660.7,159.7L666.6,154.6L672.6,149.7L678.6,144.9L684.5,140.1L690.5,135.5L696.5,130.9L702.4,126.5L708.4,122L714.4,117.7L720.3,113.3L726.3,109.1L732.3,104.9L738.2,100.7L744.2,96.5L750.2,92.4L756.1,88.3L762.1,84.3L768.1,80.2L774,76.2L780,72.3L780,319.5L774,318.7L768.1,318L762.1,317.2L756.1,316.4L750.2,315.6L744.2,314.7L738.2,313.8L732.3,312.9L726.3,311.9L720.3,310.9L714.4,309.9L708.4,308.8L702.4,307.6L696.5,306.4L690.5,305.2L684.5,303.9L678.6,302.4L672.6,300.9L666.6,299.3L660.7,297.6L654.7,295.7L648.7,293.7L642.8,291.4L636.8,288L630.8,284.1L624.9,279.8L618.9,274.8L612.9,268.8L607,260.7L601,240.5Z"/><path class="band band80" d="M601,240.5L607,230.4L612.9,225.7L618.9,221.9L624.9,218.7L630.8,215.7L636.8,213L642.8,210.5L648.7,207.5L654.7,204.6L660.7,201.8L666.6,199.1L672.6,196.4L678.6,193.8L684.5,191.3L690.5,188.8L696.5,186.3L702.4,183.9L708.4,181.5L714.4,179.2L720.3,176.8L726.3,174.6L732.3,172.3L738.2,170L744.2,167.8L750.2,165.6L756.1,163.4L762.1,161.2L768.1,159.1L774,157L780,154.8L780,289L774,288.3L768.1,287.6L762.1,286.8L756.1,286.1L750.2,285.3L744.2,284.5L738.2,283.6L732.3,282.8L726.3,281.9L720.3,281L714.4,280.1L708.4,279.2L702.4,278.2L696.5,277.2L690.5,276.1L684.5,275L678.6,273.9L672.6,272.7L666.6,271.4L660.7,270.1L654.7,268.7L648.7,267.2L642.8,265.6L636.8,263.8L630.8,261.8L624.9,259.5L618.9,257L612.9,253.9L607,249.9L601,240.5Z"/><path class="band band50" d="M601,240.5L607,235.9L612.9,233.5L618.9,231.6L624.9,230L630.8,228.4L636.8,227.1L642.8,225.7L648.7,224.5L654.7,223.3L660.7,222.1L666.6,221L672.6,220L678.6,218.9L684.5,217.9L690.5,216.9L696.5,216L702.4,215L708.4,214.1L714.4,213.2L720.3,212.4L726.3,211.5L732.3,210.6L738.2,209.8L744.2,209L750.2,208.2L756.1,207.4L762.1,206.6L768.1,205.8L774,205L780,204.3L780,257.9L774,257.7L768.1,257.5L762.1,257.3L756.1,257.1L750.2,256.9L744.2,256.7L738.2,256.5L732.3,256.2L726.3,256L720.3,255.7L714.4,255.5L708.4,255.2L702.4,254.9L696.5,254.6L690.5,254.3L684.5,254L678.6,253.7L672.6,253.3L666.6,252.9L660.7,252.5L654.7,252.1L648.7,251.6L642.8,251.1L636.8,250.3L630.8,249.4L624.9,248.4L618.9,247.3L612.9,246L607,244.4L601,240.5Z"/><path class="line median" d="M601,240.5L607,240.3L612.9,240L618.9,239.6L624.9,239.4L630.8,239.1L636.8,238.8L642.8,238.6L648.7,238.3L654.7,238.1L660.7,237.8L666.6,237.6L672.6,237.4L678.6,237.2L684.5,236.9L690.5,236.7L696.5,236.5L702.4,236.3L708.4,236.1L714.4,235.9L720.3,235.7L726.3,235.5L732.3,235.3L738.2,235.1L744.2,234.9L750.2,234.7L756.1,234.5L762.1,234.3L768.1,234.2L774,234L780,233.8"/><g><text class="label strong" x="788" y="233.8" dy="0.32em">$49,000</text><text class="label" x="788" y="72.3" dy="0.32em">95%</text><text class="label" x="788" y="154.8" dy="0.32em">80%</text><text class="label" x="788" y="204.3" dy="0.32em">50%</text></g><path class="line close" d="M64,92.9L70,87.9L75.9,92.2L81.9,95.7L87.9,94.5L93.8,86.5L99.8,70.1L105.8,74.2L111.7,51.9L117.7,46.3L123.7,48L129.6,59L135.6,53.4L141.6,55.5L147.5,51.9L153.5,61L159.5,54.6L165.4,56.8L171.4,56.9L177.4,44.1L183.3,53L189.3,49.8L195.3,45.2L201.2,45L207.2,57.7L213.2,64L219.1,60.2L225.1,62.1L231.1,60.6L237,59.5L243,59.6L249,59.1L254.9,71.7L260.9,63.3L266.9,68.7L272.8,66.2L278.8,64.7L284.8,69L290.7,58.9L296.7,67.8L302.7,67.9L308.6,73.6L314.6,73.7L320.6,74.6L326.5,77.1L332.5,69.9L338.5,75.8L344.4,89.9L350.4,88.7L356.4,87L362.3,87.3L368.3,91.3L374.3,84.4L380.2,74.7L386.2,96.2L392.2,97L398.1,97L404.1,105.2L410.1,104.9L416,107.1L422,112.3L428,130.8L433.9,141.2L439.9,150.9L445.9,155.5L451.8,152.7L457.8,156.6L463.8,158L469.7,168.8L475.7,187.1L481.7,172.6L487.6,170.8L493.6,175.8L499.6,184.9L505.5,174.4L511.5,169.6L517.5,181.9L523.4,182.6L529.4,181.1L535.4,171.8L541.3,177.9L547.3,215.9L553.3,223L559.2,261.8L565.2,254.1L571.2,240.8L577.1,239.4L583.1,235.8L589.1,237.6L595,244.1L601,240.5"/><circle class="dot origin" r="4" cx="601" cy="240.5"/><g class="x-axis"><line class="baseline" x1="64" x2="780" y1="330" y2="330"/><line class="tickmark" x1="168.4" x2="168.4" y1="330" y2="334"/><text class="tick" x="168.4" y="348" text-anchor="middle">Oct 2026</text><line class="tickmark" x1="353.4" x2="353.4" y1="330" y2="334"/><text class="tick" x="353.4" y="348" text-anchor="middle">Nov</text><line class="tickmark" x1="532.4" x2="532.4" y1="330" y2="334"/><text class="tick" x="532.4" y="348" text-anchor="middle">Dec</text><line class="tickmark" x1="717.4" x2="717.4" y1="330" y2="334"/><text class="tick" x="717.4" y="348" text-anchor="middle">Jan 2027</text></g><g class="hover-layer" aria-hidden="true"><line class="xhair" x1="64" x2="64" y1="26" y2="330"/><circle class="hdot" r="4" cx="64" cy="26"/></g></svg>
+<svg class="chart-svg v-medium" viewBox="0 0 560 330" role="img" aria-label="Chart of the Bitcoin price in US dollars. From 13 Sep 2026 to 12 Dec 2026 it moved between $43,470 and $86,425. By 11 Jan 2027 it is most likely near $49,000, with an 8 in 10 chance of being between $38,100 and $64,600." tabindex="0" data-plot="60 26 474 300"><g class="y-axis"><line class="grid" x1="60" x2="474" y1="300" y2="300"/><line class="grid" x1="60" x2="474" y1="254.3" y2="254.3"/><line class="grid" x1="60" x2="474" y1="208.7" y2="208.7"/><line class="grid" x1="60" x2="474" y1="163" y2="163"/><line class="grid" x1="60" x2="474" y1="117.3" y2="117.3"/><line class="grid" x1="60" x2="474" y1="71.7" y2="71.7"/><line class="grid" x1="60" x2="474" y1="26" y2="26"/><text class="tick" x="52" y="300" dy="0.32em" text-anchor="end">$30K</text><text class="tick" x="52" y="254.3" dy="0.32em" text-anchor="end">$40K</text><text class="tick" x="52" y="208.7" dy="0.32em" text-anchor="end">$50K</text><text class="tick" x="52" y="163" dy="0.32em" text-anchor="end">$60K</text><text class="tick" x="52" y="117.3" dy="0.32em" text-anchor="end">$70K</text><text class="tick" x="52" y="71.7" dy="0.32em" text-anchor="end">$80K</text><text class="tick" x="52" y="26" dy="0.32em" text-anchor="end">$90K</text></g><line class="now" x1="370.5" x2="370.5" y1="12" y2="300"/><text class="note" x="364.5" y="20" text-anchor="end">past</text><text class="note" x="376.5" y="20">forecast</text><path class="band band95" d="M370.5,219.3L373.9,201.9L377.4,192.7L380.9,185.2L384.3,178.5L387.8,172.3L391.2,166.6L394.7,161.1L398.1,156.1L401.5,151.2L405,146.5L408.4,141.9L411.9,137.5L415.3,133.1L418.8,128.9L422.2,124.7L425.7,120.6L429.2,116.5L432.6,112.6L436.1,108.6L439.5,104.7L443,100.9L446.4,97.1L449.8,93.3L453.3,89.6L456.8,85.9L460.2,82.2L463.6,78.5L467.1,74.9L470.6,71.3L474,67.7L474,290.5L470.6,289.8L467.1,289.2L463.6,288.5L460.2,287.7L456.8,287L453.3,286.2L449.8,285.4L446.4,284.6L443,283.7L439.5,282.8L436.1,281.9L432.6,280.9L429.2,279.9L425.7,278.8L422.2,277.6L418.8,276.4L415.3,275.2L411.9,273.8L408.4,272.4L405,270.8L401.5,269.1L398.1,267.3L394.7,265.2L391.2,262.1L387.8,258.7L384.3,254.8L380.9,250.3L377.4,244.8L373.9,237.5L370.5,219.3Z"/><path class="band band80" d="M370.5,219.3L373.9,210.2L377.4,206L380.9,202.6L384.3,199.7L387.8,197L391.2,194.6L394.7,192.3L398.1,189.6L401.5,187L405,184.5L408.4,182L411.9,179.6L415.3,177.3L418.8,175L422.2,172.7L425.7,170.5L429.2,168.3L432.6,166.2L436.1,164.1L439.5,162L443,159.9L446.4,157.8L449.8,155.8L453.3,153.8L456.8,151.8L460.2,149.9L463.6,147.9L467.1,146L470.6,144L474,142.1L474,263.1L470.6,262.4L467.1,261.8L463.6,261.1L460.2,260.4L456.8,259.7L453.3,259L449.8,258.2L446.4,257.5L443,256.7L439.5,255.9L436.1,255L432.6,254.2L429.2,253.3L425.7,252.4L422.2,251.4L418.8,250.4L415.3,249.4L411.9,248.3L408.4,247.2L405,246L401.5,244.7L398.1,243.4L394.7,242L391.2,240.3L387.8,238.5L384.3,236.5L380.9,234.2L377.4,231.4L373.9,227.8L370.5,219.3Z"/><path class="band band50" d="M370.5,219.3L373.9,215.2L377.4,213.1L380.9,211.3L384.3,209.8L387.8,208.5L391.2,207.2L394.7,206L398.1,204.9L401.5,203.8L405,202.8L408.4,201.8L411.9,200.8L415.3,199.9L418.8,199L422.2,198.1L425.7,197.2L429.2,196.4L432.6,195.6L436.1,194.8L439.5,194L443,193.2L446.4,192.4L449.8,191.7L453.3,190.9L456.8,190.2L460.2,189.5L463.6,188.8L467.1,188.1L470.6,187.4L474,186.7L474,235L470.6,234.9L467.1,234.7L463.6,234.5L460.2,234.3L456.8,234.1L453.3,233.9L449.8,233.7L446.4,233.5L443,233.3L439.5,233.1L436.1,232.8L432.6,232.6L429.2,232.3L425.7,232.1L422.2,231.8L418.8,231.5L415.3,231.2L411.9,230.9L408.4,230.5L405,230.2L401.5,229.8L398.1,229.3L394.7,228.9L391.2,228.1L387.8,227.4L384.3,226.5L380.9,225.5L377.4,224.3L373.9,222.8L370.5,219.3Z"/><path class="line median" d="M370.5,219.3L373.9,219.1L377.4,218.8L380.9,218.6L384.3,218.3L387.8,218.1L391.2,217.8L394.7,217.6L398.1,217.4L401.5,217.2L405,216.9L408.4,216.7L411.9,216.5L415.3,216.3L418.8,216.1L422.2,215.9L425.7,215.7L429.2,215.5L432.6,215.4L436.1,215.2L439.5,215L443,214.8L446.4,214.6L449.8,214.5L453.3,214.3L456.8,214.1L460.2,214L463.6,213.8L467.1,213.6L470.6,213.5L474,213.3"/><g><text class="label strong" x="482" y="213.3" dy="0.32em">$49,000</text><text class="label" x="482" y="67.7" dy="0.32em">95%</text><text class="label" x="482" y="142.1" dy="0.32em">80%</text><text class="label" x="482" y="186.7" dy="0.32em">50%</text></g><path class="line close" d="M60,86.3L63.5,81.8L66.9,85.6L70.3,88.8L73.8,87.7L77.2,80.5L80.7,65.7L84.2,69.4L87.6,49.3L91,44.3L94.5,45.9L97.9,55.7L101.4,50.7L104.8,52.6L108.3,49.3L111.8,57.6L115.2,51.8L118.7,53.8L122.1,53.8L125.5,42.3L129,50.3L132.4,47.4L135.9,43.3L139.4,43.2L142.8,54.6L146.2,60.2L149.7,56.8L153.2,58.5L156.6,57.2L160.1,56.2L163.5,56.3L167,55.8L170.4,67.2L173.9,59.6L177.3,64.5L180.8,62.2L184.2,60.9L187.7,64.8L191.1,55.7L194.6,63.7L198,63.8L201.5,68.9L204.9,69L208.3,69.8L211.8,72.1L215.2,65.5L218.7,70.9L222.2,83.6L225.6,82.5L229,81L232.5,81.3L235.9,84.9L239.4,78.6L242.8,69.9L246.3,89.3L249.8,90L253.2,90L256.6,97.4L260.1,97.1L263.5,99.1L267,103.8L270.4,120.4L273.9,129.8L277.4,138.6L280.8,142.7L284.2,140.2L287.7,143.7L291.1,145L294.6,154.7L298,171.2L301.5,158.1L305,156.5L308.4,161.1L311.8,169.2L315.3,159.7L318.8,155.4L322.2,166.5L325.7,167.1L329.1,165.8L332.6,157.4L336,162.9L339.5,197.2L342.9,203.6L346.3,238.5L349.8,231.6L353.2,219.6L356.7,218.4L360.1,215.1L363.6,216.7L367.1,222.6L370.5,219.3"/><circle class="dot origin" r="4" cx="370.5" cy="219.3"/><g class="x-axis"><line class="baseline" x1="60" x2="474" y1="300" y2="300"/><line class="tickmark" x1="120.4" x2="120.4" y1="300" y2="304"/><text class="tick" x="120.4" y="318" text-anchor="middle">Oct 2026</text><line class="tickmark" x1="227.3" x2="227.3" y1="300" y2="304"/><text class="tick" x="227.3" y="318" text-anchor="middle">Nov</text><line class="tickmark" x1="330.8" x2="330.8" y1="300" y2="304"/><text class="tick" x="330.8" y="318" text-anchor="middle">Dec</text><line class="tickmark" x1="437.8" x2="437.8" y1="300" y2="304"/><text class="tick" x="437.8" y="318" text-anchor="middle">Jan 2027</text></g><g class="hover-layer" aria-hidden="true"><line class="xhair" x1="60" x2="60" y1="26" y2="300"/><circle class="hdot" r="4" cx="60" cy="26"/></g></svg>
+<svg class="chart-svg v-narrow" viewBox="0 0 340 290" role="img" aria-label="Chart of the Bitcoin price in US dollars. From 13 Sep 2026 to 12 Dec 2026 it moved between $43,470 and $86,425. By 11 Jan 2027 it is most likely near $49,000, with an 8 in 10 chance of being between $38,100 and $64,600." tabindex="0" data-plot="52 26 328 260"><g class="y-axis"><line class="grid" x1="52" x2="328" y1="260" y2="260"/><line class="grid" x1="52" x2="328" y1="221" y2="221"/><line class="grid" x1="52" x2="328" y1="182" y2="182"/><line class="grid" x1="52" x2="328" y1="143" y2="143"/><line class="grid" x1="52" x2="328" y1="104" y2="104"/><line class="grid" x1="52" x2="328" y1="65" y2="65"/><line class="grid" x1="52" x2="328" y1="26" y2="26"/><text class="tick" x="44" y="260" dy="0.32em" text-anchor="end">$30K</text><text class="tick" x="44" y="221" dy="0.32em" text-anchor="end">$40K</text><text class="tick" x="44" y="182" dy="0.32em" text-anchor="end">$50K</text><text class="tick" x="44" y="143" dy="0.32em" text-anchor="end">$60K</text><text class="tick" x="44" y="104" dy="0.32em" text-anchor="end">$70K</text><text class="tick" x="44" y="65" dy="0.32em" text-anchor="end">$80K</text><text class="tick" x="44" y="26" dy="0.32em" text-anchor="end">$90K</text></g><line class="now" x1="259" x2="259" y1="12" y2="260"/><text class="note" x="253" y="20" text-anchor="end">past</text><text class="note" x="265" y="20">forecast</text><path class="band band95" d="M259,191.1L261.3,176.2L263.6,168.4L265.9,161.9L268.2,156.2L270.5,151L272.8,146.1L275.1,141.4L277.4,137.1L279.7,132.9L282,128.9L284.3,125L286.6,121.2L288.9,117.5L291.2,113.9L293.5,110.3L295.8,106.8L298.1,103.3L300.4,99.9L302.7,96.6L305,93.2L307.3,89.9L309.6,86.7L311.9,83.5L314.2,80.3L316.5,77.1L318.8,74L321.1,70.9L323.4,67.8L325.7,64.7L328,61.6L328,251.9L325.7,251.3L323.4,250.7L321.1,250.1L318.8,249.5L316.5,248.9L314.2,248.2L311.9,247.5L309.6,246.8L307.3,246.1L305,245.3L302.7,244.5L300.4,243.7L298.1,242.8L295.8,241.9L293.5,240.9L291.2,239.9L288.9,238.8L286.6,237.6L284.3,236.4L282,235.1L279.7,233.6L277.4,232L275.1,230.3L272.8,227.6L270.5,224.7L268.2,221.4L265.9,217.5L263.6,212.9L261.3,206.6L259,191.1Z"/><path class="band band80" d="M259,191.1L261.3,183.3L263.6,179.7L265.9,176.8L268.2,174.3L270.5,172L272.8,170L275.1,168L277.4,165.7L279.7,163.5L282,161.3L284.3,159.2L286.6,157.2L288.9,155.2L291.2,153.2L293.5,151.3L295.8,149.4L298.1,147.5L300.4,145.7L302.7,143.9L305,142.1L307.3,140.3L309.6,138.6L311.9,136.9L314.2,135.2L316.5,133.5L318.8,131.8L321.1,130.1L323.4,128.4L325.7,126.8L328,125.2L328,228.5L325.7,227.9L323.4,227.3L321.1,226.8L318.8,226.2L316.5,225.6L314.2,225L311.9,224.3L309.6,223.7L307.3,223L305,222.3L302.7,221.6L300.4,220.9L298.1,220.1L295.8,219.3L293.5,218.5L291.2,217.7L288.9,216.8L286.6,215.9L284.3,214.9L282,213.9L279.7,212.8L277.4,211.7L275.1,210.4L272.8,209L270.5,207.5L268.2,205.8L265.9,203.8L263.6,201.4L261.3,198.4L259,191.1Z"/><path class="band band50" d="M259,191.1L261.3,187.6L263.6,185.8L265.9,184.3L268.2,183L270.5,181.8L272.8,180.8L275.1,179.8L277.4,178.8L279.7,177.9L282,177L284.3,176.1L286.6,175.3L288.9,174.5L291.2,173.7L293.5,173L295.8,172.2L298.1,171.5L300.4,170.8L302.7,170.1L305,169.4L307.3,168.8L309.6,168.1L311.9,167.5L314.2,166.8L316.5,166.2L318.8,165.6L321.1,165L323.4,164.4L325.7,163.8L328,163.2L328,204.5L325.7,204.4L323.4,204.2L321.1,204.1L318.8,203.9L316.5,203.7L314.2,203.6L311.9,203.4L309.6,203.2L307.3,203L305,202.8L302.7,202.6L300.4,202.4L298.1,202.2L295.8,202L293.5,201.8L291.2,201.5L288.9,201.2L286.6,201L284.3,200.7L282,200.4L279.7,200L277.4,199.7L275.1,199.3L272.8,198.6L270.5,198L268.2,197.2L265.9,196.4L263.6,195.4L261.3,194.1L259,191.1Z"/><path class="line median" d="M259,191.1L261.3,191L263.6,190.7L265.9,190.5L268.2,190.2L270.5,190L272.8,189.8L275.1,189.7L277.4,189.5L279.7,189.3L282,189.1L284.3,188.9L286.6,188.7L288.9,188.5L291.2,188.4L293.5,188.2L295.8,188L298.1,187.9L300.4,187.7L302.7,187.6L305,187.4L307.3,187.2L309.6,187.1L311.9,186.9L314.2,186.8L316.5,186.7L318.8,186.5L321.1,186.4L323.4,186.2L325.7,186.1L328,186"/><path class="line close" d="M52,77.5L54.3,73.7L56.6,76.9L58.9,79.6L61.2,78.7L63.5,72.6L65.8,59.9L68.1,63.1L70.4,45.9L72.7,41.7L75,43L77.3,51.4L79.6,47.1L81.9,48.7L84.2,45.9L86.5,53L88.8,48L91.1,49.7L93.4,49.8L95.7,39.9L98,46.8L100.3,44.3L102.6,40.8L104.9,40.7L107.2,50.4L109.5,55.2L111.8,52.3L114.1,53.8L116.4,52.7L118.7,51.8L121,51.9L123.3,51.5L125.6,61.2L127.9,54.7L130.2,58.9L132.5,56.9L134.8,55.8L137.1,59.1L139.4,51.3L141.7,58.2L144,58.3L146.3,62.7L148.6,62.7L150.9,63.4L153.2,65.4L155.5,59.8L157.8,64.3L160.1,75.2L162.4,74.3L164.7,72.9L167,73.2L169.3,76.3L171.6,70.9L173.9,63.5L176.2,80L178.5,80.7L180.8,80.7L183.1,86.9L185.4,86.8L187.7,88.4L190,92.5L192.3,106.7L194.6,114.6L196.9,122.1L199.2,125.7L201.5,123.5L203.8,126.5L206.1,127.6L208.4,135.9L210.7,150L213,138.9L215.3,137.4L217.6,141.3L219.9,148.3L222.2,140.2L224.5,136.5L226.8,146L229.1,146.5L231.4,145.4L233.7,138.2L236,142.9L238.3,172.2L240.6,177.6L242.9,207.5L245.2,201.6L247.5,191.4L249.8,190.3L252.1,187.5L254.4,188.9L256.7,193.9L259,191.1"/><circle class="dot origin" r="4" cx="259" cy="191.1"/><g class="x-axis"><line class="baseline" x1="52" x2="328" y1="260" y2="260"/><line class="tickmark" x1="163.6" x2="163.6" y1="260" y2="264"/><text class="tick" x="163.6" y="278" text-anchor="middle">Nov 2026</text><line class="tickmark" x1="303.9" x2="303.9" y1="260" y2="264"/><text class="tick" x="303.9" y="278" text-anchor="middle">Jan 2027</text></g><g class="hover-layer" aria-hidden="true"><line class="xhair" x1="52" x2="52" y1="26" y2="260"/><circle class="hdot" r="4" cx="52" cy="26"/></g></svg>
+<div class="tip" role="status" aria-live="polite" hidden></div>
+<figcaption class="key">Line: the price. Shading: where it is likely to be over the next 30 days (brighter is more likely).</figcaption>
+</figure></noscript>
+</div>
+<div class="hourly" role="region" aria-labelledby="hourly-title">
+<div class="row">
+<h2 id="hourly-title">Hourly outlook <small>Experimental</small></h2>
+<span class="regime">Market at close · <b>Sideways</b></span>
+</div>
+<p>Closing odds from <b>$47,668</b> on <time datetime="2026-12-12T12:00:00Z">12 Dec 2026, 12:00 UTC</time>. This model runs separately from the daily forecast.</p>
+<div class="hourly-grid">
+<article aria-label="1-hour experimental outlook">
+<div class="row">
+<h3>1 hour</h3>
+<strong class="expired" data-direction-end="2026-12-12T13:00:00Z" hidden>Ended</strong>
+<strong class="signal">No clear signal</strong>
+</div>
+<small>Close on <time datetime="2026-12-12T13:00:00Z">Sat 12 Dec, 13:00 UTC</time></small>
+<div class="row odds">
+<span>Above <b>52.8%</b></span>
+<span>At or below <b>47.2%</b></span>
+</div>
+<div class="split-odds" aria-hidden="true"><span style="width:52.75%"></span></div>
+<div class="row"><small>80% closing range</small><b>$47,360 – $47,956</b></div>
+</article>
+<article aria-label="4-hour experimental outlook">
+<div class="row">
+<h3>4 hours</h3>
+<strong class="expired" data-direction-end="2026-12-12T16:00:00Z" hidden>Ended</strong>
+<strong class="signal">No clear signal</strong>
+</div>
+<small>Close on <time datetime="2026-12-12T16:00:00Z">Sat 12 Dec, 16:00 UTC</time></small>
+<div class="row odds">
+<span>Above <b>51.8%</b></span>
+<span>At or below <b>48.2%</b></span>
+</div>
+<div class="split-odds" aria-hidden="true"><span style="width:51.77%"></span></div>
+<div class="row"><small>80% closing range</small><b>$46,978 – $48,284</b></div>
+</article>
+<article aria-label="24-hour experimental outlook">
+<div class="row">
+<h3>24 hours</h3>
+<strong class="expired" data-direction-end="2026-12-13T12:00:00Z" hidden>Ended</strong>
+<strong class="signal">No clear signal</strong>
+</div>
+<small>Close on <time datetime="2026-12-13T12:00:00Z">Sun 13 Dec, 12:00 UTC</time></small>
+<div class="row odds">
+<span>Above <b>50.6%</b></span>
+<span>At or below <b>49.4%</b></span>
+</div>
+<div class="split-odds" aria-hidden="true"><span style="width:50.63%"></span></div>
+<div class="row"><small>80% closing range</small><b>$45,399 – $49,086</b></div>
+</article>
+</div>
+<p>“No clear signal” means neither outcome reached 60% before rounding. <a href="#track-record">Check hourly accuracy</a>.</p>
+</div>
+</section>
+<script type="application/json" id="projection">[[47667.97, 47667.97, 47667.97], [45799.817752545925, 47705.018278204894, 49654.64895919073], [45013.05303783055, 47772.06621072743, 50587.75369042724], [44412.597282725066, 47832.58001034223, 51330.82809836705], [43909.45520999836, 47888.51839757882, 51974.049896307595], [43468.86217762205, 47941.030642872975, 52552.89393642556], [43072.887744744745, 47990.8404378804, 53085.735130740126], [42710.834551131076, 48038.43866954266, 53583.568857988816], [42394.24996295749, 48089.683844433406, 54175.34533111881], [42099.38472139764, 48139.32315647043, 54746.1744257199], [41822.66558489529, 48187.54718454955, 55299.30786273743], [41561.39898763657, 48234.50993080444, 55837.2426840308], [41313.49511555339, 48280.33808143049, 56361.94753626885], [41077.29413239689, 48325.13744996198, 56875.008155843825], [40851.451831662765, 48368.99758014964, 57377.72485017415], [40634.86162422718, 48411.99511214643, 57871.180079616206], [40426.59967813436, 48454.196295835376, 58356.28667202165], [40225.88533149829, 48495.658902110095, 58833.823070348146], [40032.0518842585, 48536.433700180714, 59304.45964942885], [39844.52462622591, 48576.5656161431, 59768.77872917385], [39662.804024788406, 48616.094653479944, 60227.29004221854], [39486.45266503627, 48655.05663303055, 60680.442861171316], [39315.084967228904, 48693.48379417283, 61128.635629475684], [39148.35899245022, 48731.40528797233, 61572.22369835765], [38985.96984065663, 48768.84758527996, 62011.52560732611], [38827.64427867101, 48805.83481717278, 62446.828230818144], [38673.13632928657, 48842.38906106046, 62878.391032221494], [38522.22361942544, 48878.530582772175, 63306.44960797968], [38374.704333642054, 48914.278042691105, 63731.21866178075], [38230.39465473443, 48949.64867230384, 64152.894517263245], [38089.1265995782, 48984.65842623455, 64571.65725405626]]</script>
+<section id="market" aria-label="Bitcoin market">
+<div class="row chart-tools">
+<h2>Price history</h2>
+<div class="segments" role="group" aria-label="Price history period">
+<button type="button" data-period="24H" aria-pressed="false">24H</button><button type="button" data-period="7D" aria-pressed="true">7D</button><button type="button" data-period="30D" aria-pressed="false">30D</button><button type="button" data-period="1Y" aria-pressed="false">1Y</button><button type="button" data-period="All" aria-pressed="false">All</button></div>
+</div>
+<figure class="plot history-plot" aria-label="Bitcoin price history">
+<svg id="price-history" tabindex="0" role="img" aria-label="Bitcoin close prices. Use the arrow keys to explore."></svg>
+<div class="tip" role="status" aria-live="polite" hidden></div>
+<figcaption class="row"><span id="plot-caption">Hourly closes</span><span><time datetime="2026-12-12T12:00:00Z">12 Dec · 12:00 UTC</time></span></figcaption>
+</figure>
+<dl class="market-stats">
+<div><dt>24h low</dt><dd>$45,649</dd></div>
+<div><dt>24h high</dt><dd>$47,857</dd></div>
+<div><dt>24h volume</dt><dd>23,624 <small>BTC</small></dd></div>
+<div><dt>7d change</dt><dd><span class="positive">+9.66%</span></dd></div>
+</dl>
+<details class="risk">
+<summary>Sharp move risk</summary>
+<p class="hint">Chance of touching each level after the 12:00 UTC close of $47,668. This includes time already elapsed.</p>
+<div class="segments" role="group" aria-label="Intraday forecast window">
+<button type="button" data-window="1" aria-pressed="false">1 hour</button>
+<button type="button" data-window="4" aria-pressed="true">4 hours</button>
+<button type="button" data-window="24" aria-pressed="false">24 hours</button>
+</div>
+<p class="expired" id="old-window" hidden>The first hourly window has ended.<span data-local-help hidden> Refresh with <code>candle dashboard</code>.</span></p>
+<div class="horizon" data-horizon="1" data-end="2026-12-12T13:00:00Z">
+<div class="deadline row"><span><b>1h</b> ending <time datetime="2026-12-12T13:00:00Z">12 Dec · 13:00 UTC</time></span><strong hidden>Ended</strong></div>
+<div class="move positive">
+<div class="row"><b><svg class="slope" aria-hidden="true" viewBox="0 0 20 20"><path d="M2 15l6-6 4 4 6-8m-6 0h6v6"/></svg> Pump +1%</b><strong>13%</strong></div>
+<div class="meter"><span style="width:13.49%"></span></div>
+<div class="row"><span>$48,145 or higher</span><span>Usual 5%</span></div>
+</div>
+<div class="move negative">
+<div class="row"><b><svg class="slope" aria-hidden="true" viewBox="0 0 20 20" style="transform:scaleY(-1)"><path d="M2 15l6-6 4 4 6-8m-6 0h6v6"/></svg> Dump −1%</b><strong>15%</strong></div>
+<div class="meter"><span style="width:14.6%"></span></div>
+<div class="row"><span>$47,191 or lower</span><span>Usual 6%</span></div>
+</div>
+<div class="target">
+<div class="row">Median close <b>$47,665</b></div>
+<div class="row">80% close range <b>$47,297 – $48,025</b></div>
+</div>
+</div>
+<div class="horizon selected" data-horizon="4" data-end="2026-12-12T16:00:00Z">
+<div class="deadline row"><span><b>4h</b> ending <time datetime="2026-12-12T16:00:00Z">12 Dec · 16:00 UTC</time></span><strong hidden>Ended</strong></div>
+<div class="move positive">
+<div class="row"><b><svg class="slope" aria-hidden="true" viewBox="0 0 20 20"><path d="M2 15l6-6 4 4 6-8m-6 0h6v6"/></svg> Pump +2%</b><strong>14%</strong></div>
+<div class="meter"><span style="width:14.34%"></span></div>
+<div class="row"><span>$48,621 or higher</span><span>Usual 5%</span></div>
+</div>
+<div class="move negative">
+<div class="row"><b><svg class="slope" aria-hidden="true" viewBox="0 0 20 20" style="transform:scaleY(-1)"><path d="M2 15l6-6 4 4 6-8m-6 0h6v6"/></svg> Dump −2%</b><strong>17%</strong></div>
+<div class="meter"><span style="width:16.67%"></span></div>
+<div class="row"><span>$46,715 or lower</span><span>Usual 6%</span></div>
+</div>
+<div class="target">
+<div class="row">Median close <b>$47,665</b></div>
+<div class="row">80% close range <b>$46,853 – $48,426</b></div>
+</div>
+</div>
+<div class="horizon" data-horizon="24" data-end="2026-12-13T12:00:00Z">
+<div class="deadline row"><span><b>24h</b> ending <time datetime="2026-12-13T12:00:00Z">13 Dec · 12:00 UTC</time></span><strong hidden>Ended</strong></div>
+<div class="move positive">
+<div class="row"><b><svg class="slope" aria-hidden="true" viewBox="0 0 20 20"><path d="M2 15l6-6 4 4 6-8m-6 0h6v6"/></svg> Pump +5%</b><strong>16%</strong></div>
+<div class="meter"><span style="width:16.04%"></span></div>
+<div class="row"><span>$50,051 or higher</span><span>Usual 5%</span></div>
+</div>
+<div class="move negative">
+<div class="row"><b><svg class="slope" aria-hidden="true" viewBox="0 0 20 20" style="transform:scaleY(-1)"><path d="M2 15l6-6 4 4 6-8m-6 0h6v6"/></svg> Dump −5%</b><strong>19%</strong></div>
+<div class="meter"><span style="width:19.01%"></span></div>
+<div class="row"><span>$45,285 or lower</span><span>Usual 6%</span></div>
+</div>
+<div class="target">
+<div class="row">Median close <b>$47,640</b></div>
+<div class="row">80% close range <b>$45,391 – $49,562</b></div>
+</div>
+</div>
+<p class="hint bottom">Bitcoin can reach both levels or neither. Usual odds use historical moves without adjusting for volatility. <a href="#track-record">See past results</a>.</p>
+</details>
+<div class="observations" role="region" aria-labelledby="observations-title">
+<div class="row ob-heading">
+<h2 id="observations-title">Market intelligence</h2>
+<small>Checked <time datetime="2026-12-12T12:00:44.663447Z">12 Dec · 12:00 UTC</time></small>
+</div>
+<p class="hint">These snapshots show market conditions. Candle is collecting them for testing and keeps them separate from the price forecasts.</p>
+<div class="ob-grid">
+<article data-reading="order_book">
+<h3>Spot order book</h3>
+<strong class="ob-value">-15.0% imbalance</strong>
+<span class="ob-age">
+<span class="ob-stale" data-reading-expiry="2026-12-12T12:15:44Z" hidden>Stale · </span>
+<time datetime="2026-12-12T12:00:44Z">12 Dec 2026 · 12:00 UTC</time>
+</span>
+
+<div class="ob-book" aria-hidden="true"><div style="width:42.52%"></div></div>
+<div class="ob-pair"><span>Bids 1.25 BTC</span><span>Asks 1.69 BTC</span></div>
+<p>BTC-USD spot, best 20 prices per side. Positive means more BTC on bids.</p>
+<div class="ob-source">
+<a href="https://api.coinbase.com/api/v3/brokerage/market/product_book?product_id=BTC-USD&amp;limit=20" rel="noopener noreferrer" target="_blank">Coinbase</a>
+</div>
+</article>
+<article data-reading="open_interest">
+<h3>Open interest</h3>
+<strong class="ob-value">32,078.3 BTC</strong>
+<span class="ob-age">
+<span class="ob-stale" data-reading-expiry="2026-12-12T12:15:44Z" hidden>Stale · </span>
+<time datetime="2026-12-12T12:00:44Z">12 Dec 2026 · 12:00 UTC</time>
+</span>
+
+<p>BTC-USDT perpetual on OKX only. Outstanding contracts worth $1,527,982,537.</p>
+<div class="ob-source">
+<a href="https://www.okx.com/api/v5/public/open-interest?instType=SWAP&amp;instId=BTC-USDT-SWAP" rel="noopener noreferrer" target="_blank">OKX</a>
+</div>
+</article>
+<article data-reading="liquidations">
+<h3>Liquidation trades</h3>
+<strong class="ob-value">No flags in sample</strong>
+<span class="ob-age">
+<span class="ob-stale" data-reading-expiry="2026-12-12T12:15:44Z" hidden>Stale · </span>
+<time datetime="2026-12-12T12:00:44Z">12 Dec 2026 · 12:00 UTC</time>
+</span>
+
+<p>Deribit BTC perpetual only. 0 of 1,000 trades over 266s flagged. Samples can overlap.</p>
+<div class="ob-source">
+<a href="https://www.deribit.com/api/v2/public/get_last_trades_by_instrument?instrument_name=BTC-PERPETUAL&amp;count=1000&amp;sorting=desc" rel="noopener noreferrer" target="_blank">Deribit</a>
+</div>
+</article>
+<article data-reading="large_transfers">
+<h3>Large transactions</h3>
+<strong class="ob-value">2 of 6,416 at ≥100 BTC</strong>
+<span class="ob-age">
+<span class="ob-stale" data-reading-expiry="2026-12-12T12:59:07Z" hidden>Stale · </span>
+<time datetime="2026-12-12T10:59:07Z">12 Dec 2026 · 10:59 UTC</time>
+</span>
+
+<p>One block (#979,805), excluding the miner reward. Gross outputs can include change or internal transfers. This proxy cannot identify owners or trades.</p>
+<div class="ob-source">
+<a href="https://mempool.space/block/00000000000000000002107fe4ecb63fd4a100533a1667a322cd60bc8148d366" rel="noopener noreferrer" target="_blank">mempool.space</a>
+</div>
+</article>
+<article data-reading="etf_flows">
+<h3>US spot ETF flows</h3>
+<strong class="ob-value">$197.2M outflow</strong>
+<span class="ob-age">
+<span class="ob-stale" data-reading-expiry="2026-12-15T22:00:00Z" hidden>Stale · </span>
+<time datetime="2026-12-11T22:00:00Z">11 Dec 2026</time>
+</span>
+
+<p>US spot ETFs on 2026-12-11. Figures can be revised. Data provided by SoSoValue.</p>
+<p>Five sessions · $571,000,000 inflow</p>
+<div class="ob-source">
+<a href="https://www.tftc.io/bitcoin-etf-flows" rel="noopener noreferrer" target="_blank">The Commoner Bitcoin ETF Tracker by TFTC</a>
+</div>
+</article>
+<article data-reading="news_sentiment">
+<h3>Headline tone</h3>
+<strong class="ob-value">Negative · 12 headlines</strong>
+<span class="ob-age">
+<span class="ob-stale" data-reading-expiry="2026-12-12T18:00:43Z" hidden>Stale · </span>
+<time datetime="2026-12-12T12:00:43Z">12 Dec 2026 · 12:00 UTC</time>
+</span>
+
+<p>0 positive, 3 negative, 9 neutral in 24h. Title keywords can miss context.</p>
+<div class="ob-source">
+<a href="#news">Review headlines</a>
+</div>
+</article>
+</div>
+<div class="ob-calendar">
+<div class="row ob-heading"><h3>US economic calendar</h3><span class="ob-age">
+<span class="ob-stale" data-reading-expiry="2026-12-13T07:47:27Z" hidden>Stale · </span>
+<time datetime="2026-12-12T07:47:27Z">12 Dec 2026 · 07:47 UTC</time>
+</span>
+</div>
+<p>Times may change. FOMC statements use the usual 2 pm Eastern slot.</p>
+<ol class="ob-events">
+<li data-event-time="2026-12-15T13:30:00Z"><time datetime="2026-12-15T13:30:00Z">Tue 15 Dec, 13:30 UTC</time>
+<a href="https://www.bls.gov/schedule/news_release/ppi.htm" rel="noopener noreferrer" target="_blank">US PPI</a></li>
+<li data-event-time="2027-01-08T13:30:00Z"><time datetime="2027-01-08T13:30:00Z">Fri 8 Jan, 13:30 UTC</time>
+<a href="https://www.bls.gov/schedule/news_release/empsit.htm" rel="noopener noreferrer" target="_blank">US jobs report</a></li>
+<li data-event-time="2027-01-13T13:30:00Z"><time datetime="2027-01-13T13:30:00Z">Wed 13 Jan, 13:30 UTC</time>
+<a href="https://www.bls.gov/schedule/news_release/cpi.htm" rel="noopener noreferrer" target="_blank">US CPI</a></li>
+<li data-event-time="2027-01-14T13:30:00Z"><time datetime="2027-01-14T13:30:00Z">Thu 14 Jan, 13:30 UTC</time>
+<a href="https://www.bls.gov/schedule/news_release/ppi.htm" rel="noopener noreferrer" target="_blank">US PPI</a></li>
+<li data-event-time="2027-01-27T19:00:00Z"><time datetime="2027-01-27T19:00:00Z">Wed 27 Jan, 19:00 UTC</time>
+<a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" rel="noopener noreferrer" target="_blank">FOMC statement</a></li>
+<li data-event-time="2027-02-05T13:30:00Z"><time datetime="2027-02-05T13:30:00Z">Fri 5 Feb, 13:30 UTC</time>
+<a href="https://www.bls.gov/schedule/news_release/empsit.htm" rel="noopener noreferrer" target="_blank">US jobs report</a></li>
+<li data-event-time="2027-02-11T13:30:00Z"><time datetime="2027-02-11T13:30:00Z">Thu 11 Feb, 13:30 UTC</time>
+<a href="https://www.bls.gov/schedule/news_release/cpi.htm" rel="noopener noreferrer" target="_blank">US CPI</a></li>
+<li data-event-time="2027-02-12T13:30:00Z"><time datetime="2027-02-12T13:30:00Z">Fri 12 Feb, 13:30 UTC</time>
+<a href="https://www.bls.gov/schedule/news_release/ppi.htm" rel="noopener noreferrer" target="_blank">US PPI</a></li>
+</ol>
+<p class="expired" id="calendar-ended" hidden>All listed releases have passed. Refresh the dashboard for new dates.</p>
+</div>
+</div>
+<details class="pulse">
+<summary>Market signals</summary>
+<dl>
+<div class="row">
+<dt>Fear &amp; Greed<small><time datetime="2026-12-12T01:00:00Z">12 Dec · 01:00 UTC</time></small></dt>
+<dd>7 / 100</dd>
+</div>
+<div class="row">
+<dt>8h funding<small><time datetime="2026-12-12T08:01:00Z">12 Dec · 08:01 UTC</time></small></dt>
+<dd>+0.0024%</dd>
+</div>
+<div class="row">
+<dt>Implied volatility<small><time datetime="2026-12-12T12:00:00Z">12 Dec · 12:00 UTC</time></small></dt>
+<dd>67.9%</dd>
+</div>
+<div class="row"><dt>24h volume<small>vs. 30-day median</small></dt><dd>0.90×</dd></div>
+<div class="row"><dt>1h change</dt><dd><span class="negative">−0.10%</span></dd></div>
+<div class="row"><dt>4h change</dt><dd><span class="positive">+0.37%</span></dd></div>
+</dl>
+</details>
+<details class="pulse">
+<summary>Recent sharp moves</summary>
+<p class="hint">Up to six moves in the past week of at least 1% in 1h, 2% in 4h or 5% in 24h. These compare closes over rolling windows that may overlap.</p>
+<div class="row event"><time datetime="2026-12-11T19:00:00Z">11 Dec · 19:00 UTC</time> <b><span class="positive">+2.38%</span> · 4h</b></div>
+<div class="row event"><time datetime="2026-12-11T16:00:00Z">11 Dec · 16:00 UTC</time> <b><span class="positive">+2.16%</span> · 1h</b></div>
+<div class="row event"><time datetime="2026-12-11T15:00:00Z">11 Dec · 15:00 UTC</time> <b><span class="negative">−1.85%</span> · 1h</b></div>
+<div class="row event"><time datetime="2026-12-11T15:00:00Z">11 Dec · 15:00 UTC</time> <b><span class="negative">−2.39%</span> · 4h</b></div>
+<div class="row event"><time datetime="2026-12-11T08:00:00Z">11 Dec · 08:00 UTC</time> <b><span class="negative">−1.16%</span> · 1h</b></div>
+<div class="row event"><time datetime="2026-12-11T03:00:00Z">11 Dec · 03:00 UTC</time> <b><span class="negative">−1.05%</span> · 1h</b></div>
+</details>
+</section>
+<script type="application/json" id="price-series">{"1Y": [[1765540800, 92418.19], [1765627200, 90330.36], [1765713600, 89360.0], [1765800000, 89641.28], [1765886400, 87261.45], [1765972800, 86983.26], [1766059200, 87300.74], [1766145600, 88198.7], [1766232000, 88277.66], [1766318400, 88601.57], [1766404800, 89945.43], [1766491200, 87856.65], [1766577600, 87203.94], [1766664000, 87519.44], [1766750400, 88533.42], [1766836800, 87475.98], [1766923200, 87883.25], [1767009600, 87567.66], [1767096000, 87903.89], [1767182400, 89011.52], [1767268800, 88024.64], [1767355200, 89502.95], [1767441600, 89752.74], [1767528000, 91300.0], [1767614400, 93134.26], [1767700800, 93840.0], [1767787200, 92087.21], [1767873600, 90226.77], [1767960000, 90463.11], [1768046400, 90723.86], [1768132800, 90754.99], [1768219200, 90620.96], [1768305600, 92000.74], [1768392000, 94792.99], [1768478400, 96581.08], [1768564800, 95429.09], [1768651200, 95323.86], [1768737600, 95168.06], [1768824000, 93191.96], [1768910400, 91218.99], [1768996800, 88789.99], [1769083200, 89941.26], [1769169600, 89202.48], [1769256000, 89595.4], [1769342400, 88570.17], [1769428800, 87855.0], [1769515200, 87992.74], [1769601600, 90080.0], [1769688000, 87846.5], [1769774400, 83151.36], [1769860800, 83020.0], [1769947200, 78743.56], [1770033600, 77759.99], [1770120000, 78079.5], [1770206400, 76017.25], [1770292800, 70318.35], [1770379200, 66631.32], [1770465600, 67972.65], [1770552000, 70999.98], [1770638400, 68928.72], [1770724800, 68535.01], [1770811200, 67053.03], [1770897600, 68076.01], [1770984000, 67171.42], [1771070400, 70505.74], [1771156800, 70295.22], [1771243200, 68812.83], [1771329600, 67854.6], [1771416000, 67369.75], [1771502400, 66496.02], [1771588800, 67318.41], [1771675200, 68092.45], [1771761600, 68219.97], [1771848000, 66207.23], [1771934400, 63227.1], [1772020800, 65430.04], [1772107200, 68051.31], [1772193600, 66126.99], [1772280000, 63844.2], [1772366400, 66468.03], [1772452800, 66359.68], [1772539200, 67026.61], [1772625600, 71111.4], [1772712000, 72915.79], [1772798400, 70212.95], [1772884800, 68010.01], [1772971200, 67515.0], [1773057600, 67764.98], [1773144000, 70580.94], [1773230400, 69173.0], [1773316800, 70427.91], [1773403200, 72228.82], [1773489600, 70751.42], [1773576000, 71839.42], [1773662400, 73552.77], [1773748800, 74033.11], [1773835200, 72952.85], [1773921600, 69952.75], [1774008000, 70478.71], [1774094400, 70652.72], [1774180800, 68217.95], [1774267200, 70122.15], [1774353600, 71157.77], [1774440000, 71678.97], [1774526400, 69276.01], [1774612800, 66702.78], [1774699200, 66319.47], [1774785600, 66816.28], [1774872000, 67680.45], [1774958400, 66685.69], [1775044800, 68712.52], [1775131200, 66220.28], [1775217600, 67017.44], [1775304000, 67156.93], [1775390400, 66999.0], [1775476800, 69614.91], [1775563200, 68345.75], [1775649600, 71675.12], [1775736000, 71150.17], [1775822400, 72127.59], [1775908800, 72907.05], [1775995200, 71468.55], [1776081600, 70929.68], [1776168000, 74376.52], [1776254400, 74201.78], [1776340800, 74574.79], [1776427200, 75589.7], [1776513600, 76039.05], [1776600000, 75604.11], [1776686400, 75192.71], [1776772800, 76452.94], [1776859200, 78300.0], [1776945600, 77704.62], [1777032000, 78240.26], [1777118400, 77682.3], [1777204800, 78101.44], [1777291200, 77844.26], [1777377600, 76229.0], [1777464000, 77590.03], [1777550400, 76059.43], [1777636800, 77463.98], [1777723200, 78143.08], [1777809600, 78656.01], [1777896000, 78793.67], [1777982400, 81014.05], [1778068800, 82522.89], [1778155200, 80866.65], [1778241600, 80231.22], [1778328000, 80345.46], [1778414400, 80821.21], [1778500800, 81196.94], [1778587200, 80784.87], [1778673600, 80501.22], [1778760000, 79258.27], [1778846400, 80628.53], [1778932800, 78081.71], [1779019200, 78415.99], [1779105600, 77285.83], [1779192000, 76714.62], [1779278400, 77382.49], [1779364800, 77189.1], [1779451200, 77428.84], [1779537600, 74789.99], [1779624000, 77320.06], [1779710400, 77357.5], [1779796800, 77183.55], [1779883200, 75769.18], [1779969600, 73505.66], [1780056000, 73487.98], [1780142400, 73602.02], [1780228800, 73937.79], [1780315200, 72479.99], [1780401600, 69461.72], [1780488000, 67067.37], [1780574400, 62545.99], [1780660800, 61964.99], [1780747200, 60802.91], [1780833600, 62621.96], [1780920000, 63479.61], [1781006400, 62711.12], [1781092800, 61034.04], [1781179200, 63108.0], [1781265600, 63766.01], [1781352000, 63971.28], [1781438400, 64546.0], [1781524800, 66233.9], [1781611200, 66481.73], [1781697600, 64810.01], [1781784000, 63974.4], [1781870400, 62626.0], [1781956800, 63688.0], [1782043200, 64176.0], [1782129600, 64657.22], [1782216000, 62507.06], [1782302400, 62921.19], [1782388800, 61282.01], [1782475200, 59413.24], [1782561600, 60363.65], [1782648000, 60342.0], [1782734400, 59956.05], [1782820800, 59192.7], [1782907200, 58622.03], [1782993600, 61358.01], [1783080000, 62024.02], [1783166400, 62482.01], [1783252800, 62658.92], [1783339200, 62483.84], [1783425600, 63406.0], [1783512000, 62299.99], [1783598400, 62786.34], [1783684800, 64425.18], [1783771200, 64198.0], [1783857600, 64018.01], [1783944000, 62901.99], [1784030400, 62844.99], [1784116800, 64732.15], [1784203200, 64256.53], [1784289600, 63298.01], [1784376000, 64069.89], [1784462400, 64467.64], [1784548800, 65002.01], [1784635200, 66345.59], [1784721600, 66013.36], [1784808000, 65555.21], [1784894400, 65083.43], [1784980800, 64064.01], [1785067200, 64507.35], [1785153600, 65100.79], [1785240000, 63450.0], [1785326400, 64507.54], [1785412800, 64788.0], [1785499200, 63805.51], [1785585600, 63076.0], [1785672000, 63031.99], [1785758400, 62560.01], [1785844800, 63926.0], [1785931200, 64075.28], [1786017600, 64622.09], [1786104000, 65029.98], [1786190400, 64967.35], [1786276800, 64950.0], [1786363200, 65125.98], [1786449600, 64389.57], [1786536000, 64240.04], [1786622400, 63484.3], [1786708800, 62868.83], [1786795200, 63022.01], [1786881600, 63013.66], [1786968000, 63631.1], [1787054400, 64351.19], [1787140800, 64515.63], [1787227200, 71927.07], [1787313600, 76722.32], [1787400000, 77130.02], [1787486400, 77311.02], [1787572800, 78443.65], [1787659200, 79117.99], [1787745600, 78487.26], [1787832000, 79477.67], [1787918400, 79604.13], [1788004800, 77584.67], [1788091200, 78166.0], [1788177600, 78315.43], [1788264000, 78098.97], [1788350400, 76828.76], [1788436800, 77948.39], [1788523200, 81224.86], [1788609600, 79609.28], [1788696000, 79919.17], [1788782400, 79420.16], [1788868800, 78430.01], [1788955200, 79324.75], [1789041600, 77840.8], [1789128000, 77036.12], [1789214400, 77356.04], [1789300800, 76792.32], [1789387200, 77776.0], [1789473600, 76940.01], [1789560000, 76250.0], [1789646400, 76482.0], [1789732800, 78062.0], [1789819200, 81302.63], [1789905600, 80493.2], [1789992000, 84887.19], [1790078400, 85986.62], [1790164800, 85649.95], [1790251200, 83494.58], [1790337600, 84582.64], [1790424000, 84176.0], [1790510400, 84898.0], [1790596800, 83082.54], [1790683200, 84358.01], [1790769600, 83915.16], [1790856000, 83905.76], [1790942400, 86424.85], [1791028800, 84672.01], [1791115200, 85309.46], [1791201600, 86216.0], [1791288000, 86242.01], [1791374400, 83740.15], [1791460800, 82506.01], [1791547200, 83246.82], [1791633600, 82879.71], [1791720000, 83164.0], [1791806400, 83396.6], [1791892800, 83360.01], [1791979200, 83465.94], [1792065600, 80980.01], [1792152000, 82640.73], [1792238400, 81576.33], [1792324800, 82069.72], [1792411200, 82356.86], [1792497600, 81504.32], [1792584000, 83500.01], [1792670400, 81750.01], [1792756800, 81726.1], [1792843200, 80599.41], [1792929600, 80580.97], [1793016000, 80416.01], [1793102400, 79910.01], [1793188800, 81341.96], [1793275200, 80170.02], [1793361600, 77382.01], [1793448000, 77618.97], [1793534400, 77962.62], [1793620800, 77894.16], [1793707200, 77108.37], [1793793600, 78477.25], [1793880000, 80390.01], [1793966400, 76147.73], [1794052800, 75984.5], [1794139200, 75981.09], [1794225600, 74372.01], [1794312000, 74420.01], [1794398400, 73992.38], [1794484800, 72957.41], [1794571200, 69318.23], [1794657600, 67272.79], [1794744000, 65351.0], [1794830400, 64448.32], [1794916800, 64995.54], [1795003200, 64231.52], [1795089600, 63947.59], [1795176000, 61808.0], [1795262400, 58206.1], [1795348800, 61062.74], [1795435200, 61426.01], [1795521600, 60424.37], [1795608000, 58640.34], [1795694400, 60714.01], [1795780800, 61662.57], [1795867200, 59238.3], [1795953600, 59092.23], [1796040000, 59384.77], [1796126400, 61222.53], [1796212800, 60026.04], [1796299200, 52510.76], [1796385600, 51118.59], [1796472000, 43469.83], [1796558400, 44983.76], [1796644800, 47599.32], [1796731200, 47874.96], [1796817600, 48582.57], [1796904000, 48240.18], [1796990400, 46946.51], [1797076800, 47667.97]], "24H": [[1796990400, 46946.51], [1796994000, 46755.92], [1796997600, 46583.18], [1797001200, 45721.52], [1797004800, 46707.93], [1797008400, 46743.4], [1797012000, 46988.05], [1797015600, 46811.36], [1797019200, 46649.71], [1797022800, 46523.07], [1797026400, 46733.65], [1797030000, 46778.48], [1797033600, 46962.88], [1797037200, 47184.01], [1797040800, 47473.68], [1797044400, 47406.06], [1797048000, 47467.89], [1797051600, 47581.56], [1797055200, 47476.56], [1797058800, 47582.67], [1797062400, 47491.45], [1797066000, 47571.04], [1797069600, 47645.78], [1797073200, 47717.0], [1797076800, 47667.97]], "30D": [[1794484800, 72957.41], [1794488400, 72909.55], [1794492000, 72503.34], [1794495600, 71646.0], [1794499200, 71710.05], [1794502800, 71754.96], [1794506400, 71906.98], [1794510000, 71757.35], [1794513600, 71686.75], [1794517200, 71442.02], [1794520800, 71559.7], [1794524400, 71418.01], [1794528000, 71460.0], [1794531600, 71124.19], [1794535200, 70947.4], [1794538800, 70252.9], [1794542400, 68965.01], [1794546000, 68581.08], [1794549600, 68143.72], [1794553200, 69074.43], [1794556800, 68594.01], [1794560400, 68717.47], [1794564000, 69108.17], [1794567600, 69334.01], [1794571200, 69318.23], [1794574800, 69204.36], [1794578400, 69558.99], [1794582000, 69013.1], [1794585600, 68899.65], [1794589200, 68693.94], [1794592800, 68944.17], [1794596400, 68989.31], [1794600000, 69060.5], [1794603600, 68914.01], [1794607200, 68398.0], [1794610800, 68254.01], [1794614400, 68314.0], [1794618000, 68345.01], [1794621600, 68290.01], [1794625200, 67682.01], [1794628800, 66755.66], [1794632400, 67088.25], [1794636000, 67241.29], [1794639600, 67376.01], [1794643200, 67165.42], [1794646800, 66998.22], [1794650400, 67412.01], [1794654000, 67292.0], [1794657600, 67272.79], [1794661200, 66998.18], [1794664800, 66839.18], [1794668400, 65914.01], [1794672000, 65742.01], [1794675600, 65349.01], [1794679200, 65901.6], [1794682800, 65565.84], [1794686400, 65727.61], [1794690000, 64768.39], [1794693600, 64455.78], [1794697200, 63545.03], [1794700800, 64150.0], [1794704400, 63425.31], [1794708000, 62625.0], [1794711600, 64900.0], [1794715200, 64825.99], [1794718800, 64934.2], [1794722400, 64515.67], [1794726000, 64463.38], [1794729600, 64012.6], [1794733200, 65216.0], [1794736800, 65350.51], [1794740400, 65599.48], [1794744000, 65351.0], [1794747600, 65509.24], [1794751200, 65442.01], [1794754800, 64766.08], [1794758400, 64748.3], [1794762000, 64706.01], [1794765600, 64556.99], [1794769200, 64729.1], [1794772800, 64947.43], [1794776400, 65134.01], [1794780000, 65016.0], [1794783600, 65224.87], [1794787200, 65351.05], [1794790800, 64924.01], [1794794400, 64570.73], [1794798000, 65188.01], [1794801600, 65113.92], [1794805200, 64821.73], [1794808800, 64474.7], [1794812400, 64709.81], [1794816000, 64995.12], [1794819600, 64464.95], [1794823200, 64327.77], [1794826800, 64574.83], [1794830400, 64448.32], [1794834000, 64169.58], [1794837600, 64186.27], [1794841200, 65166.33], [1794844800, 64467.0], [1794848400, 64927.22], [1794852000, 64912.62], [1794855600, 65052.0], [1794859200, 65068.01], [1794862800, 65068.57], [1794866400, 65302.46], [1794870000, 65319.65], [1794873600, 64882.87], [1794877200, 64632.25], [1794880800, 64746.72], [1794884400, 64503.63], [1794888000, 65056.52], [1794891600, 65046.17], [1794895200, 64814.01], [1794898800, 64555.58], [1794902400, 64740.14], [1794906000, 64339.2], [1794909600, 64365.48], [1794913200, 64116.52], [1794916800, 64995.54], [1794920400, 65064.0], [1794924000, 65144.87], [1794927600, 65018.01], [1794931200, 64115.09], [1794934800, 63747.09], [1794938400, 63827.64], [1794942000, 63774.53], [1794945600, 63753.75], [1794949200, 63997.13], [1794952800, 64358.42], [1794956400, 64731.92], [1794960000, 64947.35], [1794963600, 64790.78], [1794967200, 64303.68], [1794970800, 64325.49], [1794974400, 64457.96], [1794978000, 64425.17], [1794981600, 64680.15], [1794985200, 64608.01], [1794988800, 64884.01], [1794992400, 64685.33], [1794996000, 64650.84], [1794999600, 64373.18], [1795003200, 64231.52], [1795006800, 64088.45], [1795010400, 63944.13], [1795014000, 63675.47], [1795017600, 63122.53], [1795021200, 62760.01], [1795024800, 63109.73], [1795028400, 63168.31], [1795032000, 62747.22], [1795035600, 62628.01], [1795039200, 62352.3], [1795042800, 62254.71], [1795046400, 63068.22], [1795050000, 63188.0], [1795053600, 62854.01], [1795057200, 62596.11], [1795060800, 63205.64], [1795064400, 63584.71], [1795068000, 63359.28], [1795071600, 63752.34], [1795075200, 63737.63], [1795078800, 63735.83], [1795082400, 63857.89], [1795086000, 63794.14], [1795089600, 63947.59], [1795093200, 63878.21], [1795096800, 64038.01], [1795100400, 63558.01], [1795104000, 63103.3], [1795107600, 62778.08], [1795111200, 62748.96], [1795114800, 62885.68], [1795118400, 62372.01], [1795122000, 62128.57], [1795125600, 61542.01], [1795129200, 62173.55], [1795132800, 61986.73], [1795136400, 62149.99], [1795140000, 61579.09], [1795143600, 62271.03], [1795147200, 62156.32], [1795150800, 61517.72], [1795154400, 61916.01], [1795158000, 62056.01], [1795161600, 61858.96], [1795165200, 61833.19], [1795168800, 61643.1], [1795172400, 62050.01], [1795176000, 61808.0], [1795179600, 61565.58], [1795183200, 61882.0], [1795186800, 61770.01], [1795190400, 59475.47], [1795194000, 59546.51], [1795197600, 59164.35], [1795201200, 58418.01], [1795204800, 58558.66], [1795208400, 58467.51], [1795212000, 59012.81], [1795215600, 59170.56], [1795219200, 58951.51], [1795222800, 59036.76], [1795226400, 59030.85], [1795230000, 58589.22], [1795233600, 56740.43], [1795237200, 56300.89], [1795240800, 55792.83], [1795244400, 58066.71], [1795248000, 57997.0], [1795251600, 57805.52], [1795255200, 58029.6], [1795258800, 57932.98], [1795262400, 58206.1], [1795266000, 58865.52], [1795269600, 60558.41], [1795273200, 60339.99], [1795276800, 59943.7], [1795280400, 60057.11], [1795284000, 60083.0], [1795287600, 60165.07], [1795291200, 60364.02], [1795294800, 60460.16], [1795298400, 60479.08], [1795302000, 60149.57], [1795305600, 60215.77], [1795309200, 60210.06], [1795312800, 60112.92], [1795316400, 59498.58], [1795320000, 59359.98], [1795323600, 59313.42], [1795327200, 58924.26], [1795330800, 59160.01], [1795334400, 59170.02], [1795338000, 59800.04], [1795341600, 61119.99], [1795345200, 60876.22], [1795348800, 61062.74], [1795352400, 60852.29], [1795356000, 60739.82], [1795359600, 60934.91], [1795363200, 60894.91], [1795366800, 61252.48], [1795370400, 60827.15], [1795374000, 60763.83], [1795377600, 60737.12], [1795381200, 60916.85], [1795384800, 60953.87], [1795388400, 61115.08], [1795392000, 61271.08], [1795395600, 61351.33], [1795399200, 60873.2], [1795402800, 60615.78], [1795406400, 61285.93], [1795410000, 61240.01], [1795413600, 61685.44], [1795417200, 61474.0], [1795420800, 61459.5], [1795424400, 61518.13], [1795428000, 61442.16], [1795431600, 61430.91], [1795435200, 61426.01], [1795438800, 61328.67], [1795442400, 63840.95], [1795446000, 62895.36], [1795449600, 62897.79], [1795453200, 62250.41], [1795456800, 61674.18], [1795460400, 61375.96], [1795464000, 61257.77], [1795467600, 61239.0], [1795471200, 61334.59], [1795474800, 61251.7], [1795478400, 61270.93], [1795482000, 61333.77], [1795485600, 61090.84], [1795489200, 60074.9], [1795492800, 60338.34], [1795496400, 60379.66], [1795500000, 60628.99], [1795503600, 60476.23], [1795507200, 60436.01], [1795510800, 60252.26], [1795514400, 59990.01], [1795518000, 59787.37], [1795521600, 60424.37], [1795525200, 60484.95], [1795528800, 60014.6], [1795532400, 60440.0], [1795536000, 59721.61], [1795539600, 59417.25], [1795543200, 60108.01], [1795546800, 59875.01], [1795550400, 59679.18], [1795554000, 59781.39], [1795557600, 59893.62], [1795561200, 59986.01], [1795564800, 59832.0], [1795568400, 59661.76], [1795572000, 59272.01], [1795575600, 59239.64], [1795579200, 59421.85], [1795582800, 59222.54], [1795586400, 59157.43], [1795590000, 59236.0], [1795593600, 58738.33], [1795597200, 59432.28], [1795600800, 59086.0], [1795604400, 58900.0], [1795608000, 58640.34], [1795611600, 58749.22], [1795615200, 58080.77], [1795618800, 58237.93], [1795622400, 58344.01], [1795626000, 58604.64], [1795629600, 59603.25], [1795633200, 59728.01], [1795636800, 59879.23], [1795640400, 60267.5], [1795644000, 60237.86], [1795647600, 60116.75], [1795651200, 60458.01], [1795654800, 60519.52], [1795658400, 60873.72], [1795662000, 60716.01], [1795665600, 60779.98], [1795669200, 60971.47], [1795672800, 60819.55], [1795676400, 60556.88], [1795680000, 60521.78], [1795683600, 60900.92], [1795687200, 60936.26], [1795690800, 60518.01], [1795694400, 60714.01], [1795698000, 60825.37], [1795701600, 60876.81], [1795705200, 60734.89], [1795708800, 60618.79], [1795712400, 60522.91], [1795716000, 60529.99], [1795719600, 60480.01], [1795723200, 60718.59], [1795726800, 60766.0], [1795730400, 60820.77], [1795734000, 60548.01], [1795737600, 60577.18], [1795741200, 60696.01], [1795744800, 60733.31], [1795748400, 61319.44], [1795752000, 61411.0], [1795755600, 61419.47], [1795759200, 61777.36], [1795762800, 61711.47], [1795766400, 61673.45], [1795770000, 61729.65], [1795773600, 61630.0], [1795777200, 61666.22], [1795780800, 61662.57], [1795784400, 61636.01], [1795788000, 61460.1], [1795791600, 59217.01], [1795795200, 60116.98], [1795798800, 59958.0], [1795802400, 59928.0], [1795806000, 59913.06], [1795809600, 59910.33], [1795813200, 59799.09], [1795816800, 59798.41], [1795820400, 59737.25], [1795824000, 59923.1], [1795827600, 59897.25], [1795831200, 60186.64], [1795834800, 59968.19], [1795838400, 60029.2], [1795842000, 59997.06], [1795845600, 59738.41], [1795849200, 59749.23], [1795852800, 59832.0], [1795856400, 59572.34], [1795860000, 59588.29], [1795863600, 59250.59], [1795867200, 59238.3], [1795870800, 59204.37], [1795874400, 59102.18], [1795878000, 59320.29], [1795881600, 59496.72], [1795885200, 59588.28], [1795888800, 59405.18], [1795892400, 59483.91], [1795896000, 59342.67], [1795899600, 59312.02], [1795903200, 59299.69], [1795906800, 59417.5], [1795910400, 59373.34], [1795914000, 59242.14], [1795917600, 59247.65], [1795921200, 59352.01], [1795924800, 59293.03], [1795928400, 59332.37], [1795932000, 59576.82], [1795935600, 59470.09], [1795939200, 59381.12], [1795942800, 58728.64], [1795946400, 58644.56], [1795950000, 58513.88], [1795953600, 59092.23], [1795957200, 58962.7], [1795960800, 59678.33], [1795964400, 59929.05], [1795968000, 59984.3], [1795971600, 60114.94], [1795975200, 60066.54], [1795978800, 60635.26], [1795982400, 60459.82], [1795986000, 60239.98], [1795989600, 59505.86], [1795993200, 59400.0], [1795996800, 60013.02], [1796000400, 60189.24], [1796004000, 59922.01], [1796007600, 60419.49], [1796011200, 60437.61], [1796014800, 60337.46], [1796018400, 60106.86], [1796022000, 60078.31], [1796025600, 59702.45], [1796029200, 59558.21], [1796032800, 59271.31], [1796036400, 59700.0], [1796040000, 59384.77], [1796043600, 59613.99], [1796047200, 59170.56], [1796050800, 59101.95], [1796054400, 58894.67], [1796058000, 58946.7], [1796061600, 58918.01], [1796065200, 58290.62], [1796068800, 58104.01], [1796072400, 58315.52], [1796076000, 59011.62], [1796079600, 59329.89], [1796083200, 59612.76], [1796086800, 59529.63], [1796090400, 59397.46], [1796094000, 60229.07], [1796097600, 60567.19], [1796101200, 60551.45], [1796104800, 60451.33], [1796108400, 60585.4], [1796112000, 60697.85], [1796115600, 60901.61], [1796119200, 60953.91], [1796122800, 61300.59], [1796126400, 61222.53], [1796130000, 61210.64], [1796133600, 60650.0], [1796137200, 61091.39], [1796140800, 61035.67], [1796144400, 60716.98], [1796148000, 60511.83], [1796151600, 60768.47], [1796155200, 60660.9], [1796158800, 60490.0], [1796162400, 60396.37], [1796166000, 59870.81], [1796169600, 59696.32], [1796173200, 59864.79], [1796176800, 59711.38], [1796180400, 59792.58], [1796184000, 59860.18], [1796187600, 60152.9], [1796191200, 59921.15], [1796194800, 59891.86], [1796198400, 60190.0], [1796202000, 60082.3], [1796205600, 59709.73], [1796209200, 59639.8], [1796212800, 60026.04], [1796216400, 60023.54], [1796220000, 59846.77], [1796223600, 59607.53], [1796227200, 59707.26], [1796230800, 59756.72], [1796234400, 59565.89], [1796238000, 59406.87], [1796241600, 59804.01], [1796245200, 59657.89], [1796248800, 59171.35], [1796252400, 59208.87], [1796256000, 58934.83], [1796259600, 59261.05], [1796263200, 59526.1], [1796266800, 59312.85], [1796270400, 59379.71], [1796274000, 58704.01], [1796277600, 56836.31], [1796281200, 56997.31], [1796284800, 56173.55], [1796288400, 55902.53], [1796292000, 53039.4], [1796295600, 52929.2], [1796299200, 52510.76], [1796302800, 51433.95], [1796306400, 52483.3], [1796310000, 52815.02], [1796313600, 54682.14], [1796317200, 54060.16], [1796320800, 52810.87], [1796324400, 51855.73], [1796328000, 51356.43], [1796331600, 52554.01], [1796335200, 53746.4], [1796338800, 53725.57], [1796342400, 52853.16], [1796346000, 52879.8], [1796349600, 52542.89], [1796353200, 52014.36], [1796356800, 52050.0], [1796360400, 51668.59], [1796364000, 51530.32], [1796367600, 51482.08], [1796371200, 50624.86], [1796374800, 51176.17], [1796378400, 50492.42], [1796382000, 51259.23], [1796385600, 51118.59], [1796389200, 51984.19], [1796392800, 51889.41], [1796396400, 51492.97], [1796400000, 51145.5], [1796403600, 50698.72], [1796407200, 50184.04], [1796410800, 49005.2], [1796414400, 48786.33], [1796418000, 48791.59], [1796421600, 48077.12], [1796425200, 46018.56], [1796428800, 45500.0], [1796432400, 44009.06], [1796436000, 43370.26], [1796439600, 44018.02], [1796443200, 44132.06], [1796446800, 44568.6], [1796450400, 44308.35], [1796454000, 44961.03], [1796457600, 44838.61], [1796461200, 45195.67], [1796464800, 44347.66], [1796468400, 44121.71], [1796472000, 43469.83], [1796475600, 41328.11], [1796479200, 42256.06], [1796482800, 42951.21], [1796486400, 42266.05], [1796490000, 43361.3], [1796493600, 44411.25], [1796497200, 43581.07], [1796500800, 43205.8], [1796504400, 43229.5], [1796508000, 43668.17], [1796511600, 42900.0], [1796515200, 43078.71], [1796518800, 43122.42], [1796522400, 43533.46], [1796526000, 43744.9], [1796529600, 44147.3], [1796533200, 44037.75], [1796536800, 43976.57], [1796540400, 43629.03], [1796544000, 44012.56], [1796547600, 43966.81], [1796551200, 44623.43], [1796554800, 44956.83], [1796558400, 44983.76], [1796562000, 46494.4], [1796565600, 46057.31], [1796569200, 45990.79], [1796572800, 46416.87], [1796576400, 46689.86], [1796580000, 46458.28], [1796583600, 46072.24], [1796587200, 46689.63], [1796590800, 46786.2], [1796594400, 46526.47], [1796598000, 45808.4], [1796601600, 46428.74], [1796605200, 46201.72], [1796608800, 46600.0], [1796612400, 47248.42], [1796616000, 47201.6], [1796619600, 47517.21], [1796623200, 47833.78], [1796626800, 48118.4], [1796630400, 47879.16], [1796634000, 48578.07], [1796637600, 48091.56], [1796641200, 47611.46], [1796644800, 47599.32], [1796648400, 46883.28], [1796652000, 46619.14], [1796655600, 46528.33], [1796659200, 47614.25], [1796662800, 47466.1], [1796666400, 47316.73], [1796670000, 47469.88], [1796673600, 47653.34], [1796677200, 47672.08], [1796680800, 47688.08], [1796684400, 47696.31], [1796688000, 47428.06], [1796691600, 46956.55], [1796695200, 46882.99], [1796698800, 46831.35], [1796702400, 47060.99], [1796706000, 47311.64], [1796709600, 47556.2], [1796713200, 47606.1], [1796716800, 47614.38], [1796720400, 47803.28], [1796724000, 47528.21], [1796727600, 47568.59], [1796731200, 47874.96], [1796734800, 47632.37], [1796738400, 47633.11], [1796742000, 46694.41], [1796745600, 46371.88], [1796749200, 46286.42], [1796752800, 46924.12], [1796756400, 47629.88], [1796760000, 47684.17], [1796763600, 47505.28], [1796767200, 47447.59], [1796770800, 47564.25], [1796774400, 47328.08], [1796778000, 47370.88], [1796781600, 47724.78], [1796785200, 47035.1], [1796788800, 47441.34], [1796792400, 47557.98], [1796796000, 47566.76], [1796799600, 47618.66], [1796803200, 48267.71], [1796806800, 48533.82], [1796810400, 48180.72], [1796814000, 48575.02], [1796817600, 48582.57], [1796821200, 49619.82], [1796824800, 49609.62], [1796828400, 50576.48], [1796832000, 50577.87], [1796835600, 50686.7], [1796839200, 50794.9], [1796842800, 50919.22], [1796846400, 49916.86], [1796850000, 50153.78], [1796853600, 50013.64], [1796857200, 50366.9], [1796860800, 50433.05], [1796864400, 49729.13], [1796868000, 48863.8], [1796871600, 48930.19], [1796875200, 48896.06], [1796878800, 48816.04], [1796882400, 48662.41], [1796886000, 48840.14], [1796889600, 48477.46], [1796893200, 47625.01], [1796896800, 47785.85], [1796900400, 47917.95], [1796904000, 48240.18], [1796907600, 48242.28], [1796911200, 48149.79], [1796914800, 47881.34], [1796918400, 47240.03], [1796922000, 47585.71], [1796925600, 47506.5], [1796929200, 47430.58], [1796932800, 47495.26], [1796936400, 47336.85], [1796940000, 47358.46], [1796943600, 46972.14], [1796947200, 46920.25], [1796950800, 47352.51], [1796954400, 47252.37], [1796958000, 46755.6], [1796961600, 46646.38], [1796965200, 46692.68], [1796968800, 46614.82], [1796972400, 46849.13], [1796976000, 46304.68], [1796979600, 46515.2], [1796983200, 46865.01], [1796986800, 46843.1], [1796990400, 46946.51], [1796994000, 46755.92], [1796997600, 46583.18], [1797001200, 45721.52], [1797004800, 46707.93], [1797008400, 46743.4], [1797012000, 46988.05], [1797015600, 46811.36], [1797019200, 46649.71], [1797022800, 46523.07], [1797026400, 46733.65], [1797030000, 46778.48], [1797033600, 46962.88], [1797037200, 47184.01], [1797040800, 47473.68], [1797044400, 47406.06], [1797048000, 47467.89], [1797051600, 47581.56], [1797055200, 47476.56], [1797058800, 47582.67], [1797062400, 47491.45], [1797066000, 47571.04], [1797069600, 47645.78], [1797073200, 47717.0], [1797076800, 47667.97]], "7D": [[1796472000, 43469.83], [1796475600, 41328.11], [1796479200, 42256.06], [1796482800, 42951.21], [1796486400, 42266.05], [1796490000, 43361.3], [1796493600, 44411.25], [1796497200, 43581.07], [1796500800, 43205.8], [1796504400, 43229.5], [1796508000, 43668.17], [1796511600, 42900.0], [1796515200, 43078.71], [1796518800, 43122.42], [1796522400, 43533.46], [1796526000, 43744.9], [1796529600, 44147.3], [1796533200, 44037.75], [1796536800, 43976.57], [1796540400, 43629.03], [1796544000, 44012.56], [1796547600, 43966.81], [1796551200, 44623.43], [1796554800, 44956.83], [1796558400, 44983.76], [1796562000, 46494.4], [1796565600, 46057.31], [1796569200, 45990.79], [1796572800, 46416.87], [1796576400, 46689.86], [1796580000, 46458.28], [1796583600, 46072.24], [1796587200, 46689.63], [1796590800, 46786.2], [1796594400, 46526.47], [1796598000, 45808.4], [1796601600, 46428.74], [1796605200, 46201.72], [1796608800, 46600.0], [1796612400, 47248.42], [1796616000, 47201.6], [1796619600, 47517.21], [1796623200, 47833.78], [1796626800, 48118.4], [1796630400, 47879.16], [1796634000, 48578.07], [1796637600, 48091.56], [1796641200, 47611.46], [1796644800, 47599.32], [1796648400, 46883.28], [1796652000, 46619.14], [1796655600, 46528.33], [1796659200, 47614.25], [1796662800, 47466.1], [1796666400, 47316.73], [1796670000, 47469.88], [1796673600, 47653.34], [1796677200, 47672.08], [1796680800, 47688.08], [1796684400, 47696.31], [1796688000, 47428.06], [1796691600, 46956.55], [1796695200, 46882.99], [1796698800, 46831.35], [1796702400, 47060.99], [1796706000, 47311.64], [1796709600, 47556.2], [1796713200, 47606.1], [1796716800, 47614.38], [1796720400, 47803.28], [1796724000, 47528.21], [1796727600, 47568.59], [1796731200, 47874.96], [1796734800, 47632.37], [1796738400, 47633.11], [1796742000, 46694.41], [1796745600, 46371.88], [1796749200, 46286.42], [1796752800, 46924.12], [1796756400, 47629.88], [1796760000, 47684.17], [1796763600, 47505.28], [1796767200, 47447.59], [1796770800, 47564.25], [1796774400, 47328.08], [1796778000, 47370.88], [1796781600, 47724.78], [1796785200, 47035.1], [1796788800, 47441.34], [1796792400, 47557.98], [1796796000, 47566.76], [1796799600, 47618.66], [1796803200, 48267.71], [1796806800, 48533.82], [1796810400, 48180.72], [1796814000, 48575.02], [1796817600, 48582.57], [1796821200, 49619.82], [1796824800, 49609.62], [1796828400, 50576.48], [1796832000, 50577.87], [1796835600, 50686.7], [1796839200, 50794.9], [1796842800, 50919.22], [1796846400, 49916.86], [1796850000, 50153.78], [1796853600, 50013.64], [1796857200, 50366.9], [1796860800, 50433.05], [1796864400, 49729.13], [1796868000, 48863.8], [1796871600, 48930.19], [1796875200, 48896.06], [1796878800, 48816.04], [1796882400, 48662.41], [1796886000, 48840.14], [1796889600, 48477.46], [1796893200, 47625.01], [1796896800, 47785.85], [1796900400, 47917.95], [1796904000, 48240.18], [1796907600, 48242.28], [1796911200, 48149.79], [1796914800, 47881.34], [1796918400, 47240.03], [1796922000, 47585.71], [1796925600, 47506.5], [1796929200, 47430.58], [1796932800, 47495.26], [1796936400, 47336.85], [1796940000, 47358.46], [1796943600, 46972.14], [1796947200, 46920.25], [1796950800, 47352.51], [1796954400, 47252.37], [1796958000, 46755.6], [1796961600, 46646.38], [1796965200, 46692.68], [1796968800, 46614.82], [1796972400, 46849.13], [1796976000, 46304.68], [1796979600, 46515.2], [1796983200, 46865.01], [1796986800, 46843.1], [1796990400, 46946.51], [1796994000, 46755.92], [1796997600, 46583.18], [1797001200, 45721.52], [1797004800, 46707.93], [1797008400, 46743.4], [1797012000, 46988.05], [1797015600, 46811.36], [1797019200, 46649.71], [1797022800, 46523.07], [1797026400, 46733.65], [1797030000, 46778.48], [1797033600, 46962.88], [1797037200, 47184.01], [1797040800, 47473.68], [1797044400, 47406.06], [1797048000, 47467.89], [1797051600, 47581.56], [1797055200, 47476.56], [1797058800, 47582.67], [1797062400, 47491.45], [1797066000, 47571.04], [1797069600, 47645.78], [1797073200, 47717.0], [1797076800, 47667.97]], "All": [[1313712000, 10.9], [1313798400, 11.69], [1314403200, 10.0], [1315008000, 8.88], [1315612800, 7.4], [1316217600, 4.85], [1316822400, 5.72], [1317427200, 4.82], [1318032000, 4.61], [1318636800, 4.05], [1319241600, 2.27], [1319846400, 4.2], [1320451200, 3.55], [1321056000, 3.3], [1321660800, 2.5], [1322265600, 2.75], [1322870400, 3.04], [1323475200, 3.3], [1324080000, 3.44], [1324684800, 4.22], [1325289600, 4.21], [1325894400, 6.0], [1326499200, 6.6], [1327104000, 6.95], [1327708800, 5.88], [1328313600, 6.3], [1328918400, 5.88], [1329523200, 4.67], [1330128000, 4.95], [1330732800, 4.79], [1331337600, 4.93], [1331942400, 5.26], [1332547200, 4.78], [1333152000, 4.88], [1333756800, 4.99], [1334361600, 4.93], [1334966400, 5.38], [1335571200, 5.04], [1336176000, 5.07], [1336780800, 4.95], [1337385600, 5.07], [1337990400, 5.08], [1338595200, 5.22], [1339200000, 5.61], [1339804800, 6.42], [1340409600, 6.59], [1341014400, 6.52], [1341619200, 6.59], [1342224000, 7.59], [1342828800, 8.44], [1343433600, 8.83], [1344038400, 10.79], [1344643200, 11.32], [1345248000, 12.5], [1345852800, 10.37], [1346457600, 10.16], [1347062400, 11.03], [1347667200, 11.5], [1348272000, 12.19], [1348876800, 12.28], [1349481600, 12.5], [1350086400, 11.9], [1350691200, 11.67], [1351296000, 10.0], [1351900800, 10.67], [1352505600, 10.8], [1353110400, 11.46], [1353715200, 12.16], [1354320000, 12.43], [1354924800, 13.37], [1355529600, 13.51], [1356134400, 13.2], [1356739200, 13.18], [1357344000, 13.19], [1357948800, 14.0], [1358553600, 15.57], [1359158400, 17.49], [1359763200, 20.35], [1360368000, 22.4], [1360972800, 27.0], [1361577600, 30.4], [1362182400, 34.55], [1362787200, 43.76], [1363392000, 46.9], [1363996800, 69.9], [1364601600, 90.0], [1365206400, 141.8], [1365811200, 109.9], [1366416000, 117.71], [1367020800, 137.3], [1367625600, 98.08], [1368230400, 117.9], [1368835200, 116.73], [1369440000, 128.7], [1370044800, 127.91], [1370649600, 110.18], [1371254400, 99.01], [1371859200, 101.8], [1372464000, 89.96], [1373068800, 66.93], [1373673600, 90.17], [1374278400, 86.51], [1374883200, 89.95], [1375488000, 95.85], [1376092800, 92.27], [1376697600, 98.25], [1377302400, 107.65], [1377907200, 124.86], [1378512000, 117.67], [1379116800, 127.71], [1379721600, 122.91], [1380326400, 126.95], [1380931200, 121.94], [1381536000, 127.38], [1382140800, 152.89], [1382745600, 186.6], [1383350400, 202.15], [1383955200, 334.0], [1384560000, 412.0], [1385164800, 795.0], [1385769600, 1131.99], [1386374400, 814.91], [1386979200, 885.98], [1387584000, 610.0], [1388188800, 721.08], [1388793600, 809.4], [1389398400, 852.61], [1390003200, 797.2], [1390608000, 780.0], [1391212800, 803.0], [1391817600, 705.01], [1392422400, 669.0], [1393027200, 581.35], [1393632000, 551.89], [1394236800, 632.79], [1394841600, 630.42], [1395446400, 570.0], [1396051200, 502.01], [1396656000, 452.2], [1397260800, 423.0], [1397865600, 483.11], [1398470400, 466.52], [1399075200, 454.5], [1399680000, 452.37], [1400284800, 447.31], [1400889600, 523.77], [1401494400, 621.0], [1402099200, 647.16], [1402704000, 592.0], [1403308800, 588.02], [1403913600, 599.99], [1404518400, 629.0], [1405123200, 635.0], [1405728000, 632.6], [1406332800, 602.93], [1406937600, 598.2], [1407542400, 588.02], [1408147200, 500.25], [1408752000, 514.65], [1409356800, 509.3], [1409961600, 477.65], [1410566400, 474.62], [1411171200, 395.86], [1411776000, 403.57], [1412380800, 358.74], [1412985600, 360.89], [1413590400, 383.65], [1414195200, 358.86], [1414800000, 337.99], [1415404800, 342.16], [1416009600, 399.98], [1416614400, 351.2], [1417219200, 376.86], [1417824000, 376.0], [1418428800, 352.24], [1419033600, 318.33], [1419638400, 328.27], [1420243200, 315.42], [1420848000, 293.97], [1421452800, 208.03], [1422057600, 233.64], [1422662400, 228.98], [1423267200, 223.37], [1423872000, 237.0], [1424476800, 245.48], [1425081600, 252.78], [1425686400, 272.68], [1426291200, 283.25], [1426896000, 261.96], [1427500800, 247.94], [1428105600, 254.19], [1428710400, 235.99], [1429315200, 222.6], [1429920000, 230.24], [1430524800, 231.0], [1431129600, 243.2], [1431734400, 237.37], [1432339200, 238.99], [1432944000, 236.03], [1433548800, 224.4], [1434153600, 229.4], [1434758400, 243.7], [1435363200, 242.98], [1435968000, 255.92], [1436572800, 285.23], [1437177600, 279.43], [1437782400, 289.01], [1438387200, 284.33], [1438992000, 279.63], [1439596800, 265.4], [1440201600, 233.49], [1440806400, 231.65], [1441411200, 230.52], [1442016000, 240.0], [1442620800, 233.12], [1443225600, 235.22], [1443830400, 237.77], [1444435200, 244.48], [1445040000, 263.09], [1445644800, 278.6], [1446249600, 328.65], [1446854400, 374.47], [1447459200, 336.99], [1448064000, 322.04], [1448668800, 357.14], [1449273600, 363.62], [1449878400, 453.04], [1450483200, 462.46], [1451088000, 455.51], [1451692800, 433.82], [1452297600, 452.7], [1452902400, 360.0], [1453507200, 382.55], [1454112000, 378.22], [1454716800, 385.0], [1455321600, 383.27], [1455926400, 419.54], [1456531200, 432.0], [1457136000, 408.01], [1457740800, 419.13], [1458345600, 407.91], [1458950400, 415.7], [1459555200, 416.31], [1460160000, 417.75], [1460764800, 429.45], [1461369600, 447.7], [1461974400, 456.53], [1462579200, 458.48], [1463184000, 455.91], [1463788800, 442.72], [1464393600, 472.05], [1464998400, 569.94], [1465603200, 578.01], [1466208000, 745.22], [1466812800, 661.71], [1467417600, 674.86], [1468022400, 663.0], [1468627200, 664.6], [1469232000, 649.95], [1469836800, 654.61], [1470441600, 572.5], [1471046400, 585.91], [1471651200, 572.91], [1472256000, 578.78], [1472860800, 572.0], [1473465600, 622.01], [1474070400, 605.69], [1474675200, 601.42], [1475280000, 608.23], [1475884800, 614.88], [1476489600, 638.2], [1477094400, 629.0], [1477699200, 685.91], [1478304000, 702.7], [1478908800, 716.39], [1479513600, 748.98], [1480118400, 737.07], [1480723200, 769.99], [1481328000, 769.57], [1481932800, 781.32], [1482537600, 914.0], [1483142400, 959.54], [1483747200, 893.89], [1484352000, 825.86], [1484956800, 895.8], [1485561600, 918.02], [1486166400, 1016.99], [1486771200, 996.08], [1487376000, 1055.46], [1487980800, 1180.14], [1488585600, 1285.33], [1489190400, 1116.97], [1489795200, 1071.02], [1490400000, 929.06], [1491004800, 1070.31], [1491609600, 1190.66], [1492214400, 1170.34], [1492819200, 1243.61], [1493424000, 1330.7], [1494028800, 1514.9], [1494633600, 1691.51], [1495238400, 1958.0], [1495843200, 2279.82], [1496448000, 2488.94], [1497052800, 2822.32], [1497657600, 2484.68], [1498262400, 2685.05], [1498867200, 2465.49], [1499472000, 2501.46], [1500076800, 2213.37], [1500681600, 2670.0], [1501286400, 2777.01], [1501891200, 2855.0], [1502496000, 3645.06], [1503100800, 4108.37], [1503705600, 4280.68], [1504310400, 4834.91], [1504915200, 4282.8], [1505520000, 3700.0], [1506124800, 3595.87], [1506729600, 4174.69], [1507334400, 4369.0], [1507939200, 5649.98], [1508544000, 6010.01], [1509148800, 5768.83], [1509753600, 7115.04], [1510358400, 6506.98], [1510963200, 7699.19], [1511568000, 8138.0], [1512172800, 10782.99], [1512777600, 15880.0], [1513382400, 17539.83], [1513987200, 13326.61], [1514592000, 14378.9], [1515196800, 16960.39], [1515801600, 13740.01], [1516406400, 11474.98], [1517011200, 11089.0], [1517616000, 8873.03], [1518220800, 8683.92], [1518825600, 10159.98], [1519430400, 10131.04], [1520035200, 11039.0], [1520640000, 9227.0], [1521244800, 8260.0], [1521849600, 8898.03], [1522454400, 6840.23], [1523059200, 6601.39], [1523664000, 7877.41], [1524268800, 8856.98], [1524873600, 8915.35], [1525478400, 9713.99], [1526083200, 8400.0], [1526688000, 8239.81], [1527292800, 7457.0], [1527897600, 7521.01], [1528502400, 7603.44], [1529107200, 6388.9], [1529712000, 6045.0], [1530316800, 6197.92], [1530921600, 6609.78], [1531526400, 6214.57], [1532131200, 7337.53], [1532736000, 8188.57], [1533340800, 7418.78], [1533945600, 6144.01], [1534550400, 6584.49], [1535155200, 6681.64], [1535760000, 7011.21], [1536364800, 6395.54], [1536969600, 6476.63], [1537574400, 6759.02], [1538179200, 6634.58], [1538784000, 6635.65], [1539388800, 6298.01], [1539993600, 6528.88], [1540598400, 6538.63], [1541203200, 6433.98], [1541808000, 6419.99], [1542412800, 5655.94], [1543017600, 4420.61], [1543622400, 4041.32], [1544227200, 3403.55], [1544832000, 3224.17], [1545436800, 3838.66], [1546041600, 3839.26], [1546646400, 3792.01], [1547251200, 3601.31], [1547856000, 3594.87], [1548460800, 3565.29], [1549065600, 3462.07], [1549670400, 3659.04], [1550275200, 3602.47], [1550880000, 3962.0], [1551484800, 3823.0], [1552089600, 3864.89], [1552694400, 3923.76], [1553299200, 3986.93], [1553904000, 4103.25], [1554508800, 5004.95], [1555113600, 5048.01], [1555718400, 5258.68], [1556323200, 5314.1], [1556928000, 5772.69], [1557532800, 6373.33], [1558137600, 7355.26], [1558742400, 7964.87], [1559347200, 8555.0], [1559952000, 7980.53], [1560556800, 8650.0], [1561161600, 10159.86], [1561766400, 12400.63], [1562371200, 10970.73], [1562976000, 11757.22], [1563580800, 10504.29], [1564185600, 9824.0], [1564790400, 10523.75], [1565395200, 11879.99], [1566000000, 10331.54], [1566604800, 10389.55], [1567209600, 9584.54], [1567814400, 10298.73], [1568419200, 10342.06], [1569024000, 10168.59], [1569628800, 8177.91], [1570233600, 8137.13], [1570838400, 8258.5], [1571443200, 7947.01], [1572048000, 8655.02], [1572652800, 9231.61], [1573257600, 8773.73], [1573862400, 8471.73], [1574467200, 7268.23], [1575072000, 7739.68], [1575676800, 7527.47], [1576281600, 7258.48], [1576886400, 7187.83], [1577491200, 7254.74], [1578096000, 7344.96], [1578700800, 8197.02], [1579305600, 8913.28], [1579910400, 8439.0], [1580515200, 9352.89], [1581120000, 9813.73], [1581724800, 10344.36], [1582329600, 9677.05], [1582934400, 8692.91], [1583539200, 9131.88], [1584144000, 5578.6], [1584748800, 6208.36], [1585353600, 6359.11], [1585958400, 6734.1], [1586563200, 6858.92], [1587168000, 7027.55], [1587772800, 7505.0], [1588377600, 8826.96], [1588982400, 9800.01], [1589587200, 9316.42], [1590192000, 9170.0], [1590796800, 9427.07], [1591401600, 9621.16], [1592006400, 9465.13], [1592611200, 9310.23], [1593216000, 9162.21], [1593820800, 9058.26], [1594425600, 9288.34], [1595030400, 9154.32], [1595635200, 9537.8], [1596240000, 11335.46], [1596844800, 11594.23], [1597449600, 11760.54], [1598054400, 11531.34], [1598659200, 11526.91], [1599264000, 10446.25], [1599868800, 10387.89], [1600473600, 10933.39], [1601078400, 10686.67], [1601683200, 10570.4], [1602288000, 11050.64], [1602892800, 11319.32], [1603497600, 12923.07], [1604102400, 13560.1], [1604707200, 15579.92], [1605312000, 16320.7], [1605916800, 18655.67], [1606521600, 17139.52], [1607126400, 18650.52], [1607731200, 18036.53], [1608336000, 23107.39], [1608940800, 24712.47], [1609545600, 29331.69], [1610150400, 40582.81], [1610755200, 36742.22], [1611360000, 32945.17], [1611964800, 34252.2], [1612569600, 38290.24], [1613174400, 47287.6], [1613779200, 55906.0], [1614384000, 46276.87], [1614988800, 48751.71], [1615593600, 57221.72], [1616198400, 58030.01], [1616803200, 55025.59], [1617408000, 58950.01], [1618012800, 58142.54], [1618617600, 61334.8], [1619222400, 51125.14], [1619827200, 57694.27], [1620432000, 57314.75], [1621036800, 49841.45], [1621641600, 37252.01], [1622246400, 35663.49], [1622851200, 36829.0], [1623456000, 37331.98], [1624060800, 35819.84], [1624665600, 31584.45], [1625270400, 33786.55], [1625875200, 33815.81], [1626480000, 31383.87], [1627084800, 33634.09], [1627689600, 42206.37], [1628294400, 42836.87], [1628899200, 47800.0], [1629504000, 49322.47], [1630108800, 49069.9], [1630713600, 49999.14], [1631318400, 44850.91], [1631923200, 47299.98], [1632528000, 42810.57], [1633132800, 48141.61], [1633737600, 53951.43], [1634342400, 61672.42], [1634947200, 60688.22], [1635552000, 62253.71], [1636156800, 60937.12], [1636761600, 64122.23], [1637366400, 58052.24], [1637971200, 53726.53], [1638576000, 53601.05], [1639180800, 47140.54], [1639785600, 46131.2], [1640390400, 50820.0], [1640995200, 46216.93], [1641600000, 41566.48], [1642204800, 43059.96], [1642809600, 36445.31], [1643414400, 37716.56], [1644019200, 41574.25], [1644624000, 42373.73], [1645228800, 39974.44], [1645833600, 39219.17], [1646438400, 39148.66], [1647043200, 38729.57], [1647648000, 41757.51], [1648252800, 44313.16], [1648857600, 46283.49], [1649462400, 42252.01], [1650067200, 40551.9], [1650672000, 39709.18], [1651276800, 38596.11], [1651881600, 36013.77], [1652486400, 29287.05], [1653091200, 29201.01], [1653696000, 28629.8], [1654300800, 29700.21], [1654905600, 29091.88], [1655510400, 20468.81], [1656115200, 21237.69], [1656720000, 19279.8], [1657324800, 21594.75], [1657929600, 20830.04], [1658534400, 22684.83], [1659139200, 23773.75], [1659744000, 23312.42], [1660348800, 24403.68], [1660953600, 20834.39], [1661558400, 20241.05], [1662163200, 19951.86], [1662768000, 21360.11], [1663372800, 19803.3], [1663977600, 19289.91], [1664582400, 19422.61], [1665187200, 19530.09], [1665792000, 19176.93], [1666396800, 19164.37], [1667001600, 20591.84], [1667606400, 21148.52], [1668211200, 17070.31], [1668816000, 16700.45], [1669420800, 16522.14], [1670025600, 17092.74], [1670630400, 17128.56], [1671235200, 16632.12], [1671840000, 16778.5], [1672444800, 16607.48], [1673049600, 16950.65], [1673654400, 19930.01], [1674259200, 22667.21], [1674864000, 23074.16], [1675468800, 23431.9], [1676073600, 21625.19], [1676678400, 24569.97], [1677283200, 23185.29], [1677888000, 22354.34], [1678492800, 20150.69], [1679097600, 27395.13], [1679702400, 27454.47], [1680307200, 28465.36], [1680912000, 27906.33], [1681516800, 30466.93], [1682121600, 27262.84], [1682726400, 29311.7], [1683331200, 29505.61], [1683936000, 26795.01], [1684540800, 26880.26], [1685145600, 26705.92], [1685750400, 27242.59], [1686355200, 26477.81], [1686960000, 26345.0], [1687564800, 30688.5], [1688169600, 30472.0], [1688774400, 30344.7], [1689379200, 30312.01], [1689984000, 29901.72], [1690588800, 29314.14], [1691193600, 29113.99], [1691798400, 29426.03], [1692403200, 26054.0], [1693008000, 26060.01], [1693612800, 25805.05], [1694217600, 25910.5], [1694822400, 26600.0], [1695427200, 26580.14], [1696032000, 26906.96], [1696636800, 27931.09], [1697241600, 26862.0], [1697846400, 29669.04], [1698451200, 33892.02], [1699056000, 34716.78], [1699660800, 37301.63], [1700265600, 36613.92], [1700870400, 37713.57], [1701475200, 38682.52], [1702080000, 44170.99], [1702684800, 41940.3], [1703289600, 43969.04], [1703894400, 42066.95], [1704499200, 44145.11], [1705104000, 42782.73], [1705708800, 41659.03], [1706313600, 41823.51], [1706918400, 43200.0], [1707523200, 47132.77], [1708128000, 52124.11], [1708732800, 50744.15], [1709337600, 62387.9], [1709942400, 68124.19], [1710547200, 69499.85], [1711152000, 63796.64], [1711756800, 69850.54], [1712361600, 67820.62], [1712966400, 67116.52], [1713571200, 63818.01], [1714176000, 63770.01], [1714780800, 62882.01], [1715385600, 60799.99], [1715990400, 67024.0], [1716595200, 68549.99], [1717200000, 67540.01], [1717804800, 69355.6], [1718409600, 66043.99], [1719014400, 64143.56], [1719619200, 60427.84], [1720224000, 56628.79], [1720828800, 57889.1], [1721433600, 66660.0], [1722038400, 67907.99], [1722643200, 61498.33], [1723248000, 60837.99], [1723852800, 58874.6], [1724457600, 64037.24], [1725062400, 59123.99], [1725667200, 53962.97], [1726272000, 60498.0], [1726876800, 63201.05], [1727481600, 65769.95], [1728086400, 62086.0], [1728691200, 62540.0], [1729296000, 68428.0], [1729900800, 66698.33], [1730505600, 69496.01], [1731110400, 76509.78], [1731715200, 91032.07], [1732320000, 98892.0], [1732924800, 97460.0], [1733529600, 99740.84], [1734134400, 101424.25], [1734739200, 97805.44], [1735344000, 94299.03], [1735948800, 98174.18], [1736553600, 94726.11], [1737158400, 104077.48], [1737763200, 104870.5], [1738368000, 102429.56], [1738972800, 96506.8], [1739577600, 97500.48], [1740182400, 96181.98], [1740787200, 84349.94], [1741392000, 86801.75], [1741996800, 83983.2], [1742601600, 84088.79], [1743206400, 84424.38], [1743811200, 83889.87], [1744416000, 83423.84], [1745020800, 84474.69], [1745625600, 94638.68], [1746230400, 96887.14], [1746835200, 102971.99], [1747440000, 103463.9], [1748044800, 107318.3], [1748649600, 103985.48], [1749254400, 104288.44], [1749859200, 106066.59], [1750464000, 103297.99], [1751068800, 107047.59], [1751673600, 107984.24], [1752278400, 117527.66], [1752883200, 117924.84], [1753488000, 117614.31], [1754092800, 113297.93], [1754697600, 116674.74], [1755302400, 117342.05], [1755907200, 116935.99], [1756512000, 108377.4], [1757116800, 110659.99], [1757721600, 116029.42], [1758326400, 115632.38], [1758931200, 109643.46], [1759536000, 122232.0], [1760140800, 112774.5], [1760745600, 106431.68], [1761350400, 111004.89], [1761955200, 109608.01], [1762560000, 103339.08], [1763164800, 94594.0], [1763769600, 85129.43], [1764374400, 90890.7], [1764979200, 89330.04], [1765584000, 90268.42], [1766188800, 88136.94], [1766793600, 87369.56], [1767398400, 89995.13], [1768003200, 90641.28], [1768608000, 95550.94], [1769212800, 89600.26], [1769817600, 84260.49], [1770422400, 70580.26], [1771027200, 68853.96], [1771632000, 68020.01], [1772236800, 65872.1], [1772841600, 68114.02], [1773446400, 70930.0], [1774051200, 70510.73], [1774656000, 66407.28], [1775260800, 66964.3], [1775865600, 72962.7], [1776470400, 77072.0], [1777075200, 77437.13], [1777680000, 78231.13], [1778284800, 80193.17], [1778889600, 79113.21], [1779494400, 75539.5], [1780099200, 73460.78], [1780704000, 61056.47], [1781308800, 63580.01], [1781913600, 63543.91], [1782518400, 60097.27], [1783123200, 62583.26], [1783728000, 64161.72], [1784332800, 63931.67], [1784937600, 64139.99], [1785542400, 62887.88], [1786147200, 64923.19], [1786752000, 63043.56], [1787356800, 78338.03], [1787961600, 77845.87], [1788566400, 79660.77], [1789171200, 77225.7], [1789776000, 80883.87], [1790380800, 84099.99], [1790985600, 84518.01], [1791590400, 82635.55], [1792195200, 81615.64], [1792800000, 81189.43], [1793404800, 77368.77], [1794009600, 75844.0], [1794614400, 68314.0], [1795219200, 58951.51], [1795824000, 59923.1], [1796428800, 45500.0], [1797076800, 47667.97]]}</script>
+
+<section id="news" aria-label="Bitcoin news">
+<div class="row"><h2>Bitcoin news</h2>
+<small>Updated <time datetime="2026-12-12T12:00:43Z">12 Dec · 12:00 UTC</time></small></div>
+<div class="ob-tone">
+<div class="row"><b>Headline tone · Negative · 12 headlines</b>
+<small><span class="ob-stale" data-reading-expiry="2026-12-12T18:00:43Z" hidden>Stale · </span><time datetime="2026-12-12T12:00:43Z">12 Dec · 12:00 UTC</time></small></div>
+<p>0 positive, 3 negative, 9 neutral in 24h. Title keywords can miss context. This measures wording, and the model does not use it to predict direction.</p>
+</div>
+<p class="expired" data-news-checked="2026-12-12T12:00:43Z" data-newest-story="2026-12-12T09:13:00Z" hidden>Cached headlines may be out of date.</p>
+<a class="story" href="https://cointelegraph.com/news/scaramucci-says-bitcoin-price-may-drop-into-the-low-30000-range-report" target="_blank" rel="noopener noreferrer">
+<span><small><b>Cointelegraph</b> <time datetime="2026-12-12T09:13:00Z">12 Dec · 09:13 UTC</time><span class="ob-tag">Neutral</span></small>Scaramucci says Bitcoin’s price may drop into the low-$30,000 range: Report</span>
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+</a>
+<a class="story" href="https://cointelegraph.com/markets/bitcoin-45k-oil-tumbles-tech-stocks-rebound" target="_blank" rel="noopener noreferrer">
+<span><small><b>Cointelegraph</b> <time datetime="2026-12-11T17:43:44Z">11 Dec · 17:43 UTC</time><span class="ob-tag">Neutral</span></small>Bitcoin eyes $45K as oil tumbles, tech stocks rebound</span>
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+</a>
+<a class="story" href="https://bitcoinmagazine.com/videos/bitcoins-quantum-fix-could-be-coded-in-weeks-consensus-will-take-longer" target="_blank" rel="noopener noreferrer">
+<span><small><b>Bitcoin Magazine</b> <time datetime="2026-12-11T17:30:21Z">11 Dec · 17:30 UTC</time><span class="ob-tag">Neutral</span></small>Bitcoin’s Quantum Fix Could Be Coded in Weeks. Consensus Will Take Longer</span>
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+</a>
+<a class="story" href="https://bitcoinmagazine.com/news/goldman-sachs-gs-withdraws-planned-bitcoin" target="_blank" rel="noopener noreferrer">
+<span><small><b>Bitcoin Magazine</b> <time datetime="2026-12-11T17:15:00Z">11 Dec · 17:15 UTC</time><span class="ob-tag">Neutral</span></small>Goldman Sachs Withdraws Planned Bitcoin Premium Income ETF Before Launch</span>
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+</a>
+<details><summary>More headlines (8)</summary><a class="story" href="https://bitcoinmagazine.com/news/td-cowen-cuts-2027-bitcoin-target" target="_blank" rel="noopener noreferrer">
+<span><small><b>Bitcoin Magazine</b> <time datetime="2026-12-11T16:15:00Z">11 Dec · 16:15 UTC</time><span class="ob-tag">Neutral</span></small>TD Cowen Cuts 2027 Bitcoin Target to $104,000 After Quantum Selloff</span>
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+</a>
+<a class="story" href="https://www.coindesk.com/tech/2026/12/11/ai-is-solving-the-math-that-once-seemed-impossible-what-does-that-mean-for-bitcoin-in-2027" target="_blank" rel="noopener noreferrer">
+<span><small><b>CoinDesk</b> <time datetime="2026-12-11T15:54:34Z">11 Dec · 15:54 UTC</time><span class="ob-tag">Neutral</span></small>AI is solving the math that once seemed impossible. What does that mean for Bitcoin in 2027?</span>
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+</a>
+<a class="story" href="https://decrypt.co/385009/bitcoin-slides-under-46k-as-dollar-strength-and-fed-rate-hikes-weigh-on-crypto" target="_blank" rel="noopener noreferrer">
+<span><small><b>Decrypt</b> <time datetime="2026-12-11T15:03:37Z">11 Dec · 15:03 UTC</time><span class="ob-tag">Negative</span></small>Bitcoin Slides Under $46K as Dollar Strength and Fed Rate Hikes Weigh on Crypto</span>
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+</a>
+<a class="story" href="https://bitcoinmagazine.com/news/block-xyz-speeds-up-post-quantum" target="_blank" rel="noopener noreferrer">
+<span><small><b>Bitcoin Magazine</b> <time datetime="2026-12-11T14:55:00Z">11 Dec · 14:55 UTC</time><span class="ob-tag">Neutral</span></small>Block (XYZ) Speeds Up Post-Quantum Security Work, Says It Is Evaluating Bitcoin Developers’ Upgrade Design</span>
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+</a>
+<a class="story" href="https://www.coindesk.com/opinion/2026/12/11/reports-of-bitcoin-s-death-have-always-been-greatly-exaggerated" target="_blank" rel="noopener noreferrer">
+<span><small><b>CoinDesk</b> <time datetime="2026-12-11T14:45:41Z">11 Dec · 14:45 UTC</time><span class="ob-tag">Neutral</span></small>Reports of bitcoin&#39;s death have always been greatly exaggerated</span>
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+</a>
+<a class="story" href="https://bitcoinmagazine.com/news/ledger-confirms-flaw-in-older-bitcoin" target="_blank" rel="noopener noreferrer">
+<span><small><b>Bitcoin Magazine</b> <time datetime="2026-12-11T14:26:59Z">11 Dec · 14:26 UTC</time><span class="ob-tag">Negative</span></small>Ledger Confirms Flaw in Older Bitcoin App Can Expose Taproot Keys, Galaxy Says 1,211 BTC At Risk</span>
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+</a>
+<a class="story" href="https://bitcoinmagazine.com/markets/bitcoin-price-slides-below-47000" target="_blank" rel="noopener noreferrer">
+<span><small><b>Bitcoin Magazine</b> <time datetime="2026-12-11T14:01:22Z">11 Dec · 14:01 UTC</time><span class="ob-tag">Negative</span></small>Bitcoin Price Slides Below $47,000 Overnight After Wall Street’s Worst Day Since November</span>
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+</a>
+<a class="story" href="https://www.coindesk.com/daybook-us/2026/12/11/bitcoin-trades-at-33-below-its-long-term-trend-other-assets-are-faring-worse" target="_blank" rel="noopener noreferrer">
+<span><small><b>CoinDesk</b> <time datetime="2026-12-11T12:15:38Z">11 Dec · 12:15 UTC</time><span class="ob-tag">Neutral</span></small>Bitcoin trades at 33% below its long-term trend, other assets are faring worse</span>
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+</a>
+</details></section>
+
+<section id="track-record" class="sec" aria-labelledby="track-title">
+<div class="fade">
+<h2 id="track-title">Track record</h2>
+<p class="lede">Candle tested daily forecasts against past prices from 2016 onward. Revised data can affect the results.</p>
+<div class="stats">
+<div class="stat"><p class="big">8 in 10</p><p class="lbl">ranges held, as promised</p><p class="txt">Over about 4,000 days, the 8-in-10 ranges held 79–80% of the time.</p></div>
+<div class="stat"><p class="big">58%</p><p class="lbl">one-month ranges held in the last six months</p><p class="txt">Short of 80%: prices swung harder than expected. Over the same six months, one-day ranges held 83% and one-week ranges held 80%.</p></div>
+<div class="stat"><p class="big">52%</p><p class="lbl">right on tomorrow&#39;s direction</p><p class="txt">Always guessing &#34;up&#34; scored 52%. Trust the range, not the arrow.</p></div>
+</div>
+<p class="live-record"><strong>Live forecasts</strong> · 13 forecasts since 11 Dec 2026. 3 of 3 checked ranges held (100%). Too few to judge yet.</p>
+
+
+
+<details class="test-detail hourly-record" open>
+<summary>Hourly accuracy · Experimental</summary>
+<p>Direction scores the more likely outcome on every move, including forecasts with no clear signal. Signal hits show accuracy on forecasts with at least 60% in either direction. Both exclude unchanged closes. Reversal predicts the opposite of the preceding move over the same window.</p>
+<p>Lower Brier scores mean smaller probability errors. The baseline uses the share of upward moves in the training data. “80% held” counts closes inside the estimated range.</p>
+<h3>Live hourly forecasts</h3>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Live hourly forecasts">
+<table class="scores">
+<thead><tr><th>Window</th><th>Scored</th><th>Direction</th><th>Always up</th><th>Reversal</th><th>Signals</th><th>Signal hits</th><th>80% held</th><th>Brier</th><th>Base Brier</th></tr></thead>
+<tbody>
+<tr><th scope="row">1h</th>
+<td>5</td>
+<td>40.0%</td>
+<td>80.0%</td>
+<td>40.0%</td>
+<td>0</td>
+<td>—</td>
+<td>100.0%</td>
+<td>0.2525</td>
+<td>0.2501</td>
+</tr>
+
+<tr><th scope="row">4h</th>
+<td>5</td>
+<td>20.0%</td>
+<td>100.0%</td>
+<td>20.0%</td>
+<td>0</td>
+<td>—</td>
+<td>100.0%</td>
+<td>0.2576</td>
+<td>0.2480</td>
+</tr>
+
+<tr><th scope="row">24h</th>
+<td colspan="9">Pending</td>
+</tr>
+
+</tbody>
+</table>
+</div>
+
+<p>Only forecasts issued within five minutes of the hourly close qualify. Live windows can overlap.
+ 8 pending across all windows.</p>
+<details>
+<summary>Live results by market condition</summary>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Live results by market condition">
+<table class="scores">
+<thead><tr><th>Window</th><th>Market at close</th><th>Scored</th><th>Direction</th><th>Always up</th><th>Reversal</th><th>80% held</th><th>Brier</th><th>Base Brier</th></tr></thead>
+<tbody>
+<tr><th scope="row">1h</th><td>Sideways</td><td>5</td><td>40.0%</td><td>80.0%</td><td>40.0%</td><td>100.0%</td><td>0.2525</td><td>0.2501</td></tr><tr><th scope="row">4h</th><td>Sideways</td><td>5</td><td>20.0%</td><td>100.0%</td><td>20.0%</td><td>100.0%</td><td>0.2576</td><td>0.2480</td></tr></tbody>
+</table>
+</div>
+</details>
+<h3>Historical hourly forecasts</h3>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Historical hourly forecasts">
+<table class="scores">
+<thead><tr><th>Window</th><th>Scored</th><th>Direction</th><th>Always up</th><th>Reversal</th><th>Signals</th><th>Signal hits</th><th>80% held</th><th>Brier</th><th>Base Brier</th></tr></thead>
+<tbody>
+<tr><th scope="row">1h</th>
+<td title="1 Jan 2021 to 12 Dec 2026">50,961</td>
+<td>53.6%</td>
+<td>50.3%</td>
+<td>52.7%</td>
+<td>1,641</td>
+<td>59.3%</td>
+<td>79.9%</td>
+<td>0.2482</td>
+<td>0.2500</td>
+</tr>
+
+<tr><th scope="row">4h</th>
+<td title="1 Jan 2021 to 12 Dec 2026">12,735</td>
+<td>53.4%</td>
+<td>50.8%</td>
+<td>54.2%</td>
+<td>224</td>
+<td>55.8%</td>
+<td>79.7%</td>
+<td>0.2487</td>
+<td>0.2500</td>
+</tr>
+
+<tr><th scope="row">24h</th>
+<td title="2 Jan 2021 to 11 Dec 2026">2,117</td>
+<td>49.9%</td>
+<td>49.3%</td>
+<td>53.1%</td>
+<td>14</td>
+<td>28.6%</td>
+<td>79.4%</td>
+<td>0.2513</td>
+<td>0.2511</td>
+</tr>
+
+</tbody>
+</table>
+</div>
+
+<p>The replay uses earlier data to predict each close. Test windows for each duration do not overlap. Live forecasts are scored separately.</p>
+</details>
+
+<details class="hourly-record">
+<summary>Live sharp move accuracy</summary>
+<p>Scores cover both price levels from the hourly close, including up to five minutes before issue. The baseline uses historical frequencies. Lower Brier scores mean smaller probability errors.</p>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Live sharp move accuracy">
+<table class="scores">
+<thead><tr><th>Window</th><th>Scored</th><th>Pump rate</th><th>Dump rate</th><th>Brier</th><th>Base Brier</th></tr></thead>
+<tbody>
+<tr><th scope="row">1h</th><td>5</td><td>0.0%</td><td>0.0%</td><td>0.0337</td><td>0.0030</td></tr>
+<tr><th scope="row">4h</th><td>5</td><td>0.0%</td><td>0.0%</td><td>0.0409</td><td>0.0032</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details id="signal-scores" class="test-detail hourly-record">
+<summary>Market inputs under evaluation</summary>
+<p>Each test compares the hourly model with and without one added input at the same closes. A negative change in Brier score means the input reduced probability errors in this sample. Counts in parentheses show completed tests.</p>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Change in Brier score by market input">
+<table class="scores">
+<thead><tr><th>Market input</th><th>Eligible hours</th><th>1h change</th><th>4h change</th><th>24h change</th></tr></thead>
+<tbody>
+<tr><th scope="row">Spot order book</th><td>7</td>
+<td>Pending</td>
+<td>Pending</td>
+<td>Pending</td>
+</tr>
+<tr><th scope="row">Open interest</th><td>7</td>
+<td>Pending</td>
+<td>Pending</td>
+<td>Pending</td>
+</tr>
+<tr><th scope="row">Liquidation trades</th><td>7</td>
+<td>Pending</td>
+<td>Pending</td>
+<td>Pending</td>
+</tr>
+<tr><th scope="row">Large transactions</th><td>9</td>
+<td>Pending</td>
+<td>Pending</td>
+<td>Pending</td>
+</tr>
+<tr><th scope="row">US spot ETF flows</th><td>14</td>
+<td>Pending</td>
+<td>Pending</td>
+<td>Pending</td>
+</tr>
+<tr><th scope="row">Headline tone</th><td>14</td>
+<td>Pending</td>
+<td>Pending</td>
+<td>Pending</td>
+</tr>
+<tr><th scope="row">US economic calendar</th><td>14</td>
+<td>Pending</td>
+<td>Pending</td>
+<td>Pending</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Eligible hours have a usable reading by the close. Each monthly fit needs at least 2,160 completed training examples. Tests use later, non-overlapping windows. Results never change the published forecasts automatically.</p>
+</details>
+<details class="test-detail">
+<summary>Sharp move accuracy</summary>
+<p class="lede">One forecast per day at the same UTC hour. The Brier score measures average squared error for both price levels. Lower is better. The baseline uses historical frequencies without a volatility adjustment.</p>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Intraday walk-forward scores">
+<table class="scores">
+<thead><tr><th>Window</th><th>Days tested</th><th>Pump rate</th><th>Dump rate</th><th>80% range held</th><th>Model Brier</th><th>Baseline Brier</th></tr></thead>
+<tbody>
+<tr><th>1h · ±1%</th>
+<td title="2025-12-12T12:00:00Z to 2026-12-11T12:00:00Z">365</td><td>4.9%</td><td>4.4%</td><td>77.5%</td><td>0.0417</td><td>0.0443</td>
+</tr>
+<tr><th>4h · ±2%</th>
+<td title="2025-12-12T12:00:00Z to 2026-12-11T12:00:00Z">365</td><td>11.5%</td><td>11.8%</td><td>63.0%</td><td>0.0996</td><td>0.1073</td>
+</tr>
+<tr><th>24h · ±5%</th>
+<td title="2025-12-12T12:00:00Z to 2026-12-11T12:00:00Z">365</td><td>4.9%</td><td>5.5%</td><td>80.3%</td><td>0.0469</td><td>0.0493</td>
+</tr>
+</tbody></table></div>
+</details>
+</div>
+</section>
+
+<section id="about" class="sec" aria-labelledby="about-title">
+<div class="fade">
+<h2 id="about-title">How it works</h2>
+<p class="lede">Candle estimates where Bitcoin could close in 1, 7 or 30 days. New quotes change the price at the top. The forecast starts from the hourly close of $47,668 on <time datetime="2026-12-12T12:00:00Z" data-local>Sat 12 Dec, 12:00 UTC</time>.</p>
+<dl class="guide">
+<div><dt>Direction</dt><dd>The arrow shows which outcome the model favors, a close above the starting price or one at or below it. A 52% chance of closing higher means a slight upward lean. The odds are still close to even. Candle hasn’t reliably predicted direction in past tests. <a href="#track-record">See the track record</a>.</dd></div>
+<div><dt>Median forecast</dt><dd>Half the model’s estimates fall above this price and half below it.</dd></div>
+<div><dt>Low and high estimates</dt><dd>These are the edges of the purple 80% range. The model gives the closing price a 10% chance of falling below the low estimate and a 10% chance of finishing above the high estimate. Prices can move outside the range during the day.</dd></div>
+<div><dt>Data and models</dt><dd>Several models use public market and blockchain data. Candle combines their forecasts based on past accuracy. The chart uses Binance BTCUSDT closes and older Bitstamp prices, treating USDT as USD. News doesn’t affect the forecasts.</dd></div>
+<div><dt>Market intelligence</dt><dd>Open <a href="#market">Market</a> for venue-specific snapshots and the release calendar. These readings have separate timestamps. Only observations available before a forecast can enter its later research comparison.</dd></div>
+<div><dt>Sharp moves</dt><dd>The <a href="#market">Market</a> view shows the chance of touching a price at any point in a window. It uses past hourly moves adjusted for volatility, so its 24-hour range may differ from the daily forecast.</dd></div>
+</dl>
+<p class="fine"><strong>Not financial advice.</strong>  The spot price comes from <span data-live-source>Binance BTCUSDT live ticker</span>. Your browser checks Coinbase, with CoinGecko and Binance as backups for price updates. <span data-local-help hidden>Run <code>candle dashboard --watch --open</code> to refresh the hourly forecasts and news.</span><span id="update-help" hidden>While this tab is visible, it checks for new forecasts and headlines every two minutes.</span></p>
+</div>
+</section>
+
+</main>
+<footer class="foot">
+<span>Not financial advice</span>
+<a href="#about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.6 2.6 0 1 1 4 2.3c-1 .6-1.4 1.2-1.4 2.2M12 16.6v.1"/></svg>How it works</a>
+</footer>
+<script type="application/json" id="site-config">{"feeds": [["Coinbase", "https://api.exchange.coinbase.com/products/BTC-USD/stats"], ["CoinGecko", "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin\u0026vs_currencies=usd\u0026include_24hr_change=true"], ["Binance", "https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT"]], "origin": "2026-12-12T12:00:00Z", "originPrice": 47667.97, "pollSeconds": 30, "spotPrice": 47650.35, "spotTime": "2026-12-12T12:00:42Z", "staleHours": 36}</script>
+<script>
+(function () {
+  "use strict";
+
+  // ---- Local time next to every UTC time of day ------------------------------------
+  var dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" });
+  var timeFmt = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+  document.querySelectorAll("time[data-local]").forEach(function (el) {
+    var t = new Date(el.getAttribute("datetime"));
+    if (isNaN(t.getTime()) || t.getTimezoneOffset() === 0) return;
+    var sameDay = t.getUTCDate() === t.getDate() && t.getUTCMonth() === t.getMonth();
+    var span = document.createElement("span");
+    span.className = "local";
+    span.textContent = " (" + (sameDay ? "" : dayFmt.format(t) + ", ") + timeFmt.format(t) + " your time)";
+    el.appendChild(span);
+  });
+
+  // ---- Crosshair and tooltip for every chart ---------------------------------------
+  // Each figure names a JSON payload: points in order along one axis, each with a
+  // position f (0..1 of the plot box), a title, rows [value, label, key?] and dots
+  // [position on the other axis, css class].
+  function nearest(points, f) {
+    var lo = 0, hi = points.length - 1;
+    while (hi - lo > 1) {
+      var mid = (lo + hi) >> 1;
+      if (points[mid].f < f) lo = mid; else hi = mid;
+    }
+    return Math.abs(points[lo].f - f) <= Math.abs(points[hi].f - f) ? lo : hi;
+  }
+
+  function fillTip(tip, point) {
+    tip.textContent = "";
+    var title = document.createElement("div");
+    title.className = "tip-title";
+    title.textContent = point.title;
+    tip.appendChild(title);
+    point.rows.forEach(function (row) {
+      var line = document.createElement("div");
+      line.className = "tip-row";
+      if (row[2]) {
+        var key = document.createElement("span");
+        key.className = "tip-key sw-line " + row[2];
+        line.appendChild(key);
+      }
+      var value = document.createElement("b");
+      value.textContent = row[0];
+      var label = document.createElement("span");
+      label.textContent = row[1];
+      line.appendChild(value);
+      line.appendChild(label);
+      tip.appendChild(line);
+    });
+  }
+
+  function attach(svg, data, tip, fig) {
+    var box = svg.getAttribute("data-plot").split(" ").map(Number);
+    var x0 = box[0], y0 = box[1], x1 = box[2], y1 = box[3];
+    var horizontal = data.axis === "x";
+    var points = data.points;
+    var xhair = svg.querySelector(".xhair");
+    var dots = svg.querySelectorAll(".hdot");
+    var current = -1;
+
+    function toSvg(clientX, clientY) {
+      var p = svg.createSVGPoint();
+      p.x = clientX;
+      p.y = clientY;
+      return p.matrixTransform(svg.getScreenCTM().inverse());
+    }
+    function toClient(x, y) {
+      var m = svg.getScreenCTM();
+      return { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f };
+    }
+    function hide() {
+      current = -1;
+      svg.classList.remove("is-active");
+      tip.hidden = true;
+    }
+    function show(i) {
+      current = i;
+      var point = points[i];
+      var px = horizontal ? x0 + point.f * (x1 - x0) : x0;
+      var py = horizontal ? y0 : y0 + point.f * (y1 - y0);
+      if (xhair) {
+        if (horizontal) {
+          xhair.setAttribute("x1", px); xhair.setAttribute("x2", px);
+          xhair.setAttribute("y1", y0); xhair.setAttribute("y2", y1);
+        } else {
+          xhair.setAttribute("x1", x0); xhair.setAttribute("x2", x1);
+          xhair.setAttribute("y1", py); xhair.setAttribute("y2", py);
+        }
+      }
+      for (var k = 0; k < dots.length; k++) {
+        var dot = point.dots[k];
+        if (!dot) { dots[k].setAttribute("class", "hdot"); continue; }
+        dots[k].setAttribute("class", "hdot on " + dot[1]);
+        if (horizontal) {
+          dots[k].setAttribute("cx", px);
+          dots[k].setAttribute("cy", y1 - dot[0] * (y1 - y0));
+        } else {
+          dots[k].setAttribute("cx", x0 + dot[0] * (x1 - x0));
+          dots[k].setAttribute("cy", py);
+        }
+      }
+      svg.classList.add("is-active");
+      fillTip(tip, point);
+      tip.hidden = false;
+      var figBox = fig.getBoundingClientRect();
+      var anchor = toClient(px, py);
+      var left, top;
+      if (horizontal) {
+        left = anchor.x - figBox.left + 14;
+        if (left + tip.offsetWidth > figBox.width - 4) left = anchor.x - figBox.left - tip.offsetWidth - 14;
+        top = toClient(px, y0).y - figBox.top;
+      } else {
+        left = toClient(x1, py).x - figBox.left - tip.offsetWidth;
+        top = anchor.y - figBox.top + 14;
+      }
+      tip.style.left = Math.max(4, left) + "px";
+      tip.style.top = Math.max(4, top) + "px";
+    }
+
+    svg.addEventListener("pointermove", function (e) {
+      var p = toSvg(e.clientX, e.clientY);
+      var f = horizontal ? (p.x - x0) / (x1 - x0) : (p.y - y0) / (y1 - y0);
+      if (f < -0.03 || f > 1.03) { hide(); return; }
+      var i = nearest(points, f);
+      if (i !== current) show(i);
+    });
+    svg.addEventListener("pointerleave", hide);
+    svg.addEventListener("focus", function () { show(current >= 0 ? current : points.length - 1); });
+    svg.addEventListener("blur", hide);
+    svg.addEventListener("keydown", function (e) {
+      var i = current < 0 ? points.length - 1 : current;
+      var step = e.shiftKey ? 10 : 1;
+      var back = horizontal ? "ArrowLeft" : "ArrowUp";
+      var fwd = horizontal ? "ArrowRight" : "ArrowDown";
+      if (e.key === back) i = Math.max(0, i - step);
+      else if (e.key === fwd) i = Math.min(points.length - 1, i + step);
+      else if (e.key === "Home") i = 0;
+      else if (e.key === "End") i = points.length - 1;
+      else if (e.key === "Escape") { hide(); return; }
+      else return;
+      e.preventDefault();
+      show(i);
+    });
+  }
+
+  document.querySelectorAll("figure[data-hover]").forEach(function (fig) {
+    var source = document.getElementById("hover-" + fig.getAttribute("data-hover"));
+    var tip = fig.querySelector(".tip");
+    if (!source || !tip) return;
+    var data = JSON.parse(source.textContent);
+    if (!data.points.length) return;
+    fig.querySelectorAll("svg.chart-svg").forEach(function (svg) { attach(svg, data, tip, fig); });
+  });
+})();
+/* candle public page: the active tab, fade-in, the live price and the old-forecast banner.
+   Runs after report.js (local times, chart read-outs).  The page is complete without it: this only
+   adds the live price, tab highlighting and motion.  The pure helpers are exported for the tests. */
+(function () {
+  "use strict";
+
+  // ---- Pure helpers ----------------------------------------------------------------
+
+  // A finite number from a number or a numeric string, else NaN.
+  function num(x) {
+    if (typeof x === "string") {
+      if (!x.trim()) return NaN;
+      x = Number(x);
+    }
+    return typeof x === "number" && isFinite(x) ? x : NaN;
+  }
+
+  // One provider's answer as {price, change}, or null when it holds no usable price.  change is
+  // the 24-hour change as a fraction (-0.017 for -1.7%), or null when the answer lacks it.
+  function parseFeed(name, json) {
+    if (!json || typeof json !== "object") return null;
+    var price = NaN, change = NaN;
+    if (name === "Coinbase") {
+      price = num(json.last);
+      var open = num(json.open);
+      if (open > 0) change = price / open - 1;
+    } else if (name === "CoinGecko") {
+      var coin = json.bitcoin;
+      if (!coin || typeof coin !== "object") return null;
+      price = num(coin.usd);
+      change = num(coin.usd_24h_change) / 100;
+    } else if (name === "Binance") {
+      price = num(json.lastPrice);
+      change = num(json.priceChangePercent) / 100;
+    }
+    if (!(price > 0)) return null;
+    return { price: price, change: isFinite(change) ? change : null };
+  }
+
+  function withTimeout(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () { reject(new Error("timed out")); }, ms);
+      Promise.resolve(promise).then(
+        function (value) { clearTimeout(timer); resolve(value); },
+        function (error) { clearTimeout(timer); reject(error); }
+      );
+    });
+  }
+
+  // Ask the feeds in order; the first usable answer wins: {name, price, change}.  Resolves to null
+  // when none answers in time with a usable price.  Never rejects.
+  function loadPrice(feeds, fetchFn, timeoutMs) {
+    var i = 0;
+    function next() {
+      if (i >= feeds.length) return Promise.resolve(null);
+      var feed = feeds[i++];
+      var answer;
+      try {
+        answer = fetchFn(feed[1]);
+      } catch (e) {
+        return next();
+      }
+      return withTimeout(answer, timeoutMs)
+        .then(function (res) {
+          if (!res || res.ok === false || typeof res.json !== "function") return null;
+          return withTimeout(res.json(), timeoutMs);
+        })
+        .then(
+          function (json) {
+            var got = parseFeed(feed[0], json);
+            return got ? { name: feed[0], price: got.price, change: got.change } : next();
+          },
+          function () { return next(); }
+        );
+    }
+    return next();
+  }
+
+  // "This forecast is 3 days old." once the forecast is older than staleHours, else null.
+  function staleText(originIso, nowMs, staleHours) {
+    var hours = (nowMs - Date.parse(originIso)) / 3600000;
+    if (!(hours > staleHours)) return null;
+    if (hours < 48) return "This forecast is " + Math.floor(hours) + " hours old.";
+    return "This forecast is " + Math.floor(hours / 24) + " days old.";
+  }
+
+  // The old-forecast banner, judged by the visitor's clock: checked now and then every minute
+  // (every(check, 60000)), so a page left open gets it too.  Returns the check, to run again at once
+  // when a hidden page comes back.
+  function watchStale(el, originIso, staleHours, now, every) {
+    function check() {
+      var msg = staleText(originIso, now(), staleHours);
+      if (msg) el.textContent = msg + " Its ranges may no longer fit today's price.";
+      el.hidden = !msg;
+    }
+    check();
+    every(check, 60000);
+    return check;
+  }
+
+  // Whole dollars with thousands separators, as the page prints them: "$46,962".
+  function formatUsd(x) {
+    return "$" + String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  // "▲ 3.1%", "▼ 1.7%", or "0.0%" when it rounds to nothing: the arrow, not only colour, says which way.
+  function formatChange(x) {
+    var pct = Math.abs(x * 100).toFixed(1);
+    if (pct === "0.0") return "0.0%";
+    return (x > 0 ? "▲ " : "▼ ") + pct + "%";
+  }
+
+  // Which tab to light: a clicked tab (clicked >= 0) until the reader scrolls by hand; otherwise the
+  // last tab once the page is at the bottom (the last sections cannot reach the top); otherwise the
+  // last section whose top has passed the probe line below the sticky bar.
+  function activeTab(tops, probe, atBottom, clicked) {
+    if (clicked >= 0) return clicked;
+    if (atBottom) return tops.length - 1;
+    var active = 0;
+    for (var k = 0; k < tops.length; k++) {
+      if (tops[k] <= probe) active = k;
+    }
+    return active;
+  }
+
+  var api = { parseFeed: parseFeed, loadPrice: loadPrice, staleText: staleText, watchStale: watchStale,
+              formatUsd: formatUsd,
+              formatChange: formatChange, activeTab: activeTab };
+  if (typeof module === "object" && module && module.exports) module.exports = api;
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+
+  // ---- In the page -------------------------------------------------------------------
+
+  var root = document.documentElement;
+  root.classList.remove("no-js");
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var config = {};
+  try {
+    config = JSON.parse(document.getElementById("site-config").textContent) || {};
+  } catch (e) {
+    config = {};
+  }
+
+  // Old-forecast banner, from the visitor's clock: on load, every minute, and when the page comes back.
+  var staleEl = document.querySelector("[data-stale]");
+  if (staleEl && config.origin) {
+    var recheckStale = watchStale(staleEl, config.origin, config.staleHours || 36,
+                                  function () { return Date.now(); },
+                                  function (fn, ms) { setInterval(fn, ms); });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") recheckStale();
+    });
+  }
+
+  // The dashboard displays one view at a time. Hash links work offline, survive
+  // watch refreshes and keep browser back/forward navigation available.
+  var dashboard = document.body.classList.contains("dashboard");
+  if (dashboard) {
+    var pages = Array.from(document.querySelectorAll("main > section"));
+    function route(event) {
+      var id = location.hash.slice(1);
+      var page = pages.find(function (section) { return section.id === id; }) || pages[0];
+      pages.forEach(function (section) { section.hidden = section !== page; });
+      document.querySelectorAll("nav.tabs a, .foot a").forEach(function (link) {
+        if (link.hash === "#" + page.id) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+      if (event) {
+        page.tabIndex = -1;
+        page.focus({preventScroll: true});
+        window.scrollTo({top: 0, behavior: "instant"});
+      }
+    }
+    route();
+    window.addEventListener("hashchange", route);
+  } else {
+    // Active tab: the section under a probe 30% of the way down the view below the sticky bar (see
+    // activeTab).  A clicked tab stays lit until the reader scrolls by hand.
+    var links = Array.prototype.slice.call(document.querySelectorAll("nav.tabs a[href^='#']"));
+    var sections = links.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); });
+    var bar = document.querySelector(".bar");
+    var clicked = -1;
+
+    var nav = document.querySelector("nav.tabs");
+
+    function setActive(index) {
+      links.forEach(function (a, k) {
+        if (k === index) a.setAttribute("aria-current", "true");
+        else a.removeAttribute("aria-current");
+      });
+      // On a narrow phone the tab row scrolls sideways: keep the lit tab in sight (never moves the page).
+      var lit = links[index];
+      if (nav && lit && nav.scrollWidth > nav.clientWidth) {
+        var left = lit.offsetLeft - nav.offsetLeft, right = left + lit.offsetWidth;
+        if (left < nav.scrollLeft) nav.scrollLeft = left;
+        else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth;
+      }
+    }
+
+    function updateActive() {
+      var top = bar ? bar.getBoundingClientRect().height : 0;
+      var probe = top + (window.innerHeight - top) * 0.3;
+      var tops = sections.map(function (s) { return s ? s.getBoundingClientRect().top : Infinity; });
+      var bottom = window.innerHeight + window.pageYOffset >= root.scrollHeight - 2;
+      setActive(activeTab(tops, probe, bottom, clicked));
+    }
+
+    var queued = false;
+    function queueUpdate() {
+      if (queued) return;
+      queued = true;
+      window.requestAnimationFrame(function () { queued = false; updateActive(); });
+    }
+    window.addEventListener("scroll", queueUpdate, { passive: true });
+    window.addEventListener("resize", queueUpdate);
+    ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (type) {
+      window.addEventListener(type, function () {
+        if (clicked < 0) return;
+        clicked = -1;
+        queueUpdate();
+      }, { passive: true });
+    });
+    links.forEach(function (a, k) {
+      a.addEventListener("click", function (e) {
+        var target = sections[k];
+        if (!target) return;
+        e.preventDefault();
+        target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+        if (window.history && history.replaceState) history.replaceState(null, "", "#" + target.id);
+        clicked = k;
+        setActive(k);
+      });
+    });
+    updateActive();
+
+    // Fade-in, once per section.  Sections stay visible unless the observer is running.
+    if (!reduceMotion && "IntersectionObserver" in window) {
+      try {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("in");
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { rootMargin: "0px 0px -12% 0px" });
+        Array.prototype.forEach.call(document.querySelectorAll(".sec"), function (s) { observer.observe(s); });
+        root.classList.add("js");
+      } catch (e) {
+        root.classList.remove("js");
+      }
+    }
+  }
+
+  // Keep polling hidden pages only while the visitor has opted into a price alert.
+  var priceEl = document.querySelector("[data-live-price]");
+  var changeEl = document.querySelector("[data-live-change]");
+  var statusEl = document.querySelector("[data-live-status]");
+  var sourceEls = document.querySelectorAll("[data-live-source]");
+  var feeds = Array.isArray(config.feeds) ? config.feeds : [];
+  var pollMs = Math.max(10, num(config.pollSeconds) || 30) * 1000;
+  var timeoutMs = 6000;
+  var lastLive = 0, lastTry = 0, busy = false;
+
+  function browserFetch(url) {
+    var options = { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" };
+    if (window.AbortController) {
+      var ctl = new AbortController();
+      setTimeout(function () { ctl.abort(); }, timeoutMs);
+      options.signal = ctl.signal;
+    }
+    return window.fetch(url, options);
+  }
+
+  function showLive(got) {
+    priceEl.textContent = formatUsd(got.price);
+    if (got.change !== null) {
+      var text = formatChange(got.change);
+      var delta = document.createElement("span");
+      delta.className = "delta" + (text.charAt(0) === "▲" ? " is-up" : text.charAt(0) === "▼" ? " is-down" : "");
+      delta.textContent = dashboard ? text.replace("▲", "↗").replace("▼", "↘") : text;
+      changeEl.textContent = "";
+      changeEl.appendChild(delta);
+      changeEl.appendChild(document.createTextNode(dashboard ? " 24h" : " in 24 hours"));
+      changeEl.hidden = false;
+    } else {
+      changeEl.hidden = true;
+    }
+    statusEl.textContent = "Live";
+    statusEl.classList.add("is-live");
+    Array.prototype.forEach.call(sourceEls, function (el) { el.textContent = got.name; });
+    lastLive = Date.now();
+    document.dispatchEvent(new CustomEvent("candle-quote", {detail: got}));
+  }
+
+  function showNotLive() {
+    // Keep the last live price, but stop calling it live once it is two polls old.
+    if (!lastLive || Date.now() - lastLive < 2 * pollMs) return;
+    statusEl.classList.remove("is-live");
+    statusEl.textContent = "Last quote " + new Date(lastLive).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  }
+
+  function poll() {
+    var armed = document.querySelector('#alert-button[aria-pressed="true"]');
+    if (busy || (document.visibilityState === "hidden" && !armed) || !window.fetch || !feeds.length) return;
+    busy = true;
+    lastTry = Date.now();
+    loadPrice(feeds, browserFetch, timeoutMs).then(function (got) {
+      busy = false;
+      if (got) showLive(got);
+      else showNotLive();
+    });
+  }
+
+  if (priceEl && changeEl && statusEl) {
+    poll();
+    setInterval(poll, pollMs);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && Date.now() - lastTry > pollMs / 2) poll();
+    });
+  }
+})();
+/* The two charts share scales, a gap-aware price line and keyboard/touch readouts.
+   All chart data is from the hourly snapshot, independent of the spot ticker. */
+(function () {
+  "use strict";
+  const byId = id => document.getElementById(id);
+  const series = JSON.parse(byId("price-series").textContent);
+  const projection = JSON.parse(byId("projection").textContent);
+  const origin = Date.parse(JSON.parse(byId("site-config").textContent).origin) / 1000;
+  const day = 86400;
+  const spacing = {"24H":3600, "7D":3600, "30D":3600, "1Y":day, "All":7*day};
+  const money = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD", maximumFractionDigits:0});
+  const detailed = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
+  const estimate = price => money.format(Math.round(price / 100) * 100);
+  const dateFormat = options => new Intl.DateTimeFormat("en-GB", {timeZone:"UTC", ...options});
+  const fullDate = dateFormat({day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit"});
+  const shortDate = dateFormat({month:"short", day:"numeric"});
+  const targetDate = dateFormat({month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"});
+  const axisFormats = {
+    "24H": dateFormat({hour:"2-digit", minute:"2-digit"}), "7D": shortDate, "30D": shortDate,
+    "1Y": dateFormat({month:"short", year:"2-digit"}), "All": dateFormat({year:"numeric"})
+  };
+
+  function add(parent, tag, attrs, text = "") {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+    if (text) el.textContent = text;
+    parent.appendChild(el);
+    return el;
+  }
+
+  function gradient(svg, color, stops, across = false) {
+    const id = svg.id + (across ? "-band" : "-area");
+    const grad = add(add(svg, "defs", {}), "linearGradient", {id, x2:across ? 1 : 0, y2:across ? 0 : 1});
+    for (const [offset, opacity] of stops) {
+      add(grad, "stop", {offset, "stop-color":color, "stop-opacity":opacity});
+    }
+    return "url(#" + id + ")";
+  }
+
+  function priceLine(svg, points, interval, bottom) {
+    const fill = gradient(svg, "var(--accent)", [[0,.23],[.78,.05],[1,0]]);
+    let start = 0;
+    for (let i = 1; i <= points.length; i++) {
+      if (i < points.length && points[i].t - points[i - 1].t <= interval * 1.6) continue;
+      const path = "M" + points.slice(start,i).map(p => p.x.toFixed(2) + "," + p.y.toFixed(2)).join("L");
+      add(svg, "path", {d:path + "V" + bottom + "H" + points[start].x + "Z", fill});
+      add(svg, "path", {d:path, class:"trace"});
+      start = i;
+    }
+  }
+
+  // The model gives daily closing ranges, with width scaling by the square
+  // root of time up to day one. Only daily values get forecast readouts.
+  function forecastBand(svg, rows, x, y) {
+    const start = x(origin);
+    const coords = rows.map((row, i) => ({x:x(origin + i * day), y:row.map(y)}));
+    function edge(k) {
+      const first = coords[0], one = coords[1];
+      return "M" + start + "," + first.y[k] +
+        "Q" + start + "," + (first.y[k] + one.y[k]) / 2 + " " + one.x + "," + one.y[k] +
+        coords.slice(2).map(p => "L" + p.x + "," + p.y[k]).join("");
+    }
+    const high = edge(2), low = edge(0);
+    const back = coords.slice(1).reverse().map(p => "L" + p.x + "," + p.y[0]).join("");
+    const area = high + back + "Q" + start + "," + (coords[1].y[0] + coords[0].y[0]) / 2 +
+      " " + start + "," + coords[0].y[0] + "Z";
+    const fill = gradient(svg, "var(--forecast)", [[0,.36],[1,.12]], true);
+    add(svg, "path", {d:area, fill});
+    add(svg, "path", {d:high + low, class:"bounds"});
+    add(svg, "path", {d:edge(1), class:"projected"});
+    return coords.at(-1);
+  }
+
+  function forecastLabels(svg, end, labels, width, top, bottom, compact) {
+    const left = svg.clientWidth - width;
+    const height = compact ? 22 : 28, gap = height + 5;
+    // Keep all three prices readable even when a wide history compresses
+    // the band. The dots stay at their true values when a tag must move.
+    const middle = Math.max(top + gap, Math.min(bottom - gap, end.y[1]));
+    const centers = [Math.max(end.y[0], middle + gap), middle, Math.min(end.y[2], middle - gap)];
+    for (const i of [2, 1, 0]) {
+      const cy = centers[i];
+      const group = add(svg, "g", {class:i === 1 ? "price-tag central" : "price-tag"});
+      if (Math.abs(cy - end.y[i]) > 1) {
+        add(group, "line", {x1:end.x, y1:end.y[i], x2:left, y2:cy, class:"bounds"});
+      }
+      add(group, "circle", {cx:end.x, cy:end.y[i], r:i === 1 ? 4 : 2.5, fill:"var(--forecast)"});
+      add(group, "rect", {x:left, y:cy-height/2, width, height, rx:compact ? 5 : 7, class:"tag-bg"});
+      add(group, "text", {x:left + width/2, y:cy, dy:".35em", "text-anchor":"middle", class:"tag"}, labels[i]);
+    }
+  }
+
+  function draw(svg, period, days, rows) {
+    const width = svg.clientWidth, height = svg.clientHeight;
+    svg.replaceChildren();
+    if (!width || !height) return [];
+    const samples = days ? series[period].filter(s => s[0] >= origin - days * 3 * day) : series[period];
+    const caption = byId("plot-caption");
+    if (!samples.length || (samples.length < 2 && !rows.length)) {
+      const message = "Not enough price history for this period.";
+      add(svg, "text", {x:width/2, y:height/2, "text-anchor":"middle"}, message);
+      svg.setAttribute("aria-label", message);
+      if (!days) caption.textContent = "";
+      return [];
+    }
+    const compact = width < 600;
+    const prices = samples.map(s => s[1]);
+    const low = Math.min(...prices, ...rows.map(r=>r[0]));
+    const high = Math.max(...prices, ...rows.map(r=>r[2]));
+    const span = Math.max(high-low, high*.002, 1);
+    const rough = span / (compact ? 3 : 4.5);
+    const unit = 10 ** Math.floor(Math.log10(rough));
+    const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(n => n * unit >= rough) * unit;
+    const top = rows.length ? 30 : 10, bottom = height - 35;
+    const left = money.format(high).length * (compact ? 6.6 : 7.5) + (compact ? 8 : 18);
+    const labels = rows.length ? rows.at(-1).map(estimate) : [];
+    const digits = Math.max(0, ...labels.map(label => label.length));
+    const tagWidth = compact ? 12 + 6.8 * digits : 18 + 8 * digits;
+    const right = width - (labels.length ? tagWidth + (compact ? 10 : 16) : 6);
+    const start = samples[0][0], end = origin + (rows.length ? days * day : 0);
+    const pad = (span * 1.14 - (high - low)) / 2;
+    const x = t => left + (t - start) / (end - start) * (right - left);
+    const y = p => top + (high + pad - p) / (high - low + 2 * pad) * (bottom - top);
+
+    for (let p = Math.max(0, Math.ceil((low - pad) / step) * step); p <= high + pad; p += step) {
+      add(svg, "line", {x1:left, x2:right, y1:y(p), y2:y(p), class:"grid"});
+      add(svg, "text", {x:0, y:y(p)+4}, money.format(p));
+    }
+    const maxTicks = Math.max(2, Math.min(7, Math.floor((right - left)/90)));
+    const dates = Math.max(1, Math.floor((end-start)/day));
+    const ticks = rows.length ? Math.min(4, dates) : days ? Math.min(maxTicks, dates) : maxTicks;
+    const date = days ? shortDate : axisFormats[period];
+    for (let i=0; i<=ticks; i++) {
+      if (right - left < 270 && ticks === 4 && i % 2) continue;
+      const t = start + (end - start) * i/ticks;
+      const anchor = !i ? "start" : i === ticks && !rows.length ? "end" : "middle";
+      add(svg, "text", {x:x(t), y:height-6, "text-anchor":anchor}, date.format(t * 1000));
+    }
+    const points = samples.map(([t, price]) => ({x:x(t), y:y(price), t, price}));
+    priceLine(svg, points, spacing[period], bottom);
+    const last = points.at(-1);
+    if (rows.length) {
+      add(svg, "line", {x1:last.x, x2:last.x, y1:top-6, y2:bottom, class:"boundary"});
+      add(svg, "text", {x:last.x, y:13, class:"forecast-label", "text-anchor":"middle"}, days + "-day forecast →");
+      const endpoint = forecastBand(svg, rows, x, y);
+      forecastLabels(svg, endpoint, labels, tagWidth, top, bottom, compact);
+      rows.slice(1).forEach((range,i) => {
+        const card = outlooks.find(c => Number(c.dataset.outlook) === i+1);
+        if (card && card.dataset.available === "false") return;
+        const t = origin + (i+1) * day;
+        points.push({x:x(t), y:y(range[1]), t, range, interpolated:!card});
+      });
+    }
+    add(svg, "circle", {cx:last.x, cy:last.y, r:10, fill:"var(--accent)", opacity:.18});
+    add(svg, "circle", {cx:last.x, cy:last.y, r:5, fill:"var(--accent)", stroke:"var(--bg)", "stroke-width":1.5});
+    const freq = period === "All" ? "Weekly" : period === "1Y" ? "Daily" : "Hourly";
+    const label = freq + " closes · " + money.format(Math.min(...prices)) + " – " + money.format(Math.max(...prices));
+    if (!days) caption.textContent = label;
+    const summary = rows.length ? days + "-day forecast. Median " + estimate(rows.at(-1)[1]) +
+      ", 80% range " + estimate(rows.at(-1)[0]) + " to " + estimate(rows.at(-1)[2]) : label;
+    svg.setAttribute("aria-label", "Bitcoin price. " + summary + ". Use arrow keys for prices.");
+    return points;
+  }
+
+  function chart(svg, render) {
+    const tip = svg.parentNode.querySelector(".tip");
+    let points = [], cursor, dot, current = -1;
+    function hide() {
+      current = -1;
+      tip.hidden = true;
+      if (cursor) cursor.setAttribute("visibility", "hidden");
+    }
+    function highlight(i) {
+      if (!points.length) return;
+      current = Math.max(0, Math.min(points.length - 1, i));
+      const {x, y, t, price, range, interpolated} = points[current];
+      cursor.setAttribute("visibility", "visible");
+      cursor.setAttribute("transform", "translate(" + x + ",0)");
+      dot.setAttribute("cy", y);
+      dot.setAttribute("fill", range ? "var(--forecast)" : "var(--accent)");
+      tip.textContent = fullDate.format(t * 1000) + " UTC\n" + (range
+        ? (interpolated ? "Interpolated median " : "Median ") + estimate(range[1]) + "\n80% range " + estimate(range[0]) + " – " + estimate(range[2])
+        : detailed.format(price));
+      tip.hidden = false;
+      tip.style.left = Math.max(0, Math.min(svg.clientWidth - tip.offsetWidth,
+        x + (x < svg.clientWidth / 2 ? 12 : -tip.offsetWidth - 12))) + "px";
+    }
+    function redraw() {
+      hide();
+      points = render();
+      cursor = add(svg, "g", {visibility:"hidden"});
+      add(cursor, "line", {x1:0, x2:0, y1:24, y2:svg.clientHeight-35, stroke:"var(--ink-2)"});
+      dot = add(cursor, "circle", {cx:0, r:5, stroke:"var(--ink)"});
+    }
+    function explore(e) {
+      if (!points.length) return;
+      const x = e.clientX - svg.getBoundingClientRect().left;
+      let i = 0;
+      while (i+1 < points.length && (points[i].x + points[i+1].x) / 2 < x) i++;
+      if (points[i].t === origin && x > points[i].x && points[i+1]) i++;
+      if (current !== i) highlight(i);
+    }
+    svg.addEventListener("pointerdown", explore);
+    svg.addEventListener("pointermove", explore);
+    svg.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") hide(); });
+    svg.addEventListener("blur", hide);
+    svg.addEventListener("focus", () => { if (svg.matches(":focus-visible")) highlight(points.length - 1); });
+    svg.addEventListener("keydown", e => {
+      if (e.key === "Escape") return hide();
+      const targets = {ArrowLeft:current - 1, ArrowRight:current + 1, Home:0, End:points.length - 1};
+      if (Object.hasOwn(targets, e.key)) {
+        e.preventDefault();
+        highlight(targets[e.key]);
+      }
+    });
+    if (window.ResizeObserver) new ResizeObserver(redraw).observe(svg);
+    else {
+      window.addEventListener("resize", redraw);
+      window.addEventListener("hashchange", redraw);
+    }
+    return redraw;
+  }
+
+  function controls(name, apply) {
+    const buttons = Array.from(document.querySelectorAll("[data-" + name + "]"));
+    if (!buttons.length) return;
+    const key = "candle." + name + location.pathname;
+    function select(btn) {
+      for (const other of buttons) other.setAttribute("aria-pressed", String(btn === other));
+      apply(btn.dataset[name]);
+    }
+    let stored;
+    try { stored = sessionStorage.getItem(key); } catch (_) {}
+    select(buttons.find(b => b.dataset[name] === stored) || buttons.find(b => b.getAttribute("aria-pressed") === "true") || buttons[0]);
+    for (const btn of buttons) btn.addEventListener("click", () => {
+      select(btn);
+      try { sessionStorage.setItem(key, btn.dataset[name]); } catch (_) {}
+    });
+  }
+
+  const outlooks = Array.from(document.querySelectorAll("[data-outlook]"));
+  let days, available, period;
+  const redrawForecast = chart(byId("forecast-chart"), () => {
+    const history = days <= 2 ? "7D" : days <= 10 ? "30D" : "1Y";
+    return draw(byId("forecast-chart"), history, days, available ? projection.slice(0,days+1) : []);
+  });
+  const redrawHistory = chart(byId("price-history"), () => draw(byId("price-history"), period, 0, []));
+  controls("days", value => {
+    days = Number(value);
+    for (const card of outlooks) card.hidden = card.dataset.outlook !== value;
+    const selected = outlooks.find(card => !card.hidden);
+    available = selected.dataset.available === "true";
+    const target = byId("forecast-end");
+    target.dateTime = selected.dataset.target;
+    target.textContent = targetDate.format(Date.parse(target.dateTime)) + " UTC";
+    document.querySelector(".legend").classList.toggle("history-only", !available);
+    redrawForecast();
+  });
+  controls("period", value => { period = value; redrawHistory(); });
+  const windows = Array.from(document.querySelectorAll("[data-horizon]"));
+  controls("window", value => {
+    for (const row of windows) row.classList.toggle("selected", row.dataset.horizon === value);
+  });
+
+  const directionEnds = document.querySelectorAll("[data-direction-end]");
+  const old = document.getElementById("old-window");
+  const news = document.querySelector("[data-news-checked]");
+  const expiryLabels = document.querySelectorAll("[data-reading-expiry]");
+  const calendar = Array.from(document.querySelectorAll("[data-event-time]"));
+  function checkTime() {
+    const now = Date.now();
+    for (const card of outlooks) {
+      const ended = card.querySelector(".ended");
+      if (ended) ended.hidden = now < Date.parse(card.dataset.target);
+    }
+    for (const el of expiryLabels) {
+      if (Date.parse(el.dataset.readingExpiry) <= now) el.hidden = false;
+    }
+    for (const row of calendar) row.hidden = Date.parse(row.dataset.eventTime) <= now;
+    if (calendar.length) byId("calendar-ended").hidden = calendar.some(row => !row.hidden);
+    for (const marker of directionEnds) {
+      marker.hidden = now < Date.parse(marker.dataset.directionEnd);
+    }
+    for (const row of windows) {
+      row.querySelector(".deadline strong").hidden = now < Date.parse(row.dataset.end);
+    }
+    if (old) old.hidden = now < Date.parse(windows[0].dataset.end);
+    if (news && (now - Date.parse(news.dataset.newsChecked) >= 6 * 3600000 ||
+                 now - Date.parse(news.dataset.newestStory) >= 24 * 3600000)) news.hidden = false;
+  }
+  checkTime();
+  setInterval(checkTime, 30000);
+  document.addEventListener("visibilitychange", checkTime);
+  // Local watch mode rewrites this file. A hosted page can check just its
+  // response headers and keep the current view until a new snapshot arrives.
+  const local = location.protocol === "file:";
+  for (const el of document.querySelectorAll("[data-local-help]")) el.hidden = !local;
+  const watch = local && new URLSearchParams(location.search).get("watch") === "1";
+  const hosted = location.protocol === "https:" && window.fetch;
+  if (!watch && !hosted) return;
+  byId("update-help").hidden = !hosted;
+
+  function safeToReload() {
+    if (document.hidden || document.querySelector("dialog[open]")) return false;
+    return byId("alerts-storage").hidden ||
+      (!document.querySelector('#alert-button[aria-pressed="true"]') && byId("alerts-banner").hidden);
+  }
+
+  const loaded = Date.parse(document.lastModified);
+  const key = "candle.lastReload:" + location.pathname;
+  let lastCheck = Date.now(), checking = false;
+  async function reloadIfDue() {
+    if (checking || Date.now() - lastCheck < 120000 || !safeToReload()) return;
+    if (watch) return location.reload();
+    checking = true;
+    lastCheck = Date.now();
+    try {
+      const response = await window.fetch(location.href, {
+        method: "HEAD", mode: "same-origin", redirect: "error", cache: "no-cache",
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) return;
+      const modified = Date.parse(response.headers.get("Last-Modified"));
+      if (!(modified > loaded) || !safeToReload()) return;
+      // Avoid reloading in a loop if a cache returns the same old HTML.
+      try {
+        if (sessionStorage.getItem(key) === String(modified)) return;
+        sessionStorage.setItem(key, String(modified));
+      } catch (_) {} // Storage may be unavailable in private browsing.
+      location.reload();
+    } catch (_) {
+      // Keep the last complete snapshot offline and try again on the next check.
+    } finally {
+      checking = false;
+    }
+  }
+  setInterval(reloadIfDue, 30000);
+  document.addEventListener("visibilitychange", reloadIfDue);
+})();
+/* Tab-local, one-shot alerts. Only live quotes from the page can trigger one. */
+(function () {
+  "use strict";
+  if (typeof document === "undefined") return;
+  const byId = id => document.getElementById(id);
+  const button = byId("alert-button"), dialog = byId("price-alerts");
+  if (!button || !dialog || typeof dialog.showModal !== "function") {
+    if (button) button.hidden = true;
+    return;
+  }
+
+  const above = byId("alerts-above"), below = byId("alerts-below");
+  const desktop = byId("alerts-desktop"), save = byId("alerts-save");
+  const error = byId("alerts-error"), stop = byId("alerts-stop");
+  const banner = byId("alerts-banner"), message = byId("alerts-message");
+  const key = "candle.btc.alert.v1:" + window.location.pathname;
+  const title = document.title;
+  button.setAttribute("aria-haspopup", "dialog");
+  button.setAttribute("aria-controls", "price-alerts");
+  const usd = price => price.toLocaleString("en-US", {style: "currency", currency: "USD"});
+  const positive = price => Number.isFinite(price) && price > 0;
+  const permitted = () => window.Notification && window.Notification.permission === "granted";
+  const reached = (levels, price) => (levels.above !== null && price >= levels.above) ||
+                                     (levels.below !== null && price <= levels.below);
+  let state = null;
+
+  function valid(levels) {
+    return levels && [levels.above, levels.below].every(x => x === null || positive(x)) &&
+      (levels.above !== null || levels.below !== null) &&
+      (levels.above === null || levels.below === null || levels.above > levels.below);
+  }
+
+  function render() {
+    const hit = state && state.hit, armed = !!state && !hit;
+    const label = armed ? "Alert on" : hit ? "Alert hit" : "Price alerts";
+    button.setAttribute("aria-pressed", String(armed));
+    button.setAttribute("aria-label", label);
+    button.querySelector("span").textContent = label;
+    stop.hidden = !armed;
+    save.textContent = armed ? "Update alert" : "Set alert";
+    banner.hidden = !hit;
+    document.title = title;
+    if (!hit) return;
+
+    const up = state.above !== null && hit.price >= state.above;
+    const level = up ? state.above : state.below;
+    const quote = "BTC " + usd(hit.price);
+    message.textContent = quote + (up ? " at or above " : " at or below ") + usd(level) +
+      " · " + hit.source + " · " + hit.time + ". Alert stopped.";
+    banner.dataset.side = up ? "up" : "down";
+    document.title = "Alert · " + quote + " · " + title;
+    if (dialog.open) error.textContent = message.textContent;
+  }
+
+  function update(next) {
+    state = next;
+    try {
+      if (state) window.sessionStorage.setItem(key, JSON.stringify(state));
+      else window.sessionStorage.removeItem(key);
+    } catch (_) {
+      byId("alerts-storage").hidden = false;
+    }
+    render();
+  }
+
+  // Retain an unacknowledged hit through a watch-page reload without notifying twice.
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(key));
+    if (valid(saved) && (saved.hit === null || (saved.hit && positive(saved.hit.price) &&
+        reached(saved, saved.hit.price) && typeof saved.hit.source === "string" &&
+        typeof saved.hit.time === "string"))) state = saved;
+  } catch (_) {
+    byId("alerts-storage").hidden = false;
+  }
+  render();
+
+  button.addEventListener("click", () => {
+    above.value = state ? state.above ?? "" : above.defaultValue;
+    below.value = state ? state.below ?? "" : below.defaultValue;
+    desktop.checked = !!state && state.desktop === true && !!permitted();
+    byId("alerts-desktop-row").hidden = !window.Notification ||
+      typeof window.Notification.requestPermission !== "function" || window.Notification.permission === "denied";
+    error.textContent = "";
+    dialog.showModal();
+  });
+  byId("alerts-close").addEventListener("click", () => dialog.close());
+  stop.addEventListener("click", () => { update(null); dialog.close(); });
+  byId("alerts-dismiss").addEventListener("click", () => { update(null); button.focus(); });
+
+  desktop.addEventListener("change", async () => {
+    if (!desktop.checked || permitted()) return;
+    save.disabled = true;
+    try {
+      await window.Notification.requestPermission();
+    } catch (_) {
+      // Some browsers expose the API but disallow permission requests on local files.
+    } finally {
+      save.disabled = false;
+      if (!permitted()) {
+        desktop.checked = false;
+        error.textContent = "Desktop notifications are unavailable. You can still set an in-page alert.";
+      }
+    }
+  });
+
+  byId("alerts-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const next = {
+      above: above.value === "" ? null : Number(above.value),
+      below: below.value === "" ? null : Number(below.value),
+      desktop: desktop.checked && !!permitted(),
+      hit: null
+    };
+    if (!valid(next)) {
+      error.textContent = "Enter at least one positive price. The upper level must exceed the lower level.";
+      return;
+    }
+    update(next);
+    dialog.close();
+  });
+
+  document.addEventListener("candle-quote", event => {
+    const quote = event.detail;
+    if (!quote || !positive(quote.price)) return;
+    const time = new Date().toISOString().slice(0, 19).replace("T", " ") + " UTC";
+    const source = typeof quote.name === "string" ? quote.name : "Live feed";
+    byId("alerts-quote").textContent = usd(quote.price) + " · " + source + " · " + time;
+    if (!state || state.hit || !reached(state, quote.price)) return;
+    update({...state, hit: {price: quote.price, source, time}});
+    if (state.desktop === true && permitted()) {
+      try {
+        new window.Notification("Bitcoin price alert", {body: message.textContent});
+      } catch (_) {
+        // The banner and title still work if this device cannot show notifications.
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
