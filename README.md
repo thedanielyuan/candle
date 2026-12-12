@@ -1,13 +1,13 @@
 # candle
 
-Local Bitcoin dashboard with the latest quote, closing price forecasts for 1, 7 and 30 days
+[Open Candle](https://thedanielyuan.github.io/candle/) for the latest Bitcoin quote, closing price forecasts for 1, 7 and 30 days
 ahead, and an [experimental hourly outlook](#experimental-hourly-outlook). It uses free public
-data and needs no account or API key.
+data. Viewing the dashboard needs no account or API key. You can also run it locally.
 
 **Not financial advice.** The daily forecast has shown no reliable directional advantage.
 The hourly model is experimental and needs live evaluation. See [Limitations](#limitations).
 
-## Quick start
+## Local quick start
 
 On macOS, double-click **Candle Dashboard.command** in the project folder to open the dashboard
 in watch mode. Keep its terminal window open for updates, and press Ctrl+C to stop.
@@ -311,6 +311,45 @@ the daily forecasts. The separate intraday table shows historical walk-forward r
 Prices are in USD (strictly, USDT); missing values are `null`; times are UTC ISO 8601.
 
 ## The public page
+
+### GitHub Pages
+
+[Candle](https://thedanielyuan.github.io/candle/) is public. Only the generated
+`index.html` goes into [the Pages repository](https://github.com/thedanielyuan/candle).
+Previous versions of that file remain in its Git history. The local launcher does
+not publish anything.
+
+The [private refresh workflow](https://github.com/thedanielyuan/candle-engine/actions/workflows/refresh.yml)
+is scheduled for one minute past each hour, UTC. It updates the forecasts, market
+readings and news together. The Mac can be off. A visible HTTPS tab checks the
+page's modification time every two minutes and reloads when a new copy is available.
+Live quotes still update separately. Leave the tab open for price alerts.
+
+GitHub can delay runs. Check the forecast's closing time before using the hourly
+outlook. Late runs cannot backfill the five-minute live evaluation window. If the
+current hourly close is missing or validation fails, the previous page stays up
+and the old forecasts show their expiry. A current spot quote does not mean a
+new forecast has been issued.
+
+### Operating the hosted dashboard
+
+- Use **Run workflow** on `main` to retry a refresh. A cold run rebuilds the
+  backtest. The workflow uses `--no-tsfm` to skip the optional Chronos comparison.
+  The four members of the daily ensemble are unchanged. Private runner time
+  counts towards the account's [GitHub Actions allowance](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+- The private `state` branch holds the initial market history and the three
+  append-only logs. Local and hosted tracking continue independently after the
+  initial copy. The workflow caches model output to speed up later runs. Deleting
+  an Actions cache does not delete the logs.
+- The private workflow checks `reports/site/index.html` with
+  [the publication validator](scripts/validate_pages.py) before committing it.
+  The `CANDLE_PAGES_KEY` secret is a write deploy key for the public repository
+  only. Pages serves the root of its `main` branch. Keep the engine repository
+  private and avoid committing generated reports to its main branch.
+- **Disable workflow** stops updates. The last public snapshot stays online
+  until you unpublish the site in the public repository's Pages settings.
+
+### Page contents and local updates
 
 `reports/site/index.html` contains all charts, forecasts, headlines and scripts in one file.
 The forecast chart shows three days of history per forecast day, when available, and

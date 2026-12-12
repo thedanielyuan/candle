@@ -60,6 +60,15 @@ jobs:
             candle-v1-${{ hashFiles('uv.lock', 'src/candle/**/*.py') }}-
             candle-v1-
 
+      # Keep recent prices and optional feeds between runs without uploading
+      # the much larger backtest every hour.
+      - name: Restore the most recent hourly data over the daily cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/raw
+          key: candle-raw-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: candle-raw-v1-
+
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.12.3'
