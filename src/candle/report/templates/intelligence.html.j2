@@ -1,0 +1,59 @@
+{# Observation times are independent of the current forecast origin. #}
+{% macro age(r) %}
+{% if r.as_of %}
+<span class="ob-age">
+<span class="ob-stale" data-reading-expiry="{{ r.expires_at }}"{% if r.status == "ok" %} hidden{% endif %}>Stale · </span>
+<time datetime="{{ r.as_of }}">{{ fmt.date(utc(r.as_of)) }}{% if r.label != "US spot ETF flows" %} · {{ r.as_of[11:16] }} UTC{% endif %}</time>
+</span>
+{% endif %}
+{% endmacro %}
+<div class="observations" role="region" aria-labelledby="observations-title">
+<div class="row ob-heading">
+<h2 id="observations-title">Market intelligence</h2>
+<small>Checked {{ stamp(intelligence.observed_at) }}</small>
+</div>
+<p class="hint">These snapshots show market conditions. Candle is collecting them for testing and keeps them separate from the price forecasts.</p>
+<div class="ob-grid">
+{% for key in ("order_book", "open_interest", "liquidations", "large_transfers", "etf_flows", "news_sentiment") %}
+{% set r = signals[key] %}
+<article data-reading="{{ key }}">
+<h3>{{ r.label }}</h3>
+<strong class="ob-value">{{ r.display }}</strong>
+{{ age(r) }}
+{% set v = r["values"] %}
+{% if key == "order_book" and "bid_btc" in v and "ask_btc" in v %}
+<div class="ob-book" aria-hidden="true"><div style="width:{{ (((1 + v.imbalance) / 2) * 100)|round(2) }}%"></div></div>
+<div class="ob-pair"><span>Bids {{ fmt.number(v.bid_btc, 2) }} BTC</span><span>Asks {{ fmt.number(v.ask_btc, 2) }} BTC</span></div>
+{% endif %}
+<p>{{ r.note }}</p>
+{% if key == "etf_flows" and "net_flow_5_sessions_usd" in v %}
+{% set total = v.net_flow_5_sessions_usd %}
+<p>Five sessions · {{ fmt.usd(total|abs, sig=3) }} {{ "inflow" if total > 0 else "outflow" if total < 0 else "net" }}</p>
+{% endif %}
+<div class="ob-source">
+{% if key == "news_sentiment" %}
+<a href="#news">Review headlines</a>
+{% elif r.url %}
+<a href="{{ r.url }}" rel="noopener noreferrer" target="_blank">{{ r.source }}</a>
+{% else %}{{ r.source }}{% endif %}
+</div>
+</article>
+{% endfor %}
+</div>
+{% set cal = signals.economic_calendar %}
+<div class="ob-calendar">
+<div class="row ob-heading"><h3>{{ cal.label }}</h3>{{ age(cal) }}</div>
+<p>{{ cal.note }}</p>
+{% if cal.get("events") %}
+<ol class="ob-events">
+{% for event in cal.events %}
+<li data-event-time="{{ event.time }}"><time datetime="{{ event.time }}">{{ fmt.when(utc(event.time)) }}</time>
+<a href="{{ event.url }}" rel="noopener noreferrer" target="_blank">{{ event.label }}</a></li>
+{% endfor %}
+</ol>
+<p class="expired" id="calendar-ended" hidden>All listed releases have passed. Refresh the dashboard for new dates.</p>
+{% else %}
+<p class="expired">No upcoming release dates available.</p>
+{% endif %}
+</div>
+</div>

@@ -1,0 +1,54 @@
+.no-js #alert-button, #price-alerts:not([open]) { display: none; }
+#alert-button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+#price-alerts {
+  width: min(450px, calc(100% - 28px)); max-width: none; margin: auto;
+  padding: clamp(18px, 4vw, 26px); border: 1px solid var(--border); border-radius: 18px;
+  font: inherit; color: var(--ink); background: var(--raise); box-shadow: 0 18px 70px #0008;
+}
+#price-alerts::backdrop { background: rgba(3, 6, 12, 0.76); }
+#alerts-form { display: grid; gap: 16px; font-size: 14px; line-height: 1.5; }
+#alerts-form p { margin: 0; color: var(--soft); }
+#alerts-form .alerts-note { font-size: 13px; color: var(--ink-2); }
+#alerts-form #alerts-quote { font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums; }
+#alerts-form #alerts-error { color: var(--down); }
+#alerts-form #alerts-error:empty { display: none; }
+.alerts-heading, .alerts-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#alerts-heading { margin: 0; font-size: 21px; font-weight: 650; letter-spacing: -0.02em; }
+#alerts-form button, #alerts-dismiss {
+  border-radius: 9px; color: var(--ink); border: 1px solid var(--border);
+  font: inherit; font-weight: 600; padding: 10px 15px; background: var(--bg); cursor: pointer;
+}
+#alerts-form button:hover, #alerts-dismiss:hover { border-color: var(--accent); }
+#alerts-form #alerts-close {
+  background: transparent; border: 0; color: var(--soft); padding: 0; font-size: 24px;
+  line-height: 1; width: 32px; height: 32px; flex: none; margin-right: -6px;
+}
+#alerts-form #alerts-close:hover { color: var(--accent); }
+#alerts-form #alerts-save { color: var(--bg); background: var(--accent); margin-left: auto; }
+#alerts-form #alerts-save:disabled { cursor: wait; color: var(--ink); background: var(--border); }
+.alerts-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.alerts-fields label { display: grid; min-width: 0; gap: 6px; font-weight: 600; }
+.alerts-fields label:first-child { color: var(--up); }
+.alerts-fields label:last-child { color: var(--down); }
+.alerts-fields input {
+  width: 100%; min-width: 0; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums;
+  color: var(--ink); background: var(--bg); border: 1px solid var(--border);
+  border-radius: 9px; padding: 10px;
+}
+#alerts-desktop-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+#alerts-desktop { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+#alerts-banner {
+  position: fixed; z-index: 50; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%;
+  transform: translateX(-50%); width: min(560px, calc(100% - 28px)); padding: 14px 16px;
+  display: flex; align-items: center; gap: 16px; font-size: 14px; font-variant-numeric: tabular-nums;
+  border-radius: 12px; background: var(--raise); color: var(--ink);
+  border: 1px solid var(--border); border-left: 4px solid var(--up); box-shadow: 0 10px 42px #0008;
+}
+#alerts-banner[data-side="down"] { border-left-color: var(--down); }
+#alerts-message { overflow-wrap: anywhere; }
+#alerts-dismiss { margin-left: auto; padding: 8px 12px; }
+#price-alerts :focus-visible, #alerts-dismiss:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 380px) {
+  .alerts-fields { grid-template-columns: 1fr; }
+  #alerts-banner { flex-direction: column; gap: 8px; }
+}

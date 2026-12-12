@@ -1,0 +1,102 @@
+{# Direction scores are intentionally separate from the daily ensemble. #}
+{% macro accuracy(hours, result, live) %}
+<tr><th scope="row">{{ hours }}h</th>
+{% if result and result.n %}
+<td{% if not live and result.get("start") and result.get("end") %} title="{{ fmt.date(utc(result.start)) }} to {{ fmt.date(utc(result.end)) }}"{% endif %}>{{ fmt.count(result.n) }}</td>
+<td>{{ fmt.pct(result.hit_rate) }}</td>
+<td>{{ fmt.pct(result.always_up_hit_rate) }}</td>
+<td>{{ fmt.pct(result.reversal_hit_rate) }}</td>
+<td>{{ fmt.count(result.get("strong_n" if live else "signal_n")) }}</td>
+<td>{{ fmt.pct(result.get("strong_hit_rate" if live else "signal_hit_rate")) }}</td>
+<td>{{ fmt.pct(result.coverage_80) }}</td>
+<td>{{ fmt.number(result.brier, 4) }}</td>
+<td>{{ fmt.number(result.baseline_brier, 4) }}</td>
+{% elif live %}
+<td colspan="9">{% if result.get("pending") %}Pending{% elif result.get("missing") %}Missing closing prices{% else %}No forecasts recorded{% endif %}</td>
+{% else %}
+<td colspan="9">Insufficient history</td>
+{% endif %}
+</tr>
+{% endmacro %}
+
+{% macro score_table(title, rows, source) %}
+<h3>{{ title }}</h3>
+<div class="score-wrap" tabindex="0" role="region" aria-label="{{ title }}">
+<table class="scores">
+<thead><tr><th>Window</th><th>Scored</th><th>Direction</th><th>Always up</th><th>Reversal</th><th>Signals</th><th>Signal hits</th><th>80% held</th><th>Brier</th><th>Base Brier</th></tr></thead>
+<tbody>
+{% for h in rows %}
+{% set result = h.backtest if source == 'history' else (h.get('recent') or {}) if source == 'recent' else h %}
+{{ accuracy(h.hours, result, source != 'history') }}
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endmacro %}
+
+{% set available = namespace(regimes=false, recent=false, touches=false) %}
+{% if shadow %}
+{% for h in shadow.horizons %}
+{% if h.get("recent") and h.recent.n != h.n %}{% set available.recent = true %}{% endif %}
+{% if h.get("touch_n") %}{% set available.touches = true %}{% endif %}
+{% for b in h.get("by_regime", {}).values() if b.n %}{% set available.regimes = true %}{% endfor %}
+{% endfor %}
+{% endif %}
+
+<details class="test-detail hourly-record" open>
+<summary>Hourly accuracy · Experimental</summary>
+<p>Direction scores the more likely outcome on every move, including forecasts with no clear signal. Signal hits show accuracy on forecasts with at least 60% in either direction. Both exclude unchanged closes. Reversal predicts the opposite of the preceding move over the same window.</p>
+<p>Lower Brier scores mean smaller probability errors. The baseline uses the share of upward moves in the training data. “80% held” counts closes inside the estimated range.</p>
+{% if shadow %}
+{{ score_table("Live hourly forecasts", shadow.horizons, "live") }}
+{% set pending = shadow.horizons|map(attribute="pending", default=0)|sum %}
+{% set missing = shadow.horizons|map(attribute="missing", default=0)|sum %}
+<p>Only forecasts issued within five minutes of the hourly close qualify. Live windows can overlap.
+{% if shadow.get("skipped_reason") %} {{ shadow.skipped_reason }}{% endif %}
+{% if pending %} {{ fmt.count(pending) }} pending across all windows.{% endif %}
+{% if missing %} {{ fmt.count(missing) }} missing closing prices.{% endif %}</p>
+{% if available.recent %}
+{{ score_table("Live results over the last 30 days", shadow.horizons, "recent") }}
+{% endif %}
+{% if available.regimes %}
+<details>
+<summary>Live results by market condition</summary>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Live results by market condition">
+<table class="scores">
+<thead><tr><th>Window</th><th>Market at close</th><th>Scored</th><th>Direction</th><th>Always up</th><th>Reversal</th><th>80% held</th><th>Brier</th><th>Base Brier</th></tr></thead>
+<tbody>
+{% for h in shadow.horizons %}
+{% for regime, b in h.get("by_regime", {})|dictsort %}
+{% if b.n %}<tr><th scope="row">{{ h.hours }}h</th><td>{{ regime }}</td><td>{{ fmt.count(b.n) }}</td><td>{{ fmt.pct(b.hit_rate) }}</td><td>{{ fmt.pct(b.always_up_hit_rate) }}</td><td>{{ fmt.pct(b.reversal_hit_rate) }}</td><td>{{ fmt.pct(b.coverage_80) }}</td><td>{{ fmt.number(b.brier, 4) }}</td><td>{{ fmt.number(b.baseline_brier, 4) }}</td></tr>{% endif %}
+{% endfor %}
+{% endfor %}
+</tbody>
+</table>
+</div>
+</details>
+{% endif %}
+{% else %}
+<p>Live hourly results unavailable.</p>
+{% endif %}
+{% if direction %}
+{{ score_table("Historical hourly forecasts", direction.horizons, "history") }}
+<p>The replay uses earlier data to predict each close. Test windows for each duration do not overlap. Live forecasts are scored separately.</p>
+{% endif %}
+</details>
+
+{% if available.touches %}
+<details class="hourly-record">
+<summary>Live sharp move accuracy</summary>
+<p>Scores cover both price levels from the hourly close, including up to five minutes before issue. The baseline uses historical frequencies. Lower Brier scores mean smaller probability errors.</p>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Live sharp move accuracy">
+<table class="scores">
+<thead><tr><th>Window</th><th>Scored</th><th>Pump rate</th><th>Dump rate</th><th>Brier</th><th>Base Brier</th></tr></thead>
+<tbody>
+{% for h in shadow.horizons if h.get("touch_n") %}
+<tr><th scope="row">{{ h.hours }}h</th><td>{{ fmt.count(h.touch_n) }}</td><td>{{ fmt.pct(h.pump_rate) }}</td><td>{{ fmt.pct(h.dump_rate) }}</td><td>{{ fmt.number(h.touch_brier, 4) }}</td><td>{{ fmt.number(h.touch_baseline_brier, 4) }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</details>
+{% endif %}

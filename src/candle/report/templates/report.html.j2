@@ -1,0 +1,258 @@
+{#- The report page.  Every value arrives pre-formatted from candle.report.view; autoescape is on. -#}
+{%- macro t(ref) -%}
+<time datetime="{{ ref.iso }}"{% if ref.local %} data-local{% endif %}>{{ ref.text }}</time>
+{%- endmacro -%}
+
+{%- macro cellview(c, tagname) -%}
+<{{ tagname }}{% if c.header %} scope="row"{% endif %}{% set cls = [('num' if c.numeric else ''), c.css] | select | join(' ') %}{% if cls %} class="{{ cls }}"{% endif %}>
+{%- if c.meter is not none %}<span class="meter" aria-hidden="true"><span style="width: {{ '%.0f' | format(c.meter * 100) }}%"></span></span>{% endif -%}
+{{- c.text -}}
+{%- if c.note %} <span class="why">{{ c.note }}</span>{% endif -%}
+{%- if c.sub %}<span class="sub">{{ c.sub }}</span>{% endif -%}
+</{{ tagname }}>
+{%- endmacro -%}
+
+{%- macro table(tb) -%}
+<div class="table-wrap" role="region" aria-label="{{ tb.caption }}" tabindex="0">
+<table{% if tb.css %} class="{{ tb.css }}"{% endif %}>
+<caption>{{ tb.caption }}</caption>
+<thead><tr>{% for h in tb.headers %}<th scope="col"{% if h.numeric %} class="num"{% endif %}>{{ h.text }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for row in tb.rows %}
+<tr{% if tb.row_css and tb.row_css[loop.index0] %} class="{{ tb.row_css[loop.index0] }}"{% endif %}>{% for c in row %}{{ cellview(c, 'th' if c.header else 'td') }}{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{%- endmacro -%}
+
+{%- macro figure(fig) -%}
+<figure class="chart" data-hover="{{ fig.id }}" id="fig-{{ fig.id }}">
+{% if fig.title %}<p class="chart-title">{{ fig.title }}</p>
+{% endif %}
+{% for d in fig.drawings %}{{ d }}
+{% endfor %}
+<div class="tip" role="status" aria-live="polite" hidden></div>
+{% if fig.legend %}<ul class="legend">{% for sw, text in fig.legend %}<li><span class="sw {{ sw }}" aria-hidden="true"></span>{{ text }}</li>{% endfor %}</ul>
+{% endif %}
+{% if fig.caption %}<figcaption>{{ fig.caption }}</figcaption>
+{% endif %}
+{% if fig.tables %}
+<details class="tableview"><summary>Show the numbers as a table</summary>
+{% for tb in fig.tables %}{{ table(tb) }}
+{% endfor %}
+</details>
+{% endif %}
+</figure>
+{%- endmacro -%}
+
+{%- macro model_list(groups) -%}
+{% if groups %}
+<h3>What these models are</h3>
+<div class="model-groups">
+{% for g in groups %}
+<div class="model-group">
+<h4>{{ g.title }}</h4>
+<dl>
+{% for m in g.models %}<dt>{{ m.name }}</dt> <dd>{{ m.text }}</dd>
+{% endfor %}
+</dl>
+</div>
+{% endfor %}
+</div>
+{% endif %}
+{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="candle {{ tool_version }}">
+<title>{{ title }}</title>
+<style>
+{{ css }}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the forecast</a>
+<div class="page">
+<header class="top">
+<p class="brand">candle <span>· Bitcoin price forecast</span></p>
+<nav aria-label="Sections"><ul>
+<li><a href="#forecast">Forecast</a></li>
+<li><a href="#trust">How much to trust it</a></li>
+<li><a href="#drivers">Behind it</a></li>
+<li><a href="#live">Live record</a></li>
+<li><a href="#data">Data</a></li>
+<li><a href="#method">Method</a></li>
+</ul></nav>
+</header>
+<main id="main">
+{% if notice %}
+<div class="banner info" role="note"><span class="icon" aria-hidden="true">i</span><div><strong>Please note</strong><p>{{ notice }}</p></div></div>
+{% endif %}
+{% for a in alerts %}
+<div class="banner warning" role="alert"><span class="icon" aria-hidden="true">!</span><div><strong>{{ a.title }}</strong><p>{{ a.text }}</p></div></div>
+{% endfor %}
+
+<section id="forecast" aria-labelledby="h-forecast">
+<h1 id="h-forecast" class="sr-only">{{ title }}</h1>
+<div class="hero">
+<p class="eyebrow">Bitcoin price now</p>
+<p class="hero-price">{{ spot.price }}</p>
+<p class="muted small">{{ spot.source }} · {{ t(spot.time) }}</p>
+<p>The forecast starts from the price of <strong>{{ origin_price }}</strong> at {{ t(origin) }}. It gives a range for where the price is likely to be, not a single number.</p>
+</div>
+
+<div class="cards">
+{% for c in headline %}
+<article class="card{% if not c.available %} missing{% endif %}">
+<h3>{{ c.name }}</h3>
+<p class="target">to {{ t(c.target) }}</p>
+{% if c.available %}
+<p class="value">{{ c.median }} <small>most likely ({{ c.change }})</small></p>
+<p class="range">80% range: <strong>{{ c.lo80 }} – {{ c.hi80 }}</strong></p>
+<p class="sentence">By {{ c.target.text }}: most likely near {{ c.median }}; 80% chance between {{ c.lo80 }} and {{ c.hi80 }};
+{%- if c.prob_up %} {{ c.prob_up }} chance it is higher than the starting price of {{ origin_price }}.{% else %} the chance of finishing higher was not reported.{% endif %}
+{%- if c.base_rate %} {{ c.base_rate }}{% endif %}</p>
+<p class="extra">50% range {{ c.r50 }} · 95% range {{ c.r95 }}</p>
+{% else %}
+<p class="value">{{ '—' }} no forecast</p>
+<p class="sentence">{{ c.note or 'The model produced no forecast for this horizon.' }}</p>
+{% endif %}
+</article>
+{% endfor %}
+</div>
+
+{{ figure(fan) }}
+</section>
+
+<section id="trust" aria-labelledby="h-trust">
+<h2 id="h-trust">How much to trust this</h2>
+{% if trust %}
+<p class="lede">Every number here comes from a walk-forward backtest: the final forecast and every model behind it were refitted only on data available at each point in time and scored on what happened next, from {{ t(trust.start) }} to {{ t(trust.end) }}. {{ trust.benchmark_sentence }}</p>
+<ul class="takeaways">
+{% for k in trust.takeaways %}
+<li class="{{ k.tone }}{% if loop.first %} first{% endif %}">{% if k.tone == 'caution' %}<span class="tag">Caution</span>{% endif %}{{ k.text }}</li>
+{% endfor %}
+</ul>
+{% if trust.scorecard %}{{ table(trust.scorecard) }}{% endif %}
+
+<h3>Calibration: do the ranges mean what they say?</h3>
+<p class="lede">For each forecast quantile (for example the line the price should finish below 10% of the time) the dot shows how often the price actually finished below it. On the diagonal is perfect; above it means outcomes were lower than forecast, below it higher.</p>
+<div class="panels">
+{% for f in trust.reliability %}{{ figure(f) }}
+{% endfor %}
+</div>
+<details class="tableview"><summary>Show the calibration numbers as a table</summary>{{ table(trust.reliability_table) }}</details>
+
+{% if trust.rolling %}
+<h3>Calibration over time</h3>
+{{ figure(trust.rolling) }}
+{% endif %}
+
+<h3>The last {{ trust.recent_count }} one-day forecasts</h3>
+<p class="lede">{{ trust.recent_summary }}</p>
+{% if trust.recent %}{{ figure(trust.recent) }}{% endif %}
+
+<h3>Every model, scored</h3>
+{% if trust.single_model %}<p class="lede">Only one model was scored, so there is nothing to compare it with except the benchmark figures above.</p>{% else %}<p class="lede">CRPS is the overall score of a probabilistic forecast (lower is better), in the same units as the log return. {{ trust.leaderboard_lede }}</p>{% endif %}
+{% if trust.final_missing %}<p class="lede">The final forecast does not appear in these tables.</p>{% endif %}
+{% for tb in trust.leaderboards %}{{ table(tb) }}
+{% endfor %}
+{% if trust.leaderboards %}{{ model_list(model_groups) }}{% endif %}
+{% else %}
+<p class="empty">No backtest results were supplied with this forecast, so there is no evidence here of how accurate it is. Treat it as unproven.</p>
+{% endif %}
+</section>
+
+<section id="drivers" aria-labelledby="h-drivers">
+<h2 id="h-drivers">Behind today's forecast</h2>
+{% if drivers %}
+{% if drivers.volatility %}
+<div class="tile">
+<p class="eyebrow">Forecast volatility</p>
+<p class="value">{{ drivers.volatility.daily }} <small>typical daily move</small></p>
+{% if drivers.volatility.percentile is not none %}
+<div class="track" role="img" aria-label="Higher than {{ drivers.volatility.percentile_text }} of past days"><span style="width: {{ '%.0f' | format(drivers.volatility.percentile * 100) }}%"></span></div>
+<div class="track-labels" aria-hidden="true"><span>calmest day</span><span>most turbulent</span></div>
+{% endif %}
+<p class="small" style="margin-top: 8px">{{ drivers.volatility.sentence }}</p>
+</div>
+{% endif %}
+{% if drivers.members %}
+<h3>What each model says</h3>
+<p class="lede">The final forecast is a weighted blend of the ensemble members, with its ranges adjusted to match its recent record; challengers and benchmarks are shown for comparison but do not feed it. Each row shows a model's median change from the starting price (dot) and its 80% range (bar); where the rows disagree, the forecast is less certain than any one of them suggests.</p>
+<div class="panels">
+{% for f in drivers.members %}{{ figure(f) }}
+{% endfor %}
+</div>
+{% if drivers.members_table %}<details class="tableview"><summary>Show every model's forecast as a table</summary>{{ table(drivers.members_table) }}</details>{% endif %}
+{% if not (trust and trust.leaderboards) %}{{ model_list(model_groups) }}{% endif %}
+{% endif %}
+{% if drivers.indicators %}
+<h3>Key indicators</h3>
+<p class="lede">Today's value of the main inputs and where it sits in its own history (the percentile: 90% means higher than on 90% of past days). They mostly shape the size of the range; their pull on direction is small.</p>
+{{ table(drivers.indicators) }}
+{% endif %}
+{% else %}
+<p class="empty">No details about the models and inputs behind this forecast were supplied.</p>
+{% endif %}
+</section>
+
+<section id="live" aria-labelledby="h-live">
+<h2 id="h-live">Live record</h2>
+{% if live.empty %}
+<p class="empty">This tool has no live record yet: no forecast it issued has been saved and checked against what happened. Until it has one, the backtest above is the only evidence of its accuracy.</p>
+{% else %}
+<p class="lede">{{ live.summary }}</p>
+{{ table(live.table) }}
+{% endif %}
+</section>
+
+<section id="data" aria-labelledby="h-data">
+<h2 id="h-data">Data freshness</h2>
+{% if sources %}
+<p class="lede">Ages are measured from when this report's data was assembled, {{ t(generated) }}.</p>
+<div class="table-wrap" role="region" aria-label="Data sources" tabindex="0">
+<table>
+<caption>Every input source, its newest data point and whether it is up to date</caption>
+<thead><tr><th scope="col">Source</th><th scope="col">Newest data</th><th scope="col" class="num">Age</th><th scope="col">State</th><th scope="col">Needed for the forecast</th><th scope="col">Note</th></tr></thead>
+<tbody>
+{% for s in sources %}
+<tr><th scope="row">{{ s.name }}</th><td>{% if s.last %}{{ t(s.last) }}{% else %}{{ '—' }} <span class="why">no data</span>{% endif %}</td><td class="num">{{ s.age or '—' }}</td><td><span class="state {{ s.state }}">{{ s.state }}</span> <span class="why">limit {{ s.limit }}</span></td><td>{{ 'yes' if s.required else 'no' }}</td><td class="wrap">{{ s.note or '' }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No information about data freshness was supplied, so this page cannot confirm that its inputs are up to date.</p>
+{% endif %}
+</section>
+
+<section id="method" aria-labelledby="h-method">
+<h2 id="h-method">Method and caveats</h2>
+<div class="method">
+<p>candle forecasts the logarithmic return of the Bitcoin price over the next 1, 7 and 30 days as a full probability distribution, then turns it into the price ranges above. Models of volatility and gradient-boosted models{% if members_list %} ({{ members_list | join(', ') }}){% endif %} each produce a forecast; they are combined into the final forecast with weights earned on past performance, and its ranges are widened or narrowed to match its recent record. Challenger models are scored alongside them but never enter the forecast.</p>
+<ul>
+<li>Bitcoin's direction is close to unpredictable. The research behind this tool, and its own backtest, find at most a small directional signal. What can be forecast is how far the price is likely to move.</li>
+<li>The ranges come from the past behaviour of the price. Sudden events (exchange failures, regulation, large liquidations) can move it further than any range here.</li>
+<li>Backtest results describe the past. They are the best available guide, not a guarantee.</li>
+<li>All times are in UTC; where your device is in another time zone, your local time is shown in brackets.</li>
+</ul>
+<p>Generated {{ t(generated) }} by candle {{ tool_version }}.</p>
+<p class="disclaimer">This is a statistical forecast, not financial advice.</p>
+</div>
+</section>
+</main>
+<footer>candle {{ tool_version }} · built from free public data · no tracking, no external requests</footer>
+</div>
+{% for id, payload in hover.items() %}
+<script type="application/json" id="hover-{{ id }}">{{ payload | tojson }}</script>
+{% endfor %}
+<script>
+{{ js }}
+</script>
+</body>
+</html>

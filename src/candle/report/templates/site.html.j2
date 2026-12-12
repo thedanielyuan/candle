@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+{#- The public page.  Every value arrives pre-formatted from candle.report.site; autoescape is on. -#}
+{%- macro t(ref) -%}
+<time datetime="{{ ref.iso }}"{% if ref.local %} data-local{% endif %}>{{ ref.text }}</time>
+{%- endmacro %}
+{%- macro fan() -%}
+<figure class="chart" data-hover="{{ chart.id }}" id="fig-{{ chart.id }}">
+{% for d in chart.drawings %}{{ d }}
+{% endfor %}
+<div class="tip" role="status" aria-live="polite" hidden></div>
+<figcaption class="key">{{ chart.key }}</figcaption>
+</figure>
+{%- endmacro %}
+
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="{{ '#0e0f12' if market else '#0a0d14' }}">
+<meta name="description" content="{{ description }}">
+<title>{{ title }}</title>
+<style>
+{{ css }}
+</style>
+</head>
+<body{% if market %} class="dashboard"{% endif %}>
+<a class="skip" href="#price">Skip to the price</a>
+<header class="bar">
+<div class="bar-in">
+<a class="logo" href="#price" aria-label="Candle home">
+<svg viewBox="0 0 26 32" aria-hidden="true"><path class="flame-o" d="M12 1c7 4 13 12 13 19a12 12 0 0 1-24 0c0-4 2-7 5-10 .1 3 1 4.5 2.6 5.5C12 12 14 6 12 1Z"/><path class="flame-i" d="M13 14c0 6-6 7-6 12a6 6 0 0 0 12 0c0-5-3-9-6-12Z"/></svg>candle</a>
+<nav class="tabs" aria-label="Sections">
+{% for id, text in tabs %}<a href="#{{ id }}">{{ text }}</a>
+{% endfor %}
+</nav>
+{% if market %}
+<button id="alert-button" type="button" aria-label="Price alerts" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20a2.4 2.4 0 0 0 4 0"/></svg><span>Price alerts</span></button>
+{% endif %}
+</div>
+</header>
+{% if market %}{% include "alerts.html.j2" %}{% endif %}
+<p class="stale" data-stale role="status" hidden></p>
+{% if notice %}<p class="notice">{{ notice }}</p>
+{% endif %}
+<main>
+
+{% if market %}
+{% include "forecast.html.j2" %}
+{% include "market.html.j2" %}
+{% else %}
+<section id="price" class="sec" aria-label="Price">
+<div class="fade">
+<p class="eyebrow"><span>Bitcoin · BTC/USD</span><span class="status" data-live-status>price at <time datetime="{{ price.time.iso }}">{{ price.time.text }}</time></span></p>
+<p class="price" data-live-price>{{ price.text }}</p>
+<p class="change" data-live-change hidden></p>
+{{ fan() }}
+</div>
+</section>
+
+<section id="forecast" class="sec" aria-labelledby="forecast-title">
+<div class="fade">
+<h2 id="forecast-title">Price forecast</h2>
+<p class="lede">The daily model starts at {{ price.origin_price }} on {{ t(price.origin) }}. Its ranges aim to capture 80% of closing prices.</p>
+<div class="cards">
+{% for c in cards %}
+<article class="card{% if not c.available %} is-empty{% endif %}">
+<h3 class="card-name">{{ c.name }} <span>{{ t(c.date) }}</span></h3>
+{% if c.available %}
+<p class="mid">{{ c.median }}</p>
+<p class="mid-label">Median forecast</p>
+<div class="bar-range" aria-hidden="true"><span class="b95" style="left: {{ c.bar.lo95 }}%; width: {{ c.bar.w95 }}%"></span><span class="b80" style="left: {{ c.bar.lo80 }}%; width: {{ c.bar.w80 }}%"></span><span class="start" style="left: {{ c.bar.start }}%"></span><span class="median" style="left: {{ c.bar.median }}%"></span></div>
+<p class="range">8 in 10 chance: {{ c.range }}</p>
+{% if c.prob_up %}<p class="up">{{ c.prob_up }} chance it ends higher than {{ c.start }}</p>
+{% endif %}
+{% else %}
+<p class="mid">No forecast</p>
+<p class="mid-label">{{ c.note or "The model made no forecast for this horizon." }}</p>
+{% endif %}
+</article>
+{% endfor %}
+</div>
+<p class="direction">{{ direction_note }}</p>
+</div>
+</section>
+{% endif %}
+
+<section id="track-record" class="sec" aria-labelledby="track-title">
+<div class="fade">
+<h2 id="track-title">Track record</h2>
+{% if track.tested %}
+<p class="lede">Candle tested daily forecasts against past prices from {{ track.since }} onward. Revised data can affect the results.</p>
+<div class="stats">
+{% for s in track.stats %}
+<div class="stat"><p class="big">{{ s.big }}</p><p class="lbl">{{ s.label }}</p><p class="txt">{{ s.text }}</p></div>
+{% endfor %}
+</div>
+{% else %}
+<p class="lede">Not tested yet: treat these forecasts as unproven.</p>
+{% endif %}
+<p class="live-record"><strong>Live forecasts</strong> · {{ track.live }}</p>
+{% if market and (direction or shadow) %}{% include "shadow.html.j2" %}{% endif %}
+{% if market and intelligence is defined and intelligence and signal_scores is defined and signal_scores %}
+<details id="signal-scores" class="test-detail hourly-record">
+<summary>Market inputs under evaluation</summary>
+<p>Each test compares the hourly model with and without one added input at the same closes. A negative change in Brier score means the input reduced probability errors in this sample. Counts in parentheses show completed tests.</p>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Change in Brier score by market input">
+<table class="scores">
+<thead><tr><th>Market input</th><th>Eligible hours</th><th>1h change</th><th>4h change</th><th>24h change</th></tr></thead>
+<tbody>
+{% for key, item in signal_scores.signals.items() if key in signals %}
+<tr><th scope="row">{{ signals[key].label }}</th><td>{{ fmt.count(item.eligible_hours) }}</td>
+{% for h in item.horizons %}
+<td>{% if h.n %}{{ fmt.number(h.delta_brier, 6) }} ({{ fmt.count(h.n) }}){% else %}Pending{% endif %}</td>
+{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<p>Eligible hours have a usable reading by the close. Each monthly fit needs at least 2,160 completed training examples. Tests use later, non-overlapping windows. Results never change the published forecasts automatically.</p>
+</details>
+{% endif %}
+{% if intraday %}
+<details class="test-detail">
+<summary>Sharp move accuracy</summary>
+<p class="lede">One forecast per day at the same UTC hour. The Brier score measures average squared error for both price levels. Lower is better. The baseline uses historical frequencies without a volatility adjustment.</p>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Intraday walk-forward scores">
+<table class="scores">
+<thead><tr><th>Window</th><th>Days tested</th><th>Pump rate</th><th>Dump rate</th><th>80% range held</th><th>Model Brier</th><th>Baseline Brier</th></tr></thead>
+<tbody>
+{% for r in intraday.horizons %}
+{% set b = r.backtest %}
+<tr><th>{{ r.hours }}h · ±{{ fmt.pct(r.threshold, 0) }}</th>
+{% if b %}<td title="{{ b.start }} to {{ b.end }}">{{ b.n }}</td><td>{{ fmt.pct(b.pump_rate) }}</td><td>{{ fmt.pct(b.dump_rate) }}</td><td>{{ fmt.pct(b.coverage_80) }}</td><td>{{ fmt.number(b.brier, 4) }}</td><td>{{ fmt.number(b.baseline_brier, 4) }}</td>
+{% else %}<td colspan="6">Insufficient completed forecasts</td>{% endif %}</tr>
+{% endfor %}
+</tbody></table></div>
+</details>
+{% endif %}
+</div>
+</section>
+
+<section id="about" class="sec" aria-labelledby="about-title">
+<div class="fade">
+<h2 id="about-title">How it works</h2>
+{% if market %}
+<p class="lede">Candle estimates where Bitcoin could close in 1, 7 or 30 days. New quotes change the price at the top. The forecast starts from the hourly close of {{ price.origin_price }} on {{ t(price.origin) }}.</p>
+<dl class="guide">
+<div><dt>Direction</dt><dd>The arrow shows which outcome the model favors, a close above the starting price or one at or below it. A 52% chance of closing higher means a slight upward lean. The odds are still close to even. Candle hasn’t reliably predicted direction in past tests. <a href="#track-record">See the track record</a>.</dd></div>
+<div><dt>Median forecast</dt><dd>Half the model’s estimates fall above this price and half below it.</dd></div>
+<div><dt>Low and high estimates</dt><dd>These are the edges of the purple 80% range. The model gives the closing price a 10% chance of falling below the low estimate and a 10% chance of finishing above the high estimate. Prices can move outside the range during the day.</dd></div>
+<div><dt>Data and models</dt><dd>Several models use public market and blockchain data. Candle combines their forecasts based on past accuracy. The chart uses {{ market.exchange }} closes and older Bitstamp prices, treating USDT as USD. News doesn’t affect the forecasts.</dd></div>
+{% if intelligence is defined and intelligence %}
+<div><dt>Market intelligence</dt><dd>Open <a href="#market">Market</a> for venue-specific snapshots and the release calendar. These readings have separate timestamps. Only observations available before a forecast can enter its later research comparison.</dd></div>
+{% endif %}
+<div><dt>Sharp moves</dt><dd>The <a href="#market">Market</a> view shows the chance of touching a price at any point in a window. It uses past hourly moves adjusted for volatility, so its 24-hour range may differ from the daily forecast.</dd></div>
+</dl>
+{% else %}
+<ol class="steps">
+<li class="step"><span class="n" aria-hidden="true">1</span><h3>Free public data</h3><p>Prices, on-chain activity, futures, options and market mood, from public sources.</p></li>
+<li class="step"><span class="n" aria-hidden="true">2</span><h3>Several models</h3><p>Statistical and machine-learning models each forecast a range, blended by their track record.</p></li>
+<li class="step"><span class="n" aria-hidden="true">3</span><h3>Past performance</h3><p>We compare forecast ranges with the prices that followed. Sudden news can put prices well outside the range.</p></li>
+</ol>
+{% endif %}
+<p class="fine"><strong>Not financial advice.</strong> {% if not market %}Forecasts use the {{ t(about.forecast_time) }} close.{% endif %} The spot price comes from <span data-live-source>{{ price.source }}</span>. Your browser checks {{ about.feeds }} for price updates. {% if market %}<span data-local-help hidden>Run <code>candle dashboard --watch --open</code> to refresh the hourly forecasts and news.</span><span id="update-help" hidden>While this tab is visible, it checks for new forecasts and headlines every two minutes.</span>{% endif %}</p>
+</div>
+</section>
+
+</main>
+{% if market %}
+<footer class="foot">
+<span>Not financial advice</span>
+<a href="#about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.6 2.6 0 1 1 4 2.3c-1 .6-1.4 1.2-1.4 2.2M12 16.6v.1"/></svg>How it works</a>
+</footer>
+{% else %}
+<footer class="foot">Forecast {{ t(about.forecast_time) }} · Price: <span data-live-source>{{ price.source }}</span> · Not financial advice.</footer>
+<script type="application/json" id="hover-{{ chart.id }}">{{ chart.hover | tojson }}</script>
+{% endif %}
+<script type="application/json" id="site-config">{{ config | tojson }}</script>
+<script>
+{{ js }}
+</script>
+</body>
+</html>

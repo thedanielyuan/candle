@@ -1,0 +1,111 @@
+{%- macro stamp(iso) -%}
+<time datetime="{{ iso }}">{{ utc(iso).day }} {{ fmt.MONTHS[utc(iso).month - 1] }} · {{ iso[11:16] }} UTC</time>
+{%- endmacro -%}
+{%- macro change(value) -%}
+<span class="{% if value and value > 0 %}positive{% elif value and value < 0 %}negative{% endif %}">{{ fmt.signed_pct(value, 2) }}</span>
+{%- endmacro -%}
+{%- macro arrow(up) -%}
+<svg class="slope" aria-hidden="true" viewBox="0 0 20 20"{% if not up %} style="transform:scaleY(-1)"{% endif %}><path d="M2 15l6-6 4 4 6-8m-6 0h6v6"/></svg>
+{%- endmacro -%}
+<section id="market" aria-label="Bitcoin market">
+<div class="row chart-tools">
+<h2>Price history</h2>
+<div class="segments" role="group" aria-label="Price history period">
+{% for name in market.history %}<button type="button" data-period="{{ name }}" aria-pressed="{{ 'true' if name == '7D' else 'false' }}">{{ name }}</button>{% endfor %}
+</div>
+</div>
+<figure class="plot history-plot" aria-label="Bitcoin price history">
+<svg id="price-history" tabindex="0" role="img" aria-label="Bitcoin close prices. Use the arrow keys to explore."></svg>
+<div class="tip" role="status" aria-live="polite" hidden></div>
+<figcaption class="row"><span id="plot-caption">Hourly closes</span><span>{{ stamp(market.as_of) }}</span></figcaption>
+</figure>
+<dl class="market-stats">
+<div><dt>24h low</dt><dd>{{ fmt.usd(market.low_24h) }}</dd></div>
+<div><dt>24h high</dt><dd>{{ fmt.usd(market.high_24h) }}</dd></div>
+<div><dt>24h volume</dt><dd>{{ fmt.number(market.volume_btc_24h, 0) }} <small>BTC</small></dd></div>
+<div><dt>7d change</dt><dd>{{ change(market.change_7d) }}</dd></div>
+</dl>
+<details class="risk">
+<summary>Sharp move risk</summary>
+<p class="hint">Chance of touching each level after the {{ market.as_of[11:16] }} UTC close of {{ price.origin_price }}. This includes time already elapsed.</p>
+{% if intraday %}
+<div class="segments" role="group" aria-label="Intraday forecast window">
+{% for h in intraday.horizons %}
+<button type="button" data-window="{{ h.hours }}" aria-pressed="{{ 'true' if h.hours == 4 else 'false' }}">{{ h.hours }} hour{{ '' if h.hours == 1 else 's' }}</button>
+{% endfor %}
+</div>
+<p class="expired" id="old-window"{% if generated_at < utc(intraday.horizons[0].target_time) %} hidden{% endif %}>The first hourly window has ended.<span data-local-help hidden> Refresh with <code>candle dashboard</code>.</span></p>
+{% for h in intraday.horizons %}
+<div class="horizon{% if h.hours == 4 %} selected{% endif %}" data-horizon="{{ h.hours }}" data-end="{{ h.target_time }}">
+<div class="deadline row"><span><b>{{ h.hours }}h</b> ending {{ stamp(h.target_time) }}</span><strong{% if utc(h.target_time) > generated_at %} hidden{% endif %}>Ended</strong></div>
+{% for side in ['pump','dump'] %}{% set up = side == 'pump' %}
+{% set chance = h['prob_' + side] %}
+<div class="move {{ 'positive' if up else 'negative' }}">
+<div class="row"><b>{{ arrow(up) }} {{ side|capitalize }} {{ '+' if up else '−' }}{{ fmt.pct(h.threshold, 0) }}</b><strong>{{ fmt.prob(chance) }}</strong></div>
+<div class="meter"><span style="width:{{ (chance*100)|round(2) }}%"></span></div>
+<div class="row"><span>{{ fmt.usd(h[side + '_price']) }} or {{ 'higher' if up else 'lower' }}</span><span>Usual {{ fmt.prob(h['baseline_' + side]) }}</span></div>
+</div>
+{% endfor %}
+<div class="target">
+<div class="row">Median close <b>{{ fmt.usd(h.median) }}</b></div>
+<div class="row">80% close range <b>{{ fmt.usd(h.lo_80) }} – {{ fmt.usd(h.hi_80) }}</b></div>
+</div>
+</div>
+{% endfor %}
+<p class="hint bottom">Bitcoin can reach both levels or neither. Usual odds use historical moves without adjusting for volatility. <a href="#track-record">See past results</a>.</p>
+{% else %}
+<p class="hint">Intraday estimates need seven complete recent days and at least 2,160 historical windows. Check for gaps in the hourly data.</p>
+{% endif %}
+</details>
+{% if intelligence is defined and intelligence %}{% include "intelligence.html.j2" %}{% endif %}
+<details class="pulse">
+<summary>Market signals</summary>
+<dl>
+{% for key, label, unit in [('fng', 'Fear & Greed', ' / 100'), ('funding', '8h funding', ''), ('dvol', 'Implied volatility', '%')] %}
+{% set signal = market.signals[key] %}
+<div class="row">
+<dt>{{ label }}<small>{% if signal %}{% if signal.stale %}Stale · {% endif %}{{ stamp(signal.as_of) }}{% else %}Unavailable{% endif %}</small></dt>
+<dd>{% if signal %}{{ fmt.signed_pct(signal.value, 4) if key == 'funding' else fmt.number(signal.value, 0 if key == 'fng' else 1) }}{{ unit }}{% else %}—{% endif %}</dd>
+</div>
+{% endfor %}
+<div class="row"><dt>24h volume<small>vs. 30-day median</small></dt><dd>{{ fmt.number(market.volume_ratio, 2) }}{% if market.volume_ratio is not none %}×{% endif %}</dd></div>
+<div class="row"><dt>1h change</dt><dd>{{ change(market.change_1h) }}</dd></div>
+<div class="row"><dt>4h change</dt><dd>{{ change(market.change_4h) }}</dd></div>
+</dl>
+</details>
+<details class="pulse">
+<summary>Recent sharp moves</summary>
+<p class="hint">Up to six moves in the past week of at least 1% in 1h, 2% in 4h or 5% in 24h. These compare closes over rolling windows that may overlap.</p>
+{% for move in market.moves %}
+<div class="row event">{{ stamp(move.time) }} <b>{{ change(move.change) }} · {{ move.hours }}h</b></div>
+{% else %}<p class="hint">No qualifying moves in the available history.</p>{% endfor %}
+</details>
+</section>
+<script type="application/json" id="price-series">{{ market.history | tojson }}</script>
+
+<section id="news" aria-label="Bitcoin news">
+<div class="row"><h2>Bitcoin news</h2>
+{% if news and news.fetched_at %}<small>Updated {{ stamp(news.fetched_at) }}</small>{% endif %}</div>
+{% if intelligence is defined and intelligence and signals.news_sentiment.as_of %}
+{% set tone = signals.news_sentiment %}
+<div class="ob-tone">
+<div class="row"><b>Headline tone · {{ tone.display }}</b>
+<small><span class="ob-stale" data-reading-expiry="{{ tone.expires_at }}"{% if tone.status == 'ok' %} hidden{% endif %}>Stale · </span>{{ stamp(tone.as_of) }}</small></div>
+<p>{{ tone.note }} This measures wording, and the model does not use it to predict direction.</p>
+</div>
+{% endif %}
+{% if news and news['items'] %}
+<p class="expired" data-news-checked="{{ news.fetched_at }}" data-newest-story="{{ news['items'][0].published_at }}"{% if not news.stale %} hidden{% endif %}>Cached headlines may be out of date.</p>
+{% if news.failed_sources %}<p class="hint">Feed unavailable · {{ news.failed_sources|join(', ') }}</p>{% endif %}
+{% for item in news['items'] %}
+{% if loop.index == 5 %}<details><summary>More headlines ({{ news['items']|length - 4 }})</summary>{% endif %}
+<a class="story" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">
+<span><small><b>{{ item.source }}</b> {{ stamp(item.published_at) }}{% if tones is defined and item.url in tones %}<span class="ob-tag">{{ tones[item.url] }}</span>{% endif %}</small>{{ item.title }}</span>
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+</a>
+{% if loop.last and loop.index >= 5 %}</details>{% endif %}
+{% endfor %}
+{% else %}
+<p class="hint">No recent Bitcoin headlines available. The next online refresh will check all four publishers.</p>
+{% endif %}
+</section>
