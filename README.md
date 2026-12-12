@@ -339,8 +339,14 @@ new forecast has been issued.
   counts towards the account's [GitHub Actions allowance](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
 - The private `state` branch holds the initial market history and the three
   append-only logs. Local and hosted tracking continue independently after the
-  initial copy. The workflow caches model output to speed up later runs. Deleting
-  an Actions cache does not delete the logs.
+  initial copy. The workflow caches the latest market data after each successful
+  refresh. It keeps separate backtests for runners that produce different
+  numerical results from the same initial data. Deleting a cache leaves the
+  logs intact.
+- Some hosted runners cannot fetch Binance futures funding rates. **Market →
+  Market signals → 8h funding** shows the last available timestamp and marks
+  readings older than 12 hours at forecast time as stale. The model treats a
+  reading as missing after three days. The spot market feed runs separately.
 - The private workflow checks `reports/site/index.html` with
   [the publication validator](scripts/validate_pages.py) before committing it.
   The `CANDLE_PAGES_KEY` secret is a write deploy key for the public repository
