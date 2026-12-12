@@ -37,6 +37,12 @@ jobs:
           ref: state
           path: state
 
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.12.3'
+          python-version: '3.13'
+          enable-cache: true
+
       - name: Restore the ledgers and seed a cold cache
         id: seed
         run: |
@@ -46,42 +52,54 @@ jobs:
           done
           cp state/artifacts/{ledger,shadow,intelligence}.jsonl artifacts/
           cp state/data/raw/*.parquet state/data/raw/*.meta.json data/raw/
-          echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+          uv sync --locked --no-dev
+          # Numerical libraries can choose different kernels on different CPUs.
+          # Measure that difference on the same fixed input before any updates.
+          .venv/bin/python - <<'PY' >> "$GITHUB_OUTPUT"
+          from candle import pipeline
+          from candle.config import get_settings
+          settings = get_settings()
+          sample = pipeline.midnight_dataset(pipeline.load_raw(settings), settings)
+          print(f"profile={pipeline.code_fingerprint()}-{pipeline.dataset_digest(sample)}")
+          PY
           git config --global user.name 'github-actions[bot]'
           git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
-      - name: Restore daily market and model cache over the seed
+      - name: Restore the latest compatible backtest
         id: cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.CACHE_PATHS }}
-          key: candle-v1-${{ hashFiles('uv.lock', 'src/candle/**/*.py') }}-${{ steps.seed.outputs.day }}
+          key: candle-model-v2-${{ steps.seed.outputs.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            candle-v1-${{ hashFiles('uv.lock', 'src/candle/**/*.py') }}-
+            candle-model-v2-${{ steps.seed.outputs.profile }}-
             candle-v1-
 
       # Keep recent prices and optional feeds between runs without uploading
       # the much larger backtest every hour.
-      - name: Restore the most recent hourly data over the daily cache
+      - name: Restore the most recent hourly data
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data/raw
           key: candle-raw-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: candle-raw-v1-
 
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: '0.12.3'
-          python-version: '3.13'
-          enable-cache: true
-
       - name: Refresh market data, forecasts and news
+        id: forecast
         run: |
-          uv sync --locked --no-dev
-          .venv/bin/candle dashboard --jobs 2 --no-tsfm
+          before=$(cat artifacts/current.json 2>/dev/null || true)
+          hour=$(date -u +%FT%H)
+          .venv/bin/candle -v dashboard --jobs 2 --no-tsfm
+          # A cold backtest can span an hourly close. Catch up once before validation.
+          if [[ "$hour" != "$(date -u +%FT%H)" ]]; then
+            .venv/bin/candle -v dashboard --jobs 2 --no-tsfm
+          fi
+          if [[ "$before" != "$(cat artifacts/current.json)" ]]; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Keep the backtest even if publication fails
-        if: steps.cache.outputs.cache-hit != 'true'
+      - name: Save a new or revised backtest
+        if: steps.forecast.outputs.changed == 'true' || !startsWith(steps.cache.outputs.cache-matched-key, 'candle-model-v2-')
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.CACHE_PATHS }}
