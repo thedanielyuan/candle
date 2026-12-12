@@ -2,19 +2,46 @@ name: Refresh Candle
 
 on:
   workflow_dispatch:
+    inputs:
+      force:
+        description: Refresh even when this hour is already published
+        type: boolean
+        default: false
   schedule:
     - cron: '1 * * * *'
+    - cron: '19 * * * *'
 
-permissions:
-  contents: write  # Append to the private state branch.
+permissions: {}
 
 concurrency:
   group: candle-refresh
   cancel-in-progress: false
 
 jobs:
-  refresh:
+  check:
     if: github.repository == 'thedanielyuan/candle-engine' && github.event.repository.private && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    outputs:
+      current: ${{ steps.site.outputs.current }}
+    steps:
+      - name: Skip duplicate runs for a published hour
+        id: site
+        if: inputs.force != true
+        shell: bash
+        run: |
+          hour=$(date -u +%FT%H:00:00Z)
+          if curl -fsS --max-time 10 "https://thedanielyuan.github.io/candle/?check=$GITHUB_RUN_ID" -o index.html &&
+             grep -F 'id="site-config">' index.html | grep -Fq "\"origin\": \"$hour\""; then
+            echo "Current forecast already published for $hour"
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  refresh:
+    needs: check
+    if: needs.check.outputs.current != 'true'
+    permissions:
+      contents: write  # Append to the private state branch.
     runs-on: ubuntu-latest
     timeout-minutes: 90
     defaults:

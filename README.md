@@ -320,8 +320,10 @@ Previous versions of that file remain in its Git history. The local launcher doe
 not publish anything.
 
 The [private refresh workflow](https://github.com/thedanielyuan/candle-engine/actions/workflows/refresh.yml)
-is scheduled for one minute past each hour, UTC. It updates the forecasts, market
-readings and news together. The Mac can be off. A visible HTTPS tab checks the
+checks the site at 1 and 19 minutes past each hour, UTC. The second check is a
+backup. If the current hour is already published, the job skips the expensive
+work. Otherwise it updates forecasts, market readings and news together. The Mac
+can be off. A visible HTTPS tab checks the
 page's modification time every two minutes and reloads when a new copy is available.
 Live quotes still update separately. Leave the tab open for price alerts.
 
@@ -333,7 +335,8 @@ new forecast has been issued.
 
 ### Operating the hosted dashboard
 
-- Use **Run workflow** on `main` to retry a refresh. A cold run rebuilds the
+- Use **Run workflow** on `main` to retry a refresh. Tick **Refresh even when
+  this hour is already published** to redeploy a change. A cold run rebuilds the
   backtest. The workflow uses `--no-tsfm` to skip the optional Chronos comparison.
   The four members of the daily ensemble are unchanged. Private runner time
   counts towards the account's [GitHub Actions allowance](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
