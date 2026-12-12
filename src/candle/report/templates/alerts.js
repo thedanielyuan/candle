@@ -10,6 +10,8 @@
   }
 
   const above = byId("alerts-above"), below = byId("alerts-below");
+  const preset = byId("alerts-preset");
+  const currentPreset = () => preset && Date.now() < Date.parse(preset.dataset.end);
   const desktop = byId("alerts-desktop"), save = byId("alerts-save");
   const error = byId("alerts-error"), stop = byId("alerts-stop");
   const banner = byId("alerts-banner"), message = byId("alerts-message");
@@ -75,8 +77,10 @@
   render();
 
   button.addEventListener("click", () => {
-    above.value = state ? state.above ?? "" : above.defaultValue;
-    below.value = state ? state.below ?? "" : below.defaultValue;
+    const suggest = !state && currentPreset();
+    if (preset) preset.hidden = !suggest;
+    above.value = state ? state.above ?? "" : suggest ? above.defaultValue : "";
+    below.value = state ? state.below ?? "" : suggest ? below.defaultValue : "";
     desktop.checked = !!state && state.desktop === true && !!permitted();
     byId("alerts-desktop-row").hidden = !window.Notification ||
       typeof window.Notification.requestPermission !== "function" || window.Notification.permission === "denied";
@@ -105,6 +109,17 @@
 
   byId("alerts-form").addEventListener("submit", event => {
     event.preventDefault();
+    // The forecast can expire while a visitor edits the dialog. Keep custom
+    // levels and saved alerts, but require review before arming old defaults.
+    if (preset && !preset.hidden && !currentPreset()) {
+      preset.hidden = true;
+      const defaults = [above, below].filter(field => field.value === field.defaultValue);
+      if (defaults.length) {
+        for (const field of defaults) field.value = "";
+        error.textContent = "The 1-hour forecast ended. Check your levels before setting the alert.";
+        return;
+      }
+    }
     const next = {
       above: above.value === "" ? null : Number(above.value),
       below: below.value === "" ? null : Number(below.value),

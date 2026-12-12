@@ -19,7 +19,10 @@ def _html(intraday=None):
 
 
 def test_alert_template_presets_and_missing_intraday():
-    html = _html({"horizons": [{"pump_price": 101.234, "dump_price": 98.76}]})
+    html = _html({"horizons": [{
+        "pump_price": 101.234, "dump_price": 98.76, "target_time": "2026-12-12T11:00:00Z",
+    }]})
+    assert 'id="alerts-preset" data-end="2026-12-12T11:00:00Z" hidden' in html
     assert 'value="101.23"' in html and 'value="98.76"' in html
     assert 'value="' not in _html()
     assert "price-alerts" in parse_html(html).ids
@@ -35,7 +38,7 @@ const sessionStorage = {
   setItem: (key,value) => store.set(key,value),
   removeItem: key => store.delete(key)
 };
-function load(storage = sessionStorage) {
+function load(storage = sessionStorage, end = null) {
   function element() {
     return {
       dataset: {}, textContent: "", hidden: false, checked: false,
@@ -48,6 +51,12 @@ function load(storage = sessionStorage) {
   }
   const elements = Object.fromEntries(ids.map(id => [id, element()]));
   const el = id => elements[id];
+  if (end) {
+    elements["alerts-preset"] = element();
+    el("alerts-preset").dataset.end = end;
+    el("alerts-above").defaultValue = "101.23";
+    el("alerts-below").defaultValue = "98.76";
+  }
   const doc = Object.assign(element(), {title:"Candle", getElementById:el});
   const win = {
     location: {pathname:"/site/index.html"}, sessionStorage:storage,
@@ -152,4 +161,36 @@ def test_denied_permissions_or_storage_still_allow_local_alerts_and_cancellation
       submit("99", "");
       quote(120);
       assert(!armed() && !el("alerts-banner").hidden && notices.length === 0);
+    """)
+
+
+def test_expired_forecast_suppresses_only_unsaved_presets():
+    run_js("""
+      const expired = "2000-01-01T00:00:00Z", future = "2100-01-01T00:00:00Z";
+      let tab = load(sessionStorage, expired);
+      tab.button.click();
+      assert.equal(tab.el("alerts-above").value, "");
+      assert.equal(tab.el("alerts-below").value, "");
+      assert(tab.el("alerts-preset").hidden);
+      tab = load(sessionStorage, future);
+      tab.button.click();
+      assert.equal(tab.el("alerts-above").value, "101.23");
+      assert.equal(tab.el("alerts-below").value, "98.76");
+      assert(!tab.el("alerts-preset").hidden);
+      tab.el("alerts-preset").dataset.end = expired;
+      tab.submit("120", "98.76");
+      assert(!tab.armed() && tab.el("price-alerts").open);
+      assert.equal(tab.el("alerts-above").value, "120");
+      assert.equal(tab.el("alerts-below").value, "");
+      assert(tab.el("alerts-preset").hidden && tab.el("alerts-error").textContent);
+      tab.submit("120", "");
+      tab = load(sessionStorage, expired);
+      tab.button.click();
+      assert(tab.armed() && tab.el("alerts-preset").hidden);
+      assert.equal(Number(tab.el("alerts-above").value), 120);
+      assert.equal(tab.el("alerts-below").value, "");
+      tab.quote(119);
+      assert(tab.armed());
+      tab.quote(120);
+      assert(!tab.armed() && !tab.el("alerts-banner").hidden);
     """)

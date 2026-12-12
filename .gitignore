@@ -7,9 +7,9 @@ dist/
 build/
 
 # Local data cache, backtest artifacts and generated reports
-data/
-artifacts/
-reports/
+/data/
+/artifacts/
+/reports/
 
 # Design mockups from brainstorming sessions
 .superpowers/

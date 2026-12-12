@@ -6,7 +6,7 @@
       <button id="alerts-close" type="button" aria-label="Close price alerts">×</button>
     </div>
     <p id="alerts-quote">Waiting for a live quote.</p>
-    <p id="alerts-help">Set one or both levels.{% if preset %} The defaults come from the 1-hour forecast.{% endif %} The first live quote at or beyond a level triggers one alert and stops both checks.</p>
+    <p id="alerts-help">Set one or both levels.{% if preset %}<span id="alerts-preset" data-end="{{ preset.target_time }}" hidden> The defaults come from the 1-hour forecast.</span>{% endif %} The first live quote at or beyond a level triggers one alert and stops both checks.</p>
     <div class="alerts-fields">
       <label>At or above ($)
         <input id="alerts-above" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="Optional"
