@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Candle · Bitcoin currents</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4eedc;color:#172830;font:16px Georgia,serif;--red:#bb3925;--ink:#172830}body:after{content:'';position:fixed;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.68' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' opacity='.26' d='M0 0h180v180H0z'/%3E%3C/svg%3E");mix-blend-mode:multiply}
+header,footer,main{margin:auto;width:90%;max-width:1440px}header,footer,.line,nav,.logo{display:flex;align-items:center;justify-content:space-between}header{height:89px;border-bottom:1.6px solid}.logo{font-size:38px;letter-spacing:-2px;font-weight:bold;gap:11px}.seal{background:var(--red);border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;gap:3px;transform:rotate(-9deg)}.seal i{width:3px;height:16px;background:#fff4dc;border-radius:2px}.seal i:nth-child(2){height:25px}
+small,button,footer,.label{font:600 11px/1.4 'Courier New',monospace;letter-spacing:1.35px;text-transform:uppercase}
+main{display:grid;grid-template-columns:56% 40%;gap:4%;align-items:center;min-height:calc(100svh - 152px);padding:24px 0}
+.pond{position:relative;text-align:center;display:grid;place-items:center;isolation:isolate}.pond svg{width:100%;display:block;overflow:visible}
+.quote{position:absolute;font-size:min(4.6vw,73px);letter-spacing:-.055em;line-height:1.25}.quote small{display:block;letter-spacing:2px;font-size:13px}.quote em{font-style:normal;font-size:.52em;letter-spacing:-.02em}.quote small:last-child{color:#376760;letter-spacing:1px}
+.red{color:var(--red)}button{background:transparent;color:inherit;border:none;font-size:13px;cursor:pointer;padding:10px 16px}button[aria-pressed=true]{background:var(--ink);color:#faf2dd;border-radius:50%}button:hover{color:#d95030}h1{font-size:clamp(52px,5.5vw,91px);font-weight:400;line-height:.95;letter-spacing:-.06em;margin:23px 0 14px}h1 i{color:var(--red)}p{font-size:clamp(16px,1.35vw,21px);line-height:1.42;margin:12px 0 24px}.section{border-top:1px solid #263c42;padding:17px 0 16px}.line{gap:5px}strong{font-weight:normal;font-size:clamp(24px,2.1vw,36px);letter-spacing:-1px}.sub{font:13px/1.5 Arial,sans-serif;color:#505853;margin-top:5px}.bar{display:flex;background:var(--red);height:5px;margin:11px 0 7px}.bar b{background:var(--ink);border-right:3px solid #f4eedc}footer{border-top:1px solid;height:63px} .ring{transform-origin:350px 350px;animation:waves 9s infinite linear}@keyframes waves{from{transform:scale(.76);opacity:0}40%{opacity:.7}to{transform:scale(1.2);opacity:0}}
+@media(prefers-reduced-motion:reduce){.ring{animation:none}}
+@media(max-width:850px){header{height:57px}.logo{font-size:26px;gap:6px}.seal{width:27px;height:27px;transform:scale(.88)}.seal i:nth-child(2){height:21px}.seal i{height:12px}header small,footer{font-size:9px;letter-spacing:.6px}main{display:block;max-width:520px;padding:4px 0 10px}.pond{max-width:345px;margin:auto}.quote{font-size:min(8vw,32px)}.quote small{font-size:9px;letter-spacing:1px}h1{font-size:clamp(32px,9.6vw,46px);margin:10px 0 7px}h1 br{display:none}button{padding:8px 12px;font-size:11px}p{font-size:15px;line-height:1.28;margin:7px 0 13px}.section{padding:10px 0}.sub{font-size:12px;margin-top:3px}.bar{margin:7px 0 4px;height:4px}small,.label{font-size:10px;letter-spacing:1px}strong{font-size:23px}footer{height:43px}.hide{display:none}}
+h1{margin:17px 0 12px}p{margin:12px 0 18px}.section{padding:15px 0}.section:last-child{padding-bottom:0}
+.pair{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pair>div:last-child{text-align:right}
+.pair small,.pair strong{display:block}
+.pair small{margin-bottom:4px}
+.moves{margin-top:12px}.moves strong{font-size:clamp(34px,3.35vw,49px);line-height:1.13;letter-spacing:-.048em}
+.moves .sub{margin-top:2px}
+.sub{color:#424b48;font:14px/1.45 Arial,sans-serif}
+.line strong{font-size:clamp(22px,1.88vw,31px)}
+.pond{cursor:crosshair}.quote{pointer-events:none}
+#swim,#flow{transform-origin:center}
+#swim{animation:drift 18s ease-in-out infinite alternate}
+#flow{transition:transform 1.5s cubic-bezier(.2,.5,.3,1)}
+.tail{transform-origin:154px 248px;animation:flick 4s ease-in-out infinite alternate}
+#water{transform-origin:center;animation:spin 200s linear infinite}
+@keyframes flick{from{transform:rotate(-5deg) skewX(-4deg)}to{transform:rotate(6deg) skewX(3deg)}}
+@keyframes drift{0%{transform:rotate(-2deg)}100%{transform:rotate(15deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:1050px) and (min-width:851px){.moves small{font-size:10px;letter-spacing:0}.sub{font-size:12px}}
+@media(max-width:850px){
+header{height:51px}main{padding-top:0}.pond{max-width:min(324px,38svh)}.quote{font-size:min(8vw,3.75svh)}.quote small{font-size:10px}
+h1{margin:7px 0 6px}p{margin:6px 0 11px}.section{padding:10px 0}
+.pair strong{font-size:clamp(20px,5.85vw,25px)}.moves strong{font-size:32px}
+.line strong{font-size:21px}.sub{font-size:12px;line-height:1.3}.pair small{margin-bottom:2px}
+.moves{margin-top:7px}.moves small{letter-spacing:.5px}
+button{padding:9px 14px}.bar{margin:7px 0}footer{height:37px}}
+</style>
+<header><div class="logo"><span class="seal"><i></i><i></i><i></i></span>Candle</div><small class="hide">Bitcoin &nbsp; / &nbsp; Market currents</small><small>13 Dec 2026 &nbsp;·&nbsp; 14:00 UTC</small></header>
+<main><div class="pond"><svg viewBox="0 0 700 700" aria-label="Vermilion and ink koi circling the Bitcoin price" role="img">
+<defs>
+<pattern id="scales" patternUnits="userSpaceOnUse" width="24" height="22" patternTransform="rotate(10) scale(.78)"><path d="M-6 0q19 11 0 22M6 -11q19 11 0 22t0 22M18 0q19 11 0 22M-10 0q19 11 0 22M2 -11q19 11 0 22t0 22M14 0q19 11 0 22" stroke="#ffefd1" stroke-width="1" fill="none"/></pattern>
+<path id="body" d="M144 243Q224 141 287 103C350 54 449 44 519 96Q580 137 601 217C607 246 594 260 567 252C515 232 486 191 423 187C342 178 320 144 256 172Q203 200 152 254Z"/>
+<clipPath id="cut"><use href="#body"/></clipPath>
+<path id="fin" d="M0 0C6 -55 51 -68 84 -78Q66 -60 69 -49L62 -47L68 -46L67 -29Q41 4 0 0Z"/>
+<g id="f"><use href="#fin" fill="currentColor"/><path d="M5 -4Q31 -55 78 -74M4 -3Q26 -49 66 -64M6 -7Q22 -50 56 -62M10 -3Q43 -43 68 -54M16 -4Q48 -33 66 -44M20 -4Q46 -26 66 -39M25 -3Q45 -13 64 -30M8 -13Q19 -43 43 -56" fill="none" stroke="#f9e7bf" opacity=".86" stroke-width="1.4"/></g>
+<g id="koi" fill="currentColor"><g class="tail">
+<path d="M159 243C108 244 130 154 46 139C96 173 39 259 119 269C51 281 86 366 31 401C132 378 112 297 155 251Z"/>
+<g fill="none" stroke="#f8e7c6" stroke-width="1.6"><path d="M146 248C100 247 117 178 65 151M144 250C86 245 114 179 69 161M140 253C77 249 105 184 73 166M132 255C75 254 95 200 76 179M121 258Q85 257 78 219M149 253C108 269 110 339 58 386M142 254C96 282 107 337 61 377M136 256C94 287 102 338 64 369M132 258C88 291 94 339 69 355M126 261Q92 290 84 330M117 269Q98 279 86 308"/></g>
+</g><use href="#f" transform="translate(470 89) rotate(-31) scale(1.08 .99)"/><use href="#f" transform="translate(486 174) rotate(-14) scale(-.87 -.89)"/>
+<use href="#f" transform="translate(274 149) rotate(-15) scale(-.61 -.61)"/>
+<use href="#body"/>
+<g clip-path="url(#cut)"><path fill="#ffefd2" d="M191 133Q222 191 275 171Q324 155 289 132Q259 138 256 103ZM348 54C320 87 348 123 375 114S392 154 404 163Q452 177 456 148T489 107Q513 99 491 55ZM500 218Q475 177 509 172T544 147Q547 107 599 153L632 273Z"/>
+<path fill="currentColor" d="M519 131Q565 107 580 172Q568 193 549 180T519 131M349 88Q364 69 390 91Q383 114 356 103ZM522 205Q539 183 563 200T609 198L606 245Q599 226 571 240Z"/>
+<path fill="url(#scales)" opacity=".65" d="M173 211L398 13L542 87Q504 182 436 222L176 246Z"/>
+<g fill="none" stroke="#ffe4b0" opacity=".83" stroke-width="1.3">
+<path d="M156 241Q270 116 319 105M169 235Q262 149 336 145M182 213Q295 100 379 83M225 168Q365 51 477 90M309 91Q428 37 508 102"/>
+<path stroke-width="2.5" d="M467 195Q471 135 543 122M476 201Q482 140 556 127M485 211Q493 147 567 132"/>
+</g>
+<path fill="none" stroke="#2a2422" opacity=".23" stroke-width="5" d="M172 224Q275 96 364 105T511 133"/>
+<path d="M264 153C315 106 351 155 459 126C400 117 348 60 264 153Z"/><path d="M276 146Q344 86 436 126M289 139Q340 109 410 127M302 135Q338 125 377 130" fill="none" stroke="#ffe5bd" stroke-width="1.7"/>
+</g>
+<g fill="none" stroke="currentColor" stroke-width="2"><use href="#body"/><path d="M479 198Q494 148 548 137M482 200Q513 152 534 152M552 246Q594 236 579 298T615 318M596 212Q633 225 632 262Q631 288 651 288M557 248Q590 241 600 221"/></g>
+<g fill="none" stroke="#a6783e" stroke-width="1.5"><path d="M533 222Q542 203 555 217M580 186Q583 179 591 181M556 242Q578 244 596 214M568 247Q587 243 598 227"/></g>
+<g fill="#ffedc7"><circle cx="568" cy="219" r="2.8"/><circle cx="578" cy="213" r="2.8"/><circle cx="551" cy="158" r="4"/><circle cx="563" cy="164" r="2"/><circle cx="557" cy="169" r="2.5"/></g><g fill="#17232a" stroke="#ffe4b0" stroke-width="2.6"><circle cx="546" cy="225" r="7"/><circle cx="591" cy="192" r="7"/></g><g fill="#fff"><circle cx="548" cy="223" r="2"/><circle cx="593" cy="190" r="2"/></g>
+</g></defs>
+<g fill="none" stroke="#678e88" id="water"></g>
+<g id="ripples" fill="none" stroke="#537a78"></g><g id="flow"><g id="swim"><g transform="rotate(16 350 350)"><use href="#koi" color="#ce3d21"/><use href="#koi" color="#172830" transform="rotate(180 350 350)"/></g></g></g></svg>
+<div class="quote"><small>BTC / USDT</small>$47,883<em>.74</em><small>↗ 0.07% &nbsp;·&nbsp; 24h</small></div>
+</div>
+<article><div class="line"><small class="red">Bitcoin forecast</small><nav aria-label="Forecast horizon"><button>1H</button><button>4H</button><button>24H</button></nav></div>
+<h1>No edge <br><i>right now.</i></h1>
+<p>Daily volume is 62% of normal. Over 4h, buyers took 48.9% and sellers 51.1%.</p>
+<div id="out" aria-live="polite"></div></article></main>
+<footer><span>Binance · BTCUSDT</span><span>Hourly snapshot <span class="hide"> &nbsp; / &nbsp; 13 December 2026</span></span></footer>
+<script>
+const data=[[{"hours": 1, "prob_up": 0.502606771638664, "lo_80": 47583.181915517845, "hi_80": 48161.602432630905, "backtest": {"hit_rate": 0.5356582457241488, "n_direction": 50984, "coverage_80": 0.798909525957597}}, {"hours": 1, "target_time": "2026-12-13T15:00:00Z", "threshold": 0.01, "pump_price": 48362.5774, "dump_price": 47404.902599999994, "prob_pump": 0.08882753546568342, "warning_cutoff": 0.2, "warn_pump": false, "warn_dump": false, "prob_dump": 0.09886265953196866, "baseline_pump": 0.052790777308526424, "baseline_dump": 0.05758475059924666, "median": 47881.24856185525, "lo_80": 47578.880121721755, "hi_80": 48179.063402317224, "samples": 8760, "backtest": {"n": 365, "start": "2025-12-13T14:00:00Z", "end": "2026-12-12T14:00:00Z", "coverage_80": 0.6, "brier": 0.12373932072232262, "baseline_brier": 0.1371518290072388, "pump_rate": 0.14246575342465753, "dump_rate": 0.15616438356164383, "scenario_brier": 0.12939360175836404, "warnings": {"start": "2021-01-01T03:00:00Z", "end": "2026-12-13T13:00:00Z", "pump": {"n": 50994, "events": 4249, "alerts": 4779, "hits": 1688, "false_alarms": 3091, "missed": 2561, "hit_rate": 0.3532119690311781, "false_share": 0.646788030968822, "false_alarm_rate": 0.0661247192213071, "recall": 0.3972699458696164, "event_rate": 0.08332352825822646, "brier": 0.06552325424555379}, "dump": {"n": 50994, "events": 4561, "alerts": 5660, "hits": 1909, "false_alarms": 3751, "missed": 2652, "hit_rate": 0.3372791519434629, "false_share": 0.6627208480565371, "false_alarm_rate": 0.080783063769302, "recall": 0.4185485639114229, "event_rate": 0.08944189512491665, "brier": 0.06986295735029802}}}}], [{"hours": 4, "prob_up": 0.509968710257493, "lo_80": 47212.52756778044, "hi_80": 48476.28733290829, "backtest": {"hit_rate": 0.544148810925359, "n_direction": 12741, "coverage_80": 0.7965622792559454}}, {"hours": 4, "target_time": "2026-12-13T18:00:00Z", "threshold": 0.02, "pump_price": 48841.4148, "dump_price": 46926.0652, "prob_pump": 0.09629195904625136, "warning_cutoff": 0.2, "warn_pump": false, "warn_dump": false, "prob_dump": 0.11484171327105523, "baseline_pump": 0.0540463417418103, "baseline_dump": 0.059411026138568655, "median": 47881.20809303816, "lo_80": 47217.501409268225, "hi_80": 48505.661699538476, "samples": 8760, "backtest": {"n": 365, "start": "2025-12-13T14:00:00Z", "end": "2026-12-12T14:00:00Z", "coverage_80": 0.6547945205479452, "brier": 0.08332727634111516, "baseline_brier": 0.09349689131705488, "pump_rate": 0.09041095890410959, "dump_rate": 0.11232876712328767, "scenario_brier": 0.08597925978588661, "warnings": {"start": "2021-01-01T04:00:00Z", "end": "2026-12-13T08:00:00Z", "pump": {"n": 12742, "events": 1116, "alerts": 1257, "hits": 423, "false_alarms": 834, "missed": 693, "hit_rate": 0.33651551312649164, "false_share": 0.6634844868735084, "false_alarm_rate": 0.07173576466540513, "recall": 0.3790322580645161, "event_rate": 0.08758436666143463, "brier": 0.07040373559340096}, "dump": {"n": 12742, "events": 1229, "alerts": 1469, "hits": 477, "false_alarms": 992, "missed": 752, "hit_rate": 0.32471068754254595, "false_share": 0.675289312457454, "false_alarm_rate": 0.08616346738469556, "recall": 0.38812042310821804, "event_rate": 0.09645267618898132, "brier": 0.07665709094255628}}}}], [{"hours": 24, "prob_up": 0.48837009943993603, "lo_80": 45673.68424764564, "hi_80": 49252.776319098695, "backtest": {"hit_rate": 0.5306893295561851, "n_direction": 2118, "coverage_80": 0.7936732766761095}}, {"hours": 24, "target_time": "2026-12-14T14:00:00Z", "threshold": 0.05, "pump_price": 50277.927, "dump_price": 45489.55299999999, "prob_pump": 0.040592521438172206, "warning_cutoff": 0.2, "warn_pump": false, "warn_dump": false, "prob_dump": 0.09550271122340066, "baseline_pump": 0.0513069284328273, "baseline_dump": 0.05781303504166191, "median": 47868.07823937741, "lo_80": 46000.838076376305, "hi_80": 49454.812173436636, "samples": 8760, "backtest": {"n": 365, "start": "2025-12-13T14:00:00Z", "end": "2026-12-12T14:00:00Z", "coverage_80": 0.7808219178082192, "brier": 0.04326941397201871, "baseline_brier": 0.04441213923997172, "pump_rate": 0.043835616438356165, "dump_rate": 0.049315068493150684, "scenario_brier": 0.043311741179217274, "warnings": {"start": "2021-01-02T00:00:00Z", "end": "2026-12-12T00:00:00Z", "pump": {"n": 2118, "events": 192, "alerts": 198, "hits": 55, "false_alarms": 143, "missed": 137, "hit_rate": 0.2777777777777778, "false_share": 0.7222222222222222, "false_alarm_rate": 0.07424714434060228, "recall": 0.2864583333333333, "event_rate": 0.0906515580736544, "brier": 0.07684984416185127}, "dump": {"n": 2118, "events": 205, "alerts": 209, "hits": 64, "false_alarms": 145, "missed": 141, "hit_rate": 0.3062200956937799, "false_share": 0.69377990430622, "false_alarm_rate": 0.07579717720857292, "recall": 0.3121951219512195, "event_rate": 0.0967894239848914, "brier": 0.07882168719881517}}}}]];
+let rings='';
+for(let i=0;i<38;i++){
+const r=155+i*4.75;
+rings+='<circle cx="350" cy="350" r="'+r+'" opacity=".42" stroke-width="'+(i%6===0?1.9:.85)+'" stroke-dasharray="'+(i%4?90+i*6+' 53 185 90':'none')+'" transform="rotate('+i*13+' 350 350)"/>';
+}
+for(let j=0;j<3;j++)rings+='<circle class="ring" style="animation-delay:-'+j*3+'s" stroke-width="2" cx="350" cy="350" r="296"/>';
+for(const [x,y,s] of [[104,441,59],[584,233,40],[620,177,15],[135,505,13],[60,370,14],[650,321,9],[236,89,18],[473,646,24]])for(let k=1;k<=4;k++)rings+='<circle opacity=".62" cx="'+x+'" cy="'+y+'" r="'+s*k/4+'"/>';
+document.querySelector('#water').innerHTML=rings;
+const pond=document.querySelector('.pond'),flow=document.querySelector('#flow');
+let lastSplash=0,reset;
+function ripple(e){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const box=pond.getBoundingClientRect(),x=(e.clientX-box.left)/box.width*700,y=(e.clientY-box.top)/box.height*700;
+  if(e.type==='pointermove'&&performance.now()-lastSplash<160)return;
+  lastSplash=performance.now();
+  flow.style.transform='rotate('+((x-350)/21)+'deg)';
+  clearTimeout(reset);reset=setTimeout(()=>flow.style.transform='',2200);
+  for(let i=0;i<3;i++){
+    const ring=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    ring.setAttribute('cx',x);ring.setAttribute('cy',y);ring.setAttribute('r',82);
+    ring.style.transformOrigin=x+'px '+y+'px';ring.style.opacity=0;
+    document.querySelector('#ripples').appendChild(ring);
+    ring.animate([{transform:'scale(.03)',opacity:.88,strokeWidth:'5px'},{transform:'scale(1)',opacity:0,strokeWidth:'1px'}],{duration:1750,delay:120*i,easing:'ease-out'}).onfinish=()=>ring.remove();
+  }
+}
+pond.addEventListener('pointermove',ripple);
+pond.addEventListener('pointerdown',ripple);
+const pct=v=>(100*v).toFixed(1)+'%', usd=v=>'$'+Math.round(v).toLocaleString('en-US');
+const buttons=[...document.querySelectorAll('button')];
+function show(i){
+buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+const [d,m]=data[i],b=d.backtest,w=m.backtest.warnings,t=m.threshold*100;
+const at=d.hours===24?'14 Dec 14:00':m.target_time.slice(11,16);
+document.querySelector('#out').innerHTML=`
+<div class="section">
+<div class="pair">
+<div><small>Median · ${at} UTC</small><strong>${usd(m.median)}</strong></div>
+<div><small>80% forecast range</small><strong>${usd(m.lo_80)} – ${usd(m.hi_80)}</strong></div>
+</div>
+<div class="sub">Price landed in range in ${pct(m.backtest.coverage_80)} of ${m.backtest.n} past tests.</div>
+</div>
+<div class="section"><div class="line"><strong>↑ ${pct(d.prob_up)} up</strong><strong class="red">${pct(1-d.prob_up)} down ↓</strong></div>
+<div class="bar"><b style="width:${pct(d.prob_up)}"></b></div>
+<div class="sub">Direction correct in ${pct(b.hit_rate)} of ${b.n_direction.toLocaleString('en-US')} historical tests.</div></div>
+<div class="section"><div class="line"><small>Within ${d.hours}h</small><small class="red">No alert · ${pct(m.warning_cutoff).replace('.0','')} trigger</small></div>
+<div class="pair moves">
+<div><small>Pump +${t}% · ${usd(m.pump_price)}</small><strong>${pct(m.prob_pump)}</strong><div class="sub">${pct(w.pump.hit_rate)} of past alerts hit</div></div>
+<div><small class="red">Dump −${t}% · ${usd(m.dump_price)}</small><strong class="red">${pct(m.prob_dump)}</strong><div class="sub">${pct(w.dump.hit_rate)} of past alerts hit</div></div>
+</div></div>`;
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));show(1)
+</script></html>

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candle — Bitcoin forecast</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#052f40;background:#fbfefd;font-family:"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;--sea:#007c81;--pad:6vw}header,section,footer{padding:0 var(--pad);display:flex;align-items:center;justify-content:space-between}header{height:93px;position:relative;z-index:2}header strong{display:flex;gap:11px;align-items:center;font-size:28px;letter-spacing:-1.6px}header svg{width:38px}header span,.lbl,button,footer{font:600 12px/1.3 "SFMono-Regular",Menlo,monospace;letter-spacing:1.25px;text-transform:uppercase}header span{text-align:right;color:#46656d;font-size:11px}nav{display:flex;background:#e7f4f3;border-radius:30px;padding:4px;position:absolute;left:50%;transform:translateX(-50%)}button{border:none;background:none;color:inherit;font-size:13px;padding:10px 23px;cursor:pointer;letter-spacing:.3px;border-radius:22px;transition:.28s}button:hover{background:#cbeae9}button[aria-pressed=true]{background:#073747;color:white}main{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 63% 46%,#d9f6f6,transparent 58%),linear-gradient(#fbfefd 16%,#e7f9f9);height:clamp(670px,76svh,950px)}.intro{margin:clamp(33px,5vh,78px) 0 0 var(--pad);position:relative;z-index:1;width:max-content}.price{font-size:clamp(30px,3vw,54px);letter-spacing:-.05em;font-weight:500;margin:5px 0 0}.change{font-size:14px;color:#00836e;font-weight:600;letter-spacing:0;vertical-align:middle;margin-left:9px}.lbl{color:#426974}.pair{display:flex;align-items:center;gap:9px}.pair b{border-radius:50%;color:white;background:#f29a20;display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;font:700 15px Arial;transform:rotate(13deg)}h1{margin:clamp(34px,4.5vh,70px) 0 24px;font-size:min(8.35vw,13.3vh);line-height:.87;letter-spacing:-.077em;font-weight:600}em{font-family:Georgia,"Times New Roman",serif;color:var(--sea);font-weight:400;letter-spacing:-.074em}p{font-size:clamp(16px,1.29vw,22px);line-height:1.5;color:#244e5b;letter-spacing:-.02em;margin:0}p b{color:#052f40}.sea{position:absolute;inset:8% 0 0;z-index:-1}.sea canvas{position:absolute;width:100%;height:100%;bottom:0}.mark{position:absolute;right:var(--pad);text-align:right;top:25%;width:155px}.mark:before{content:"";position:absolute;right:100%;margin-right:12px;top:51%;width:11vw;border-top:1px dashed #16637599}.mark:after{content:"";position:absolute;right:calc(100% + 11vw + 8px);top:calc(51% - 4px);height:8px;width:8px;border-radius:50%;background:#056f78;box-shadow:0 0 0 3px white}.mark.low{top:65%}.mark .lbl{color:var(--sea)}.low .lbl{color:#a14732}.low:after{background:#b35239}.mark strong{display:block;font-size:clamp(33px,3.45vw,65px);letter-spacing:-.06em;margin:1px 0}.mark small{font-size:14px;color:#335865}section{padding-block:clamp(27px,4vh,60px);align-items:stretch;gap:2vw}section div{flex:1}section div+div{padding-left:4vw;border-left:1px solid #d3e3e3}section div:nth-child(2){flex:1.32}section strong{display:block;font-size:clamp(25px,2.62vw,55px);letter-spacing:-.055em;margin:7px 0;font-weight:500}section small{color:#46656d;font-size:clamp(13px,1.08vw,19px)}footer{margin:0 var(--pad);border-top:1px solid #d3e3e3;padding:17px 0;color:#45646f;font-size:10px;letter-spacing:.7px}footer button{font-size:11px;padding:6px 0 6px 12px}footer button:hover{background:none;color:var(--sea)}
+@media(max-width:850px){header{height:74px}.mark{width:130px}.mark:before{width:6vw}.mark:after{right:calc(100% + 6vw + 8px)}main{height:610px}section div+div{padding-left:2vw}button{padding:9px 16px}header span{font-size:10px}.sea{top:22%}h1{font-size:9vw}p{font-size:15px}}
+@media(max-width:680px){body{--pad:5.4vw}header{height:65px}header strong{font-size:22px;gap:6px}header svg{width:29px}header span{font-size:9px;letter-spacing:.6px}nav{top:85px;left:auto;right:var(--pad);transform:none;padding:3px}button{padding:8px 12px;font-size:11px}main{height:615px}.intro{margin-top:13px}.price{font-size:26px}.change{display:block;font-size:11px;margin:3px 0}.lbl{font-size:10px;letter-spacing:.85px}.pair b{width:16px;height:16px;font-size:12px}h1{font-size:clamp(54px,15.8vw,70px);margin:20px 0 15px;line-height:.9}h1 br{display:none}em{display:block}p{font-size:14px;line-height:1.4}.sea{top:auto;height:275px;overflow:hidden}.sea canvas{width:146%;right:0}.mark,.mark.low{width:95px;top:17%;text-shadow:0 1px 4px white}.mark.low{top:59%}.mark strong{font-size:28px}.mark small{font-size:11px}.mark:before{width:8vw;margin-right:3px}.mark:after{right:calc(100% + 8vw);width:6px;height:6px;box-shadow:0 0 0 2px white}section{padding-block:19px;display:grid;grid-template-columns:38% 1fr;gap:17px 5%}section div+div{padding-left:4vw}section div:last-child{grid-column:1/-1;padding:12px 0 0;border:0;border-top:1px solid #d3e3e3;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}section strong{font-size:clamp(19px,5.5vw,28px);margin:5px 0}section small{display:block;font-size:12px;line-height:1.35}section div:last-child small{width:100%}footer{font-size:9px;letter-spacing:0;padding:8px 0}footer button{font-size:9px;white-space:nowrap}}
+@media(max-width:355px){nav button{padding:7px 9px}.mark .lbl{font-size:9px}section strong{font-size:17px}}
+h1{letter-spacing:-.067em;margin-top:3.3vh;margin-bottom:25px}
+em{letter-spacing:-.059em;word-spacing:.055em}
+.price{font-size:clamp(32px,3.6vw,60px);letter-spacing:-.046em}
+p{font-size:clamp(16px,1.2vw,21px);line-height:1.48}
+#split{font-size:1.22em;letter-spacing:-.03em;display:block;margin-bottom:3px}
+.mark{border-radius:0;padding:0;background:none;font:inherit;text-transform:none;letter-spacing:0;z-index:2;transition:transform .28s}
+.mark:hover,.mark[aria-expanded=true]{background:none;transform:translateY(-3px)}
+.mark:hover:after,.mark[aria-expanded=true]:after{box-shadow:0 0 0 3px white,0 0 0 9px #6ad6cc66}
+.mark small{font-size:15px;font-weight:500}
+.mark .lbl{font-size:13px}
+.mark strong{font-weight:600;letter-spacing:-.048em}
+.mark.low{top:62%}
+#warning{position:absolute;right:var(--pad);top:50%;color:#486c75;font-size:13px;line-height:1.4;text-align:right}
+#warning b{display:block;color:#174857;font-size:14px}
+section strong{letter-spacing:-.04em}
+#spray{pointer-events:none}
+@media(max-width:850px){p{font-size:14px}.mark small{font-size:13px}.mark .lbl{font-size:11px}#warning{top:47%;font-size:12px}}
+@media(max-width:680px){
+ h1{font-size:clamp(51px,15.75vw,66px);margin:15px 0 16px}.price{font-size:30px}.change{display:inline-block;font-size:11px;margin-left:7px;vertical-align:middle}.pair{margin-bottom:1px}
+ nav{top:93px}p{font-size:13px;line-height:1.45}#split{font-size:16px;margin-bottom:2px}
+ .mark{top:13%}.mark.low{top:56%}.mark .lbl{font-size:10px}.mark small{font-size:12px}.mark strong{font-size:28px}#warning{top:42%;font-size:10px;line-height:1.2}#warning b{font-size:11px}
+ .sea{height:274px}.mark:before{width:10vw}.mark:after{right:calc(100% + 10vw)}
+ section strong{font-size:clamp(18px,5.4vw,27px)}
+}
+@media(max-width:415px){.change{display:block;margin:1px 0 0 0}nav{top:88px}}
+@media(max-width:365px){.price{font-size:26px}p{font-size:12px}#split{font-size:15px}.mark small{font-size:11px}}
+</style>
+<main>
+<header><strong><svg viewBox="0 0 50 40" fill="none" stroke="#00898b" stroke-width="6" stroke-linecap="round"><path d="M4 16C21 16 19 1 34 6Q40 8 42 12M4 26C23 28 24 6 45 21M6 35C26 38 29 18 46 31"/></svg>Candle</strong>
+<nav aria-label="Forecast horizon"><button aria-pressed="true">1H</button><button>4H</button><button>24H</button></nav>
+<span>Snapshot &nbsp; 13 Dec 2026<br>14:00 UTC</span></header>
+<div class="intro">
+<div class="lbl pair"><b>₿</b> BTC / USDT</div><div class="price">$47,883.74 <span class="change">↗ +0.07% · 24h</span></div>
+<h1>No edge<br> <em>right now.</em></h1>
+<p id="why" aria-live="polite"></p>
+</div>
+<div class="sea"><canvas aria-hidden="true"></canvas>
+<canvas aria-hidden="true" id="spray"></canvas>
+<button class="mark" id="pump" aria-expanded="false"></button><div id="warning"></div><button class="mark low" id="dump" aria-expanded="false"></button></div>
+</main>
+<section aria-label="Forecast and accuracy">
+<div><span class="lbl" id="until"></span><strong id="median"></strong><small id="delta"></small></div>
+<div><span class="lbl">80% forecast range</span><strong id="range"></strong><small id="coverage"></small></div>
+<div><span class="lbl">Direction accuracy</span><strong id="rate"></strong><small id="tests"></small></div>
+</section>
+<footer><span>Binance &nbsp; / &nbsp; Backtested forecasts</span><button id="motion">Ⅱ &nbsp; Pause motion</button></footer>
+<script>
+const data=[{"dir": {"hours": 1, "target_time": "2026-12-13T15:00:00Z", "method": "Seven-input logit", "previous_prob_up": 0.502606771638664, "prob_up": 0.502606771638664, "signal": "No clear signal", "baseline_up": 0.4997716894977169, "reversal_up": false, "lo_80": 47583.181915517845, "hi_80": 48161.602432630905, "baseline_lo_80": 47633.43927397434, "baseline_hi_80": 48109.21952531694, "backtest": {"n_direction": 50984, "hit_rate": 0.5356582457241488, "always_up_hit_rate": 0.5033932214027931}}, "move": {"hours": 1, "target_time": "2026-12-13T15:00:00Z", "threshold": 0.01, "pump_price": 48362.5774, "dump_price": 47404.902599999994, "prob_pump": 0.08882753546568342, "warning_cutoff": 0.2, "warn_pump": false, "warn_dump": false, "prob_dump": 0.09886265953196866, "baseline_pump": 0.052790777308526424, "baseline_dump": 0.05758475059924666, "median": 47881.24856185525, "lo_80": 47578.880121721755, "hi_80": 48179.063402317224, "samples": 8760, "backtest": {"n": 365, "coverage_80": 0.6}}}, {"dir": {"hours": 4, "target_time": "2026-12-13T18:00:00Z", "method": "Logit and reversal", "previous_prob_up": 0.5026123834102937, "prob_up": 0.509968710257493, "signal": "No clear signal", "baseline_up": 0.5020266027287777, "reversal_up": true, "lo_80": 47212.52756778044, "hi_80": 48476.28733290829, "baseline_lo_80": 47335.58968896782, "baseline_hi_80": 48343.629726747524, "backtest": {"n_direction": 12741, "hit_rate": 0.544148810925359, "always_up_hit_rate": 0.5082803547602229}}, "move": {"hours": 4, "target_time": "2026-12-13T18:00:00Z", "threshold": 0.02, "pump_price": 48841.4148, "dump_price": 46926.0652, "prob_pump": 0.09629195904625136, "warning_cutoff": 0.2, "warn_pump": false, "warn_dump": false, "prob_dump": 0.11484171327105523, "baseline_pump": 0.0540463417418103, "baseline_dump": 0.059411026138568655, "median": 47881.20809303816, "lo_80": 47217.501409268225, "hi_80": 48505.661699538476, "samples": 8760, "backtest": {"n": 365, "coverage_80": 0.6547945205479452}}}, {"dir": {"hours": 24, "target_time": "2026-12-14T14:00:00Z", "method": "Symmetric reversal", "previous_prob_up": 0.506724634975076, "prob_up": 0.48837009943993603, "signal": "No clear signal", "baseline_up": 0.5035720409213008, "reversal_up": false, "lo_80": 45673.68424764564, "hi_80": 49252.776319098695, "baseline_lo_80": 46229.904133044685, "baseline_hi_80": 48935.55887878799, "backtest": {"n_direction": 2118, "hit_rate": 0.5306893295561851, "always_up_hit_rate": 0.49291784702549574}}, "move": {"hours": 24, "target_time": "2026-12-14T14:00:00Z", "threshold": 0.05, "pump_price": 50277.927, "dump_price": 45489.55299999999, "prob_pump": 0.040592521438172206, "warning_cutoff": 0.2, "warn_pump": false, "warn_dump": false, "prob_dump": 0.09550271122340066, "baseline_pump": 0.0513069284328273, "baseline_dump": 0.05781303504166191, "median": 47868.07823937741, "lo_80": 46000.838076376305, "hi_80": 49454.812173436636, "samples": 8760, "backtest": {"n": 365, "coverage_80": 0.7808219178082192}}}];
+const $=s=>document.getElementById(s), money=n=>'$'+Math.round(n).toLocaleString('en-US'),pct=n=>(n*100).toFixed(1)+'%';
+const buttons=[...document.querySelectorAll('nav button')];
+function show(i){
+ const {dir,move:m}=data[i],b=m.backtest;
+ buttons.forEach((e,k)=>e.setAttribute('aria-pressed',k===i));
+ $('why').innerHTML='<span id="split"><b>'+pct(dir.prob_up)+' up</b> vs <b>'+pct(1-dir.prob_up)+' down</b> over '+m.hours+'h.</span>BTC fell 0.68% in 4h, but trading was nearly even.<br>Buyers accounted for 48.9% of volume.';
+ const alerts=[{"pump": 35.3, "dump": 33.7}, {"pump": 33.7, "dump": 32.5}, {"pump": 27.8, "dump": 30.6}];
+ const reset=()=>{$('warning').innerHTML='<b>No alerts</b>20% trigger';$('pump').ariaExpanded=$('dump').ariaExpanded='false'};
+ reset();
+ for(const key of ['pump','dump']){
+ const up=key==='pump';
+ $(key).title='View past alert accuracy';
+ $(key).onclick=()=>{let open=$(key).ariaExpanded==='true';reset();if(!open){$(key).ariaExpanded='true';$('warning').innerHTML='<b>'+alerts[i][key]+'% correct</b>Past '+key+' alerts'}};
+
+ $(key).innerHTML='<span class="lbl">'+(up?'↗ Pump +':'↘ Dump −')+(m.threshold*100)+'%</span><strong>'+pct(m['prob_'+key])+'</strong><small>Touch '+money(m[key+'_price'])+'</small>';
+ }
+ $('until').textContent='Median · '+m.target_time.slice(11,16)+' UTC';
+ $('median').textContent=money(m.median);
+ $('delta').textContent=money(47883.74-m.median)+' below spot'+(i===2?' tomorrow':'');
+ $('range').textContent=money(m.lo_80)+' – '+money(m.hi_80);
+ $('coverage').textContent=pct(b.coverage_80)+' inside range in '+b.n+' tests';
+ $('rate').textContent=pct(dir.backtest.hit_rate);
+ $('tests').textContent=dir.backtest.n_direction.toLocaleString('en-US')+' tests · always up '+pct(dir.backtest.always_up_hit_rate);
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));show(0);
+</script>
+<script>
+const c=document.querySelector('canvas'),g=c.getContext('2d');
+let seed=2457, r=()=> (seed=seed*16807%2147483647)/2147483647;
+let moving=!matchMedia('(prefers-reduced-motion: reduce)').matches,clock=0;
+function gradient(x,y,a,b,stops){
+ const grad=g.createLinearGradient(x,y,a,b);
+ stops.forEach((s,i)=>grad.addColorStop(i/(stops.length-1),s));return grad
+}
+function draw(){
+ seed=2537;
+ const k=Math.min(2,devicePixelRatio||1);
+ c.width=c.clientWidth*k;c.height=c.clientHeight*k;
+ g.setTransform(c.width/1440,0,0,c.height/650,0,0);
+ const mobile=innerWidth<=680;
+ if(mobile){g.translate(20,0);g.scale(.93,1)}
+ function path(d,fill,stroke,w=1){
+ let p=new Path2D(d);if(fill){g.fillStyle=fill;g.fill(p)}if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke(p)}return p
+ }
+ const white='#ffffff',luminous='#cdfffa',blue='#007893';
+ path('M-100 540Q250 499 511 551T1110 542Q1320 528 1640 561V730H-100Z',gradient(0,510,0,650,['#a6e7ed','#dcfffa','#42bfce']));
+ let shape='M-100 514 C218 563 538 596 695 370 C790 239 820 63 1012 78 C1100 85 1170 148 1142 234 C1126 183 1100 161 1064 173 C957 201 923 436 1091 513 C1214 570 1323 541 1640 507 V745H-100Z';
+ let body=path(shape,gradient(940,70,773,650,['#edfffa','#4ce3d8','#08bdc4','#0588ad','#02547d','#00aebd','#81efe0']),white,3);
+ g.save();g.clip(body);
+ let glow=g.createRadialGradient(905,230,0,905,230,270);glow.addColorStop(0,'#dcfffc');glow.addColorStop(.48,'#50ffe9aa');glow.addColorStop(1,'#3bcfc500');g.fillStyle=glow;g.fillRect(0,0,1600,700);
+ for(let i=0;i<590;i++){
+ let t=r(),y=525+200*t, x=1000+130*t,dy=r()*100;
+ g.globalAlpha=.018+r()**4*.35;
+ path('M-50 '+(y-dy*.3)+' C'+(420+390*t)+' '+(y+104)+' '+(599+402*t)+' '+(550+dy)+' '+(787+139*t)+' '+(242+75*t)+' Q'+(932+t*10)+' '+(-56+125*t)+' '+(1129+t*16)+' '+(150+95*t),null,[white,luminous,'#00ffe9','#075677','#64fafd'][i%5],.3+r()**6*13);
+ }
+ for(let i=0;i<290;i++){
+ let t=r(),y=540+t*160;
+ g.globalAlpha=.04+r()**6*.42;
+ path('M' +(1100+170*t)+' '+(194-r()*125)+' C'+(1013-165*t)+' '+(60+40*t)+' '+(798-117*t)+' '+(610+150*t)+' 1610 '+(y-r()*112),null,[white,'#80ffff',blue,'#00cbca'][i%4],.5+r()**5*9);
+ }
+ for(let j=0;j<190;j++){
+ let x=r()*1580,y=531+r()*150,h=r()*29;
+ g.globalAlpha=r()*.36;
+ path('M'+(x-200)+' '+y+'q100 '+h+' 230 0t210 '+(-h),null,iColor(),r()**4*17+.5)
+ }
+ function iColor(){return [white,luminous,blue,'#04cccf'][Math.floor(r()*4)]}
+ g.restore();
+ function dot(x,y,s,color,a){g.globalAlpha=a;g.fillStyle=color;g.beginPath();g.arc(x,y,s,0,6.3);g.fill()}
+ for(let j=0;j<14800;j++){
+ let t=r(),x=727+431*t,y=92+Math.pow((t-.645)*1.53,2)*241+r()*7;
+ if(t>.78)y+=Math.pow((t-.78)*5,2)*66;
+ let spread=r()**4*78+10;
+ x+=(r()-.5)*spread*1.8;
+ y+=(r()-.62)*spread*2+8*Math.sin(t*61);
+ let s=.35+r()**6*4.3;
+ dot(x,y,s,j%6?white:'#04b1b8',r()*.75);
+ }
+ for(let j=0;j<6100;j++){
+ let t=r(),x=934+620*t,y=535-66*Math.cos(4*t)*Math.exp(-t*3)+29*Math.sin(6*t);
+ let spread=r()**4*100+7;
+ dot(x,y+(r()-.6)*spread, .3+r()**7*4, j%8?white:blue,r()*.68);
+ }
+ for(let j=0;j<2800;j++){
+ let x=r()*1580,y=r()*660;if(!body || !g.isPointInPath(body,x*c.width/1440,y*c.height/650))continue;
+ dot(x,y,r()**10*3+.3,white,r()*.66);
+ }
+ for(let j=0;j<140;j++){
+ const x=690+r()*505,y=143+Math.sin((x-640)*.012)*83+r()*105-86,s=r()**5*6+1;
+ dot(x,y,s,'#009aaa',.38);dot(x+.3,y-s*.26,s*.82,white,.78);dot(x-s*.33,y-s*.44,s*.45,white,.99)
+ }
+ for(let j=0;j<24;j++){
+ const x=706+455*r(), y=125+100*Math.cos(.012*(x-736))+r()*100,s=r()*12+3;
+ g.globalAlpha=.93;g.save();g.translate(x,y);g.scale(s,s);path('M-1 0Q0 .06 0 -1Q.03 0 1 0Q0 .04 0 1Q-.04 0 -1 0',white);g.restore()
+ }
+}
+function refraction(){
+ const {width:w,height:h}=c,px=g.getImageData(0,0,w,h);
+ const dst=new Uint32Array(px.data.buffer),src=dst.slice(),sin=Math.sin;
+ const a=w/1440,b=h/650,fields=new Float32Array(w*4);
+ for(let i=0;i<w;i++){const x=i/a;
+  fields[i*4]=sin(.043*x)*5+sin(.093*x)*1.1+sin(.53*x)*.35;
+  fields[i*4+1]=sin(.361*x)*.8+sin(1.2*x)*.51;
+  fields[i*4+2]=sin(.017*x)*5+sin(.109*x)*1.3;
+  fields[i*4+3]=sin(.1*x)*1.61+sin(.726*x)*.6;
+ }
+ for(let j=0;j<h;j++){
+  let y=j/b,deep=Math.min(1,Math.max(0,(y-450)/120)),f=sin(.038*y)+sin(.11*y)*.57,noise=sin(y*.65)*.8+sin(y*1.4)*.4;
+  let bend=(sin(y*.056)*4+sin(y*.016)*6+sin(y*.32)*.8);
+  for(let i=0;i<w;i++){
+    let n=i*4,xx=i+Math.round(a*(bend+fields[n]*f+fields[n+1]*noise*1.6+deep*(noise*6+f*8)));
+    let yy=j+Math.round(b*(fields[n+2]+fields[n+3]*f+noise*.72+deep*fields[n]*.4));
+    dst[j*w+i]=src[Math.min(h-1,Math.max(0,yy))*w+Math.min(w-1,Math.max(0,xx))];
+  }
+ }
+ g.putImageData(px,0,0)
+}
+const sky=$('spray'),ctx=sky.getContext('2d');
+function resize(){draw();refraction();sky.width=c.width;sky.height=c.height;ctx.setTransform(c.width/1440,0,0,c.height/650,0,0);if(innerWidth<=680){ctx.translate(20,0);ctx.scale(.93,1)}}
+resize();addEventListener('resize',resize);
+seed=457;
+const drops=Array.from({length:490},()=>({u:r(),q:r(),offset:r(),size:.3+r()**5*2.6,life:.65+r()*1.6,h:12+r()**2*103}));
+let last=0,boost=0;
+function spray(time){
+ if(!moving||time-last<30){requestAnimationFrame(spray);return}
+ clock+=Math.min(60,time-last)*.001;last=time;
+ ctx.clearRect(-50,0,1700,650);
+ for(let j=0;j<drops.length;j++){
+  const {u,q,offset,size,life,h}=drops[j],t=(clock/life+offset)%1;
+  let x=756+355*u,y=100+Math.pow((u-.69)*1.55,2)*186+q*24;
+  if(j<160){x=938+245*u;y=484+u*77+q*27}
+  x+=t*(20+q*75);y-=t*(1-t)*h*(j<160?2:3.35)*(1+boost);
+  ctx.globalAlpha=Math.sin(t*Math.PI)*.82;
+  ctx.fillStyle=j%3?'#fff':'#4ac4cc';
+  ctx.beginPath();ctx.ellipse(x,y,size,size*1.28,.48-t,0,Math.PI*2);ctx.fill()
+ }
+ boost*=.94;
+ requestAnimationFrame(spray)
+}
+requestAnimationFrame(spray);
+for(const item of [...buttons,$('pump'),$('dump')])item.addEventListener('click',()=>boost=.72);
+sky.parentElement.addEventListener('pointermove',e=>{if(e.clientX>innerWidth*.5)boost=Math.max(boost,.24)});
+
+const drift=c.animate([{transform:'scale(1.025,1.01) translate(0,0)'},{transform:'scale(1.055,1.034) translate(-1.1%,.9%)'},{transform:'scale(1.025,1.01) translate(0,0)'}],{duration:7900,easing:'ease-in-out',iterations:Infinity});
+const mist=sky.animate(drift.effect.getKeyframes(),{duration:7900,easing:"ease-in-out",iterations:Infinity});function setMotion(){for(const a of [mist,drift])moving?a.play():a.pause();$('motion').textContent=moving?'Ⅱ  Pause motion':'▷  Play motion'}
+$('motion').onclick=()=>{moving=!moving;setMotion()};setMotion();
+</script>
+</html>
