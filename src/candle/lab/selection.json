@@ -1,0 +1,35 @@
+{
+  "1": {
+    "direction": [
+      "regime",
+      "sequence"
+    ],
+    "risk": [
+      "boost",
+      "sequence"
+    ],
+    "slope": 1.019454017023441
+  },
+  "4": {
+    "direction": [
+      "regime",
+      "quantile"
+    ],
+    "risk": [
+      "quantile",
+      "boost"
+    ],
+    "slope": 1.0451403507691868
+  },
+  "24": {
+    "direction": [
+      "v2",
+      "quantile"
+    ],
+    "risk": [
+      "quantile",
+      "regime"
+    ],
+    "slope": 1.003788709309051
+  }
+}

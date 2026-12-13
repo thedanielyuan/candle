@@ -54,6 +54,8 @@ def validate(a, n):
     a = np.asarray(a, dtype=float)
     if a.shape != (n, 6) or not np.isfinite(a).all():
         raise ValueError(f"Invalid forecast matrix {a.shape} expected {(n,6)} finite")
+    if (a[:, 1:4] <= -1).any():
+        raise ValueError("Forecast implies nonpositive price")
     probabilities = a[:, [0, 4, 5]]
     if (probabilities < 0).any() or (probabilities > 1).any() or (a[:, 2] > a[:, 3]).any():
         raise ValueError("Invalid probabilities or crossing quantiles")
