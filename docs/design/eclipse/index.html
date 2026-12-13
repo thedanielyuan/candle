@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candle — Bitcoin eclipse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#020612;color:#f4f7ff;font:16px Helvetica Neue,Arial,sans-serif}main{position:relative;isolation:isolate;overflow:hidden;height:max(100svh,760px);--g:5.4vw}canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}header,nav,.brand,.price,footer,.line{display:flex;align-items:center}header,footer,.line{justify-content:space-between}header,footer{position:absolute;left:var(--g);right:var(--g)}header{top:4.5%}.brand{font-size:21px;font-weight:650;gap:11px;letter-spacing:4px}.brand i{position:relative;width:30px;height:30px;box-shadow:inset 6px -3px white;transform:rotate(20deg);border-radius:50%;border:1px solid #fff9}.brand i:after{content:"";position:absolute;left:-7px;top:13px;width:42px;border-top:1px solid white;transform:rotate(-48deg)}
+small,button,time,.eyebrow,footer{font:500 11px/1.45 ui-monospace,Menlo,monospace;letter-spacing:1.45px;text-transform:uppercase;color:#b7c8df}nav{gap:5px;position:absolute;left:50%;transform:translateX(-50%)}nav small{margin-right:16px}button{cursor:pointer;background:none;color:white;border:none;padding:10px 18px;transition:.2s}nav button{border-radius:30px;border:1px solid #adc7ff3a}nav button:hover{background:#89bbff38}nav [aria-pressed=true],nav [aria-pressed=true]:hover{background:#f2f6ff;color:#101a33}time{text-align:right}time:before{content:'✧';margin-right:10px;color:#ffca91}
+article{position:absolute;left:var(--g);top:19%;width:40%}.price{gap:16px}.price b{font-size:clamp(24px,2.35vw,40px);font-weight:450;letter-spacing:-.04em}.price span{font:12px Menlo,monospace;color:#90ebdc}.price small{color:white}
+h1{font-size:clamp(68px,min(7.3vw,11.8vh),148px);font-weight:450;line-height:.94;letter-spacing:-.071em;margin:4vh 0 3vh}h1 em{font-style:normal;color:#ffbd88}p{font-size:clamp(16px,1.36vw,24px);font-weight:400;line-height:1.55;color:#cedbee;letter-spacing:-.015em;max-width:24em;margin:0}p b{color:white;font-weight:550}
+#orbit{position:absolute;left:72%;top:40%;width:min(28vw,41vh);aspect-ratio:1;transform:translate(-50%,-50%);display:grid;place-items:center;text-align:center}.core strong{font-size:min(4.1vw,6vh);font-weight:400;letter-spacing:-.055em;display:block;margin:8px 0}.core small{display:block}.core .eyebrow{color:#ffc69c}.node{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;text-shadow:0 1px 6px #021532;letter-spacing:.7px;line-height:1.8;padding:6px 12px}.node strong{font:500 19px Helvetica Neue,Arial;display:block;letter-spacing:-.03em}.node i{display:block;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 12px #95dfff;outline:1px solid #c8e5ff99;outline-offset:4px;position:absolute;left:50%;transform:translateX(-50%)}.node:hover i,.node[aria-pressed=true] i{background:#ffc89b;outline:1px solid #ffc89b;outline-offset:7px;box-shadow:0 0 18px #ffa368}.node[aria-pressed=true]{color:#ffdbb4}#low{left:-19%;top:85%;margin-top:43px}#low i,#mid i{top:-10px}#high{left:119%;top:15%;margin-top:-43px}#high i{bottom:-10px}#mid{left:75%;top:97%;margin-top:43px}
+section{position:absolute;bottom:9.5%;display:grid;left:var(--g);right:var(--g);grid-template-columns:1.35fr 1.25fr 1fr .9fr;gap:3vw}section>div{border-top:1px solid #badbff66;padding-top:17px}section strong{display:block;font-size:clamp(25px,2.3vw,45px);font-weight:400;letter-spacing:-.045em;margin:8px 0}section span{font-size:14px;color:#b4c7e0}section small{color:#e5efff}section i{font-style:normal;color:#8be6d5}section div:last-child i{color:#ffb588}footer{bottom:3.2%;font-size:10px;color:#93aaca}
+@media(max-width:850px){
+main{height:max(100svh,834px)}header{top:20px}.brand{font-size:15px;gap:7px;letter-spacing:3px}.brand i{width:23px;height:23px}.brand i:after{width:34px;top:9px}time{font-size:9px;letter-spacing:.6px}time:before,nav small,footer span:last-child{display:none}nav{left:auto;right:0;transform:none;top:54px;gap:4px}nav button{padding:8px 10px;font-size:10px;letter-spacing:.3px}article{width:89%;top:68px}.price{display:grid;gap:2px;justify-content:start}.price b{font-size:22px}.price span{display:none}.price small{font-size:9px}h1{font-size:clamp(32px,9.6vw,56px);margin:18px 0 9px;line-height:1}h1 br{display:none}p{font-size:14px;max-width:28em;line-height:1.4}#orbit{left:50%;top:48.5%;width:min(49vw,23vh)}.core strong{font-size:30px;margin:4px 0}.core small,.core .eyebrow,.node{font-size:9px;letter-spacing:.7px}.node strong{font-size:15px}#mid{margin-top:38px}#high{margin-top:-36px}#low{margin-top:36px}section{bottom:6%;grid-template-columns:1.14fr 1fr;gap:15px 12px}section>div{padding-top:9px}section strong{font-size:clamp(18px,5.1vw,24px);margin:4px 0}section small{font-size:9px;letter-spacing:1px}section span{font-size:11px}footer{font-size:8px;letter-spacing:.9px;bottom:2.3%}}
+</style>
+<main>
+<canvas aria-hidden="true"></canvas>
+<header><div class="brand"><i></i>CANDLE</div><nav aria-label="Forecast horizon"><small>Outlook</small><button>1H</button><button>4H</button><button>24H</button></nav><time datetime="2026-12-13T14:00Z">13 DEC 2026 &nbsp; / &nbsp; 14:00 UTC</time></header>
+<article><div class="price"><small>BTC / USDT</small><b>$47,883.74</b><span>+0.07% · 24H</span></div><h1>No edge <br>right now<em>.</em></h1><p id="why"></p></article>
+<div id="orbit">
+<div class="core" aria-live="polite"><div class="eyebrow" id="label"></div><strong id="target"></strong><small id="when"></small></div>
+<button class="node" id="low"><i></i>Low <strong></strong></button>
+<button class="node" id="mid"><i></i>Median</button>
+<button class="node" id="high"><i></i>High <strong></strong></button>
+</div>
+<section aria-live="polite"></section>
+<footer><span>Binance &nbsp; / &nbsp; BTCUSDT &nbsp; · &nbsp; Forecast snapshot</span><span>Direction &amp; alert backtests &nbsp; / &nbsp; 2021–2026</span></footer>
+</main>
+<script>
+const data=[{"hours": 1, "time": "15:00", "lo": 47583.181915517845, "hi": 48161.602432630905, "up": 0.502606771638664, "cover": 0.798909525957597, "med": 47881.24856185525, "hit": 0.5356582457241488, "n": 50984, "pump": 0.08882753546568342, "dump": 0.09886265953196866, "threshold": 0.01, "ph": 0.3532119690311781, "dh": 0.3372791519434629}, {"hours": 4, "time": "18:00", "lo": 47212.52756778044, "hi": 48476.28733290829, "up": 0.509968710257493, "cover": 0.7965622792559454, "med": 47881.20809303816, "hit": 0.544148810925359, "n": 12741, "pump": 0.09629195904625136, "dump": 0.11484171327105523, "threshold": 0.02, "ph": 0.33651551312649164, "dh": 0.32471068754254595}, {"hours": 24, "time": "14:00", "lo": 45673.68424764564, "hi": 49252.776319098695, "up": 0.48837009943993603, "cover": 0.7936732766761095, "med": 47868.07823937741, "hit": 0.5306893295561851, "n": 2118, "pump": 0.040592521438172206, "dump": 0.09550271122340066, "threshold": 0.05, "ph": 0.2777777777777778, "dh": 0.3062200956937799}];
+const q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],pct=n=>(n*100).toFixed(1)+'%',cash=x=>'$'+Math.round(x).toLocaleString('en-US');
+let current;
+function select(j){
+ const d=data[current], prices=[d.lo,d.med,d.hi];
+ all('.node').forEach((b,i)=>b.setAttribute('aria-pressed',j===i));
+ q('#label').textContent=['Range low','Median forecast','Range high'][j];
+ q('#target').textContent=cash(prices[j]);
+ q('#when').textContent=d.hours+'H  /  '+d.time+' UTC';
+}
+function show(i){
+ current=i;const d=data[i],t=d.threshold*100;
+ all('nav button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+ q('#why').innerHTML='The odds are nearly even at <b>'+pct(d.up)+' up</b> and <b>'+pct(1-d.up)+' down.</b> Buyers accounted for just 48.9% of volume over the last 4 hours.';
+ q('#low strong').textContent=cash(d.lo);q('#high strong').textContent=cash(d.hi);
+ q('section').innerHTML=[
+ ['80% price range',cash(d.lo)+' – '+cash(d.hi),pct(d.cover)+' historical coverage'],
+ ['Direction accuracy',pct(d.hit),d.n.toLocaleString('en-US')+' past forecasts'],
+ ['<i>↗</i> Pump +'+t+'%',pct(d.pump),pct(d.ph)+' of alerts hit'],
+ ['<i>↘</i> Dump −'+t+'%',pct(d.dump),pct(d.dh)+' of alerts hit']
+ ].map(([a,b,c])=>'<div><small>'+a+'</small><strong>'+b+'</strong><span>'+c+'</span></div>').join('');
+ select(1)
+}
+all('nav button').forEach((b,i)=>b.onclick=()=>show(i));
+all('.node').forEach((b,i)=>b.onclick=()=>select(i));show(1);
+function draw(){
+const c=q('canvas'),ctx=c.getContext('2d'),W=c.clientWidth,H=c.clientHeight,D=Math.min(2,devicePixelRatio),box=q('#orbit').getBoundingClientRect(),X=box.x+box.width/2,Y=box.y+box.height/2+scrollY,R=box.width/2,m=W<=850,tau=2*Math.PI;
+c.width=W*D;c.height=H*D;ctx.scale(D,D);
+let seed=2467;function rand(){return (seed=seed*16807%2147483647)/2147483647}
+function glow(x,y,r,colors,scale=1){
+ctx.save();ctx.translate(x,y);ctx.scale(1,scale);let g=ctx.createRadialGradient(0,0,0,0,0,r);for(let [k,v] of colors)g.addColorStop(k,v);
+ctx.fillStyle=g;ctx.fillRect(-r,-r,2*r,2*r);ctx.restore()}
+function line(x,y,a,b,color,l=1){ctx.strokeStyle=color;ctx.lineWidth=l;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.stroke()}
+glow(X,Y,R*4,[[0,'#405174'],[.32,'#12274c'],[.7,'#050e21'],[1,'#020612']]);
+for(let i=0;i<W*H/620;i++){
+let x=W*rand(),y=H*rand(),s=rand()**7*1.25+.25;ctx.fillStyle='rgba(209,230,255,'+(rand()*.7+.14)+')';ctx.beginPath();ctx.arc(x,y,s/1.5,0,tau);ctx.fill();
+if(s>1.45){line(x-4,y,x+4,y,'#c5eaff80',.6);line(x,y-4,x,y+4,'#c5eaff80',.6);glow(x,y,8,[[0,'#d4ebffab'],[1,'#72baff00']])}}
+for(let i=0;i<3;i++){
+ctx.beginPath();ctx.ellipse(X,Y,R*(1.62+i*.13),R*(.88+i*.11),-.48,0,tau);ctx.strokeStyle=i?'#bfdcff26':'#daf0ffa8';ctx.lineWidth=.8;ctx.setLineDash(i===1?[2,5]:[]);ctx.stroke()}
+ctx.setLineDash([]);
+let px=W*.78,pr=W*(m?1.32:1.28),py=H*(m?.689:.713)+pr;
+glow(px,py,pr*1.24,[[0,'#03112c'],[.762,'#062451'],[.79,'#155eda'],[.802,'#6ccfff'],[.806,'#edfaff'],[.807,'#73c6ff'],[.812,'#236dcecc'],[.837,'#1e65cd55'],[1,'#1259fe00']]);
+for(let i=0;i<16000;i++){
+let a=rand()*1.24-1,d=pr-rand()**3*H*.17;ctx.beginPath();ctx.arc(px,py,d,a-1.57,a-1.57+rand()*.018);ctx.strokeStyle='rgba(192,235,255,'+rand()*.036+')';ctx.lineWidth=rand()*2;ctx.stroke()}
+let shade=ctx.createLinearGradient(0,H*(m?.676:.705),0,H*.91);shade.addColorStop(0,'#02071300');shade.addColorStop(.43,'#020919dc');shade.addColorStop(1,'#020614');ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
+glow(X,Y,2*R,[[0,'#fff'],[.498,'#fff8de'],[.506,'#ffe1b1'],[.516,'#ffa865bf'],[.54,'#ff8b415e'],[.62,'#ff924129'],[1,'#ff852100']]);
+let a0=2.47,sx=X+R*Math.cos(a0),sy=Y+R*Math.sin(a0);
+glow(sx,sy,1.35*R,[[0,'#fff'],[.15,'#ffcd8c'],[.4,'#ff833876'],[1,'#ff852100']]);
+ctx.globalCompositeOperation='lighter';
+for(let i=0;i<6500;i++){
+let a=rand()*tau,dx=Math.cos(a),dy=Math.sin(a),s=rand()**4*(.22+.12*Math.sin(8*a)+.05*Math.cos(23*a))+.025;
+line(X+R*dx,Y+R*dy,X+R*dx*(1+s),Y+R*dy*(1+s),'rgba(255,175,88,'+rand()*.036+')',rand()*1.3)}
+ctx.globalCompositeOperation='source-over';
+ctx.save();ctx.beginPath();ctx.arc(X,Y,R,0,tau);ctx.clip();glow(X+.18*R,Y-.18*R,R*1.4,[[0,'#030612'],[.71,'#080c19'],[.82,'#14151d'],[.9,'#492b23'],[1,'#986546']]);ctx.restore();
+ctx.strokeStyle='#ffebc6';ctx.lineWidth=1.15;ctx.stroke();
+ctx.globalCompositeOperation='lighter';
+glow(sx,sy,.48*R,[[0,'white'],[.12,'#ffefac'],[.26,'#ffab4c90'],[1,'#ff752200']]);
+glow(sx,sy,1.2*R,[[0,'white'],[.25,'#ffa95c63'],[1,'#ff712200']],.017);
+glow(sx,sy,.53*R,[[0,'white'],[.25,'#ffa95c63'],[1,'#ff712200']],.14);
+ctx.globalCompositeOperation='source-over';
+let grain=document.createElement('canvas');grain.width=grain.height=168;let gc=grain.getContext('2d'),img=gc.createImageData(168,168);for(let i=0;i<img.data.length;i+=4){img.data[i]=img.data[i+1]=img.data[i+2]=rand()*255;img.data[i+3]=8}gc.putImageData(img,0,0);ctx.fillStyle=ctx.createPattern(grain,'repeat');ctx.fillRect(0,0,W,H)
+}
+draw();window.addEventListener('resize',draw)
+</script>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Candle • Bitcoin Pinball</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#231946;--red:#ff495e;--yellow:#ffda38;--paper:#fff6d8;--mint:#41e0c6}
+body{margin:0;color:var(--ink);background:radial-gradient(#24144620 1px,transparent 1.4px) 0 0/6px 6px,#fc9cb9;font:600 18px Arial,sans-serif;min-height:100svh;display:grid;place-items:center;padding:32px}
+main{width:min(1260px,100%);border:6px solid;border-radius:40px;background:var(--paper);box-shadow:0 12px var(--ink),0 24px 0 #71285744;overflow:hidden}
+header,footer{display:flex;align-items:center;justify-content:space-between;padding:17px 32px;font:bold 15px 'Courier New',monospace;letter-spacing:1px}
+header{border-bottom:5px solid;background:var(--yellow)}
+header b,h1,button,.score,strong,.label{font-family:'Arial Black',Arial,sans-serif;font-weight:1000}
+header b{font-size:32px;letter-spacing:-2px;transform:skew(-10deg);text-shadow:2px 2px white}
+.screw{display:inline-grid;place-items:center;width:21px;height:21px;border:2px solid;border-radius:50%;background:linear-gradient(#fff,#abb7ce);transform:rotate(45deg);margin:0 7px;font:900 18px Arial}
+.layout{display:grid;grid-template-columns:1fr 1fr}
+.field{display:grid;align-content:center;position:relative;background:radial-gradient(#25357424 1px,transparent 1.6px) 0 0/7px 7px,var(--mint);border-right:5px solid;overflow:hidden}
+svg{width:100%;display:block;max-height:680px}
+aside{text-align:center;padding:28px 6%;display:grid;align-content:center;gap:14px}
+.label{letter-spacing:2px;font-size:14px}
+.score{display:flex;justify-content:center;align-items:center;letter-spacing:-2px;font-size:clamp(36px,4.7vw,72px);gap:3px}
+.score i{background:linear-gradient(#fffef4 48%,#a29383 49%,#e4d6bd 52%,#fffdf2);border:3px solid;border-radius:7px;box-shadow:0 4px;width:.77em;font-style:normal;line-height:1.22}
+nav{display:flex;justify-content:center;gap:12px;align-items:center;margin-top:10px}
+button{cursor:pointer;border:3px solid;border-radius:40px;font-size:18px;background:white;color:inherit;padding:7px 24px;box-shadow:0 5px;transition:.15s}
+button:hover{background:#ffbdd1}
+button[aria-pressed=true]{background:var(--yellow);transform:translateY(4px);box-shadow:0 1px}
+h1{font-size:clamp(54px,6.4vw,94px);line-height:.9;letter-spacing:-.07em;margin:13px 0 6px;transform:skew(-8deg) rotate(-3deg);color:var(--red);-webkit-text-stroke:3px var(--ink);text-shadow:0 5px var(--ink),0 9px var(--yellow)}
+h1 span{display:block;font-size:.57em;letter-spacing:-.04em;color:var(--yellow);-webkit-text-stroke:2px var(--ink);text-shadow:0 4px var(--ink)}
+p{margin:0;line-height:1.38}
+#why{max-width:450px;margin:auto}
+.forecast{border-block:3px solid;padding:13px 0;display:flex;justify-content:space-evenly;gap:8px;background:#ffdf622e}
+strong{display:block;font-size:clamp(19px,2.25vw,32px);letter-spacing:-1.2px}
+#record{font-size:15px;line-height:1.5}
+footer{justify-content:center;gap:18px;border-top:5px solid;background:#ffda38;font-size:14px;text-align:center}
+#ball{transition:transform .85s cubic-bezier(.2,1.3,.55,1)}
+@keyframes flip{from{transform:perspective(250px) rotateX(75deg)}}
+@media(max-width:940px){body{padding:14px 12px 30px}main{max-width:640px;border-width:4px;border-radius:24px}.layout{display:flex;flex-direction:column-reverse}.field{border-right:0;border-top:4px solid}aside{padding:19px 4%;gap:11px}header{padding:12px;flex-wrap:wrap;gap:4px;font-size:11px;letter-spacing:0}header b{font-size:22px}header .screw{display:none}header time{width:100%;text-align:center}body{font-size:16px}.score{font-size:min(9.8vw,60px)}button{padding:6px 16px}.label{font-size:11px;letter-spacing:1px}h1{font-size:min(16vw,86px)}strong{font-size:min(5.25vw,30px)}#record,footer{font-size:13px}footer{padding:12px;gap:4px}footer .screw{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<main>
+<header><b><i class="screw">−</i> CANDLE ★</b><div>BITCOIN PINBALL</div><time>13 DEC 2026 • 14:00 UTC <i class="screw">−</i></time></header>
+<div class="layout">
+<section class="field">
+<svg viewBox="0 0 600 650" xmlns="http://www.w3.org/2000/svg" fill="#231946" font-family="Arial,sans-serif" font-weight="900" text-anchor="middle" role="img" aria-label="Pinball bumpers show the odds of hitting each price and the historical accuracy of alerts. The ball marks Bitcoin's current price in its 24 hour range.">
+<defs>
+<linearGradient id="steel" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".28" stop-color="#a2cbef"/><stop offset=".46" stop-color="white"/><stop offset=".51" stop-color="#273257"/><stop offset=".66" stop-color="#7b9ec5"/><stop offset=".9" stop-color="#fff"/><stop offset="1" stop-color="#536897"/></linearGradient>
+<radialGradient id="shine" cx=".32" cy=".21" r=".79"><stop stop-color="#fff"/><stop offset=".22" stop-color="#fff" stop-opacity=".4"/><stop offset=".65" stop-color="white" stop-opacity="0"/><stop offset=".92" stop-color="#231946" stop-opacity=".26"/><stop offset="1" stop-color="white" stop-opacity=".55"/></radialGradient>
+<path id="star" d="M0 -26Q4 -4 21 0Q4 4 0 26Q-4 4 -21 0Q-4 -4 0 -26" fill="#fff6d8" stroke="#231946" stroke-width="3"/>
+<g id="side" stroke="#231946" stroke-width="5" stroke-linejoin="round">
+<path d="M-10 60L80 -10H140L-10 120V163L195 -10H235L-10 209Z" fill="#ff495e"/>
+<path d="M-10 119L145 -10H192L-10 165" fill="#ffda38"/>
+<path d="M8 500V230Q8 60 213 24H300" stroke-width="19" fill="none"/>
+<path d="M8 500V230Q8 60 213 24H300" stroke="url(#steel)" stroke-width="10" fill="none"/>
+<path d="M36 322V477L130 523L151 479Z" fill="#ff495e"/>
+<path d="M49 374V461L112 489Z" fill="#ffda38"/>
+<path d="M50 390L50 458L103 480" stroke="white" fill="none"/>
+<g transform="translate(130 451) rotate(21)">
+<path id="flipper" d="M0 -27Q-54 0 0 27L132 14Q158 0 132 -14Z" fill="#231946" transform="translate(4 10)"/>
+<path d="M0 -27Q-54 0 0 27L132 14Q158 0 132 -14Z" fill="#fff6d8"/>
+<path d="M0 -16L130 -5Q141 0 130 5L0 16Z" fill="#ff495e" stroke-width="3"/>
+<circle r="13" fill="url(#steel)"/>
+</g></g>
+<g id="bumper" stroke="#231946" stroke-width="5">
+<circle cy="12" r="105" fill="#231946"/><circle r="105" fill="url(#steel)"/><circle r="95" fill="currentColor"/><circle r="86" fill="#fff6d8"/><circle r="90" stroke="white" stroke-width="4" stroke-dasharray="5 19" fill="none"/>
+</g>
+</defs>
+<use href="#side"/><use href="#side" transform="translate(600) scale(-1 1)"/>
+<path d="M300 12L328 55L410 37L377 92L455 117L370 142L395 204L330 185L300 243L269 185L202 204L230 142L145 117L222 92L190 37L272 55Z" fill="#ff495e" stroke="#231946" stroke-width="5"/>
+<g transform="translate(300 111) rotate(12)" stroke="#231946" stroke-width="5"><circle r="82" cy="8" fill="#231946"/><circle r="82" fill="#ffda38"/><circle r="70" fill="#ffa826" stroke-dasharray="5 3" stroke-width="3"/><circle r="65" fill="#ffda38" stroke="#fff6d8" stroke-width="3"/><text y="40" font-size="114" fill="#fff6d8" stroke-width="4">₿</text></g>
+<use href="#star" x="87" y="120"/><use href="#star" x="513" y="120"/><use href="#star" x="300" y="275"/>
+<g transform="translate(158 251)"><use href="#bumper" color="#24cbb3"/><text font-size="20" y="-43" id="pl"/><text font-size="45" y="0" letter-spacing="-2" id="pp"/><text font-size="19" y="25" id="pt"/><text font-size="15" y="50" id="pa"/></g>
+<g transform="translate(442 251)"><use href="#bumper" color="#ff495e"/><text font-size="20" y="-43" id="dl"/><text font-size="45" y="0" letter-spacing="-2" id="dp"/><text font-size="19" y="25" id="dt"/><text font-size="15" y="50" id="da"/></g>
+<text x="300" y="396" font-size="20" id="odds"/><text x="300" y="421" font-size="17">Hits = past alerts that came true</text>
+<use href="#star" x="300" y="464"/>
+<rect x="32" y="546" width="536" height="28" rx="14" stroke="#231946" stroke-width="5" fill="url(#steel)"/>
+<g id="ball" transform="translate(50 555)"><ellipse rx="35" ry="15" cy="20" cx="6" opacity=".46"/><circle r="32" fill="url(#steel)" stroke="#231946" stroke-width="3"/><circle r="31" fill="url(#shine)"/><ellipse cx="-11" cy="-16" rx="10" ry="5" fill="white" transform="rotate(-26)"/></g>
+<text x="300" y="614" font-size="19">24H RANGE</text><text x="92" y="614" font-size="23">$47,405</text><text x="508" y="614" font-size="23">$48,745</text>
+</svg>
+</section>
+<aside>
+<div class="label">BTC / USD　 ★　 +0.07% IN 24H</div>
+<div class="score" aria-label="$47,883.74">$<i>4</i><i>7</i>,<i>8</i><i>8</i><i>3</i>.<i>7</i><i>4</i></div>
+<nav aria-label="Forecast horizon"><span class="label">NEXT</span><button>1H</button><button>4H</button><button>24H</button></nav>
+<h1>NO EDGE<span>RIGHT NOW!</span></h1>
+<p id="why" aria-live="polite"></p>
+<div class="forecast"><div><div class="label">MEDIAN</div><strong id="median"></strong></div><div><div class="label">80% FORECAST RANGE</div><strong id="range"></strong></div></div>
+<p id="record"></p>
+</aside></div>
+<footer><i class="screw">−</i> SNAPSHOT • BALL MARKS BTC PRICE • ALERT THRESHOLD 20% <i class="screw">−</i></footer>
+</main>
+<script>
+const data=[[{"hours": 1, "threshold": 0.01, "prob_pump": 0.08882753546568342, "pump_price": 48362.5774, "prob_dump": 0.09886265953196866, "dump_price": 47404.902599999994, "median": 47881.24856185525, "lo_80": 47578.880121721755, "hi_80": 48179.063402317224, "pump": 0.3532119690311781, "dump": 0.3372791519434629, "coverage_80": 0.6}, {"prob_up": 0.502606771638664, "hit_rate": 0.5356582457241488, "n_direction": 50984}], [{"hours": 4, "threshold": 0.02, "prob_pump": 0.09629195904625136, "pump_price": 48841.4148, "prob_dump": 0.11484171327105523, "dump_price": 46926.0652, "median": 47881.20809303816, "lo_80": 47217.501409268225, "hi_80": 48505.661699538476, "pump": 0.33651551312649164, "dump": 0.32471068754254595, "coverage_80": 0.6547945205479452}, {"prob_up": 0.509968710257493, "hit_rate": 0.544148810925359, "n_direction": 12741}], [{"hours": 24, "threshold": 0.05, "prob_pump": 0.040592521438172206, "pump_price": 50277.927, "prob_dump": 0.09550271122340066, "dump_price": 45489.55299999999, "median": 47868.07823937741, "lo_80": 46000.838076376305, "hi_80": 49454.812173436636, "pump": 0.2777777777777778, "dump": 0.3062200956937799, "coverage_80": 0.7808219178082192}, {"prob_up": 0.48837009943993603, "hit_rate": 0.5306893295561851, "n_direction": 2118}]];
+const $=id=>document.getElementById(id), money=n=>'$'+Math.round(n).toLocaleString('en-US'), pct=n=>(100*n).toFixed(1)+'%',buttons=[...document.querySelectorAll('button')];
+function select(i){
+ const [a,b]=data[i], hours=a.hours+'h';
+ buttons.forEach((el,k)=>el.setAttribute('aria-pressed',i===k));
+ $('why').textContent=pct(b.prob_up)+' up vs '+pct(1-b.prob_up)+' down in '+hours+'. Buyers made up 48.9% of volume in the last 4h.';
+ $('median').textContent=money(a.median);
+ $('range').textContent=money(a.lo_80)+' – '+money(a.hi_80);
+ $('record').innerHTML='<b>Backtest · '+pct(b.hit_rate)+' direction accuracy</b> in '+b.n_direction.toLocaleString('en-US')+' calls.<br>The 80% range held in '+pct(a.coverage_80)+' of 365 daily tests.';
+ $('odds').textContent='ODDS OF A TOUCH WITHIN '+hours.toUpperCase();
+ for(const side of ['pump','dump']){
+ const s=side[0];
+ $(s+'l').textContent=side.toUpperCase()+' '+(s==='p'?'+':'−')+(a.threshold*100)+'%';
+ $(s+'p').textContent=pct(a['prob_'+side]);
+ $(s+'t').textContent=money(a[side+'_price']);
+ $(s+'a').textContent=pct(a[side])+' hits';
+ }
+ document.querySelectorAll('strong').forEach(el=>{el.style.animation='none';void el.offsetWidth;el.style.animation='flip .32s ease-out'});
+ $('ball').style.transform='translate('+(50+500*(47883.74-47405.13)/(48745.12-47405.13))+'px,555px)';
+}
+buttons.forEach((b,i)=>b.onclick=()=>select(i));select(0);
+</script></html>

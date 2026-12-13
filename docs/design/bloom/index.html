@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloom • Bitcoin forecast</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 72% 43%,#103f37 0%,#052822 32%,#031b18 57%,#031914 85%);color:#fcf8eb;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif;min-height:100svh}
+main{width:88%;max-width:1600px;margin:auto}
+header,footer,.flex,nav{display:flex;align-items:center;justify-content:space-between}
+header{height:11svh;min-height:76px;border-bottom:1px solid #afdebe38}
+.logo{display:flex;align-items:center;gap:12px;font:italic 36px Georgia;letter-spacing:-2px}
+label,.label,button,time{font:12px 'SF Mono',Menlo,monospace;letter-spacing:1.6px;text-transform:uppercase;color:#b7d4c7}
+time{font-size:11px;letter-spacing:1px}time:before{content:'◷';font-size:18px;vertical-align:-1px;margin-right:9px}
+section{display:grid;grid-template-columns:43% 57%;position:relative;min-height:max(560px,65svh);align-items:center}
+article{z-index:1;padding:40px 0}
+.price{display:flex;gap:15px;align-items:center;font-size:24px;letter-spacing:-.6px}
+.price label{color:#eee8d9}.price span{color:#a1efbf;font-size:14px;letter-spacing:0}
+nav{margin:clamp(24px,4.6vh,64px) 0 26px;justify-content:start;gap:6px}
+button{cursor:pointer;border:1px solid #b7d4c754;border-radius:30px;background:transparent;padding:10px 23px;color:white;letter-spacing:.5px;font-size:13px}
+button:hover{border-color:white}button[aria-pressed=true]{background:#ddf7c6;color:#072c21;border-color:#ddf7c6}
+h1{font:normal clamp(72px,7.25vw,132px)/.92 Georgia,serif;letter-spacing:-.062em;margin:0}
+i{color:#f5beda}
+p{line-height:1.5;color:#c6d8cc;font-size:17px;max-width:375px;margin:24px 0 0}
+figure{margin:0;position:relative;height:100%}
+canvas{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:117%;height:auto;max-height:104%;object-fit:contain;pointer-events:none;animation:breathe 5s ease-in-out infinite;transform-origin:50% 81%}
+@keyframes breathe{50%{transform:translate(-50%,-50%) scale(1.015,1.03);filter:brightness(1.07)}}
+@media(prefers-reduced-motion:reduce){canvas{animation:none}}
+figcaption{position:absolute;bottom:8%;display:flex;justify-content:center;width:100%;align-items:center;gap:5%;font-size:25px;letter-spacing:-1px}
+figcaption span{display:flex;align-items:center;gap:10px}
+figcaption label{color:inherit}
+.up{color:#ffb0de}.down{color:#cab4ff}
+.diamond{font-size:12px;color:#e6eeaa}
+.metrics{display:grid;grid-template-columns:1.1fr 1.45fr 1fr .9fr;gap:2%;border-top:1px solid #afdebe38;border-bottom:1px solid #afdebe38;padding:30px 0}
+strong{display:block;font-size:clamp(22px,2.3vw,38px);font-weight:400;letter-spacing:-1px;margin:10px 0;white-space:nowrap}
+small,footer{color:#b5cbbe;font-size:13px}
+footer{padding:20px 0;gap:10px}
+@media(max-width:920px){main{width:92%}.metrics{grid-template-columns:1fr 1.15fr;gap:20px}.price{gap:8px;font-size:20px}h1{font-size:8vw}}
+@media(max-width:710px){
+body{background:radial-gradient(ellipse at 50% 45%,#113e34,#031b18 55%)}
+header{min-height:0;height:60px}.logo{font-size:26px;gap:6px}.logo svg{width:26px}time{font-size:9px;letter-spacing:.5px}time:before{display:none}
+section{display:flex;flex-direction:column;min-height:0;text-align:center}article{padding:18px 0 0}.price{justify-content:center;font-size:20px;gap:12px}.price span{font-size:12px}nav{justify-content:center;margin:15px 0}button{padding:8px 20px;font-size:12px}
+h1{font-size:10.6vw;white-space:nowrap}br{display:none}p{margin:12px auto 0;font-size:14px;max-width:320px}
+figure{width:100%;height:min(86vw,390px)}canvas{top:43%;width:107%;max-height:100%}figcaption{bottom:5%;font-size:19px;gap:7%}
+label,.label{font-size:10px;letter-spacing:.8px}
+.metrics{padding:16px 0;gap:16px 8px;grid-template-columns: .95fr 1.25fr}
+strong{margin:4px 0;font-size:min(5vw,25px)}small,footer{font-size:11px}footer{display:block;line-height:1.6;padding:12px 0}footer span{display:block}
+}
+</style>
+<main>
+<header><div class="logo"><svg viewBox="-20 -20 40 40" width="38" fill="none" stroke="#f8b2dc" aria-hidden="true"><g id="mark"></g></svg>Bloom</div><time datetime="2026-12-13T14:00Z">Snapshot · 13 Dec 2026 · 14:00 UTC</time></header>
+<section>
+<article>
+<div class="price"><label>BTC / USDT</label> $47,883.74 <span>↗ 0.07% · 24h</span></div>
+<nav aria-label="Forecast horizon"><button>1h</button><button>4h</button><button>24h</button></nav>
+<h1>No edge<br> <i>right now.</i></h1>
+<p id="why"></p>
+</article>
+<figure><canvas id="flower" width="1800" height="1440" aria-label="Rose petals represent up probability, violet petals represent down probability"></canvas>
+<figcaption><span class="up"><label>↑ Up</label><b id="up"></b></span><span class="diamond">✦</span><span class="down"><label>↓ Down</label><b id="down"></b></span></figcaption>
+</figure>
+</section>
+<div class="metrics" aria-live="polite">
+<div><label id="target"></label><strong id="median"></strong><small>Median forecast</small></div>
+<div><label>80% forecast range</label><strong id="range"></strong><small id="coverage"></small></div>
+<div><label id="pumpLabel"></label><strong class="up" id="pump"></strong><small id="pHit"></small></div>
+<div><label id="dumpLabel"></label><strong class="down" id="dump"></strong><small id="dHit"></small></div>
+</div>
+<footer><span id="accuracy"></span><span>Binance · Pump and dump track touches within the window.</span></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+for(let i=0;i<10;i++)el('mark').innerHTML+='<ellipse rx="5" ry="10" cy="-8" transform="rotate('+36*i+')"/>';
+// Binance BTCUSDT frozen 2026-12-13T14:00Z. Direction model & intraday scenarios.
+const snapshot=[{"hours": 1, "target_time": "2026-12-13T15:00:00Z", "threshold": 0.01, "prob_pump": 0.08882753546568342, "prob_dump": 0.09886265953196866, "median": 47881.24856185525, "lo_80": 47578.880121721755, "hi_80": 48179.063402317224, "prob_up": 0.502606771638664, "hit": 0.5356582457241488, "n": 50984, "coverage": 0.6, "pHit": 0.3532119690311781, "dHit": 0.3372791519434629}, {"hours": 4, "target_time": "2026-12-13T18:00:00Z", "threshold": 0.02, "prob_pump": 0.09629195904625136, "prob_dump": 0.11484171327105523, "median": 47881.20809303816, "lo_80": 47217.501409268225, "hi_80": 48505.661699538476, "prob_up": 0.509968710257493, "hit": 0.544148810925359, "n": 12741, "coverage": 0.6547945205479452, "pHit": 0.33651551312649164, "dHit": 0.32471068754254595}, {"hours": 24, "target_time": "2026-12-14T14:00:00Z", "threshold": 0.05, "prob_pump": 0.040592521438172206, "prob_dump": 0.09550271122340066, "median": 47868.07823937741, "lo_80": 46000.838076376305, "hi_80": 49454.812173436636, "prob_up": 0.48837009943993603, "hit": 0.5306893295561851, "n": 2118, "coverage": 0.7808219178082192, "pHit": 0.2777777777777778, "dHit": 0.3062200956937799}];
+const c=el('flower').getContext('2d');
+c.scale(2,2);
+function paint(p,idx){
+ let seed=28471;
+ const rnd=()=> (seed=seed*16807%2147483647)/2147483647;
+ c.clearRect(0,0,900,720);
+ function glow(x,y,r,color){
+  const g=c.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,color);g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
+ }
+ c.globalCompositeOperation='lighter';
+ glow(450,360,340,'#5b1f783b');
+ for(let i=0;i<850;i++){
+  const a=rnd()*6.283,r=Math.sqrt(rnd()),x=450+425*r*Math.cos(a),y=360+320*r*Math.sin(a);
+  c.fillStyle='rgba(255,222,153,'+(rnd()*(1-r)*1.3)+')';c.beginPath();c.arc(x,y,rnd()*1.8,0,7);c.fill();
+ }
+ function petal(angle,L,w,hue,alpha,k){
+  c.save();c.translate(450,589);c.rotate(angle);
+  const bend=w*k;
+  function trace(t){
+   c.beginPath();c.moveTo(0,0);
+   c.bezierCurveTo(bend*.45+w*t*.5,-L*.32,bend+w*t*1.6,-L*.5,bend*.56+w*t*.88,-L*.77);
+   c.bezierCurveTo(bend*.4+w*t*.58,-L*.9,-w*t*.06,-L*.934,0,-L)
+  }
+  c.globalCompositeOperation='source-over';
+  const g=c.createLinearGradient(0,0,0,-L);
+  [[0,330,24,.18],[.27,hue-21,23,.55],[.6,hue-10,45,.5],[.91,hue,60,.72],[1,hue+17,83,.95]].forEach(([offset,h,l,a])=>g.addColorStop(offset,'hsla('+h+',95%,'+l+'%,'+alpha*a+')'));
+  trace(1);c.bezierCurveTo(-.08*w,-.89*L,bend*.4-.58*w,-.9*L,bend*.56-.88*w,-L*.77);
+  c.bezierCurveTo(bend-w*1.6,-L*.5,bend*.45-w*.5,-L*.32,0,0);c.fillStyle=g;c.fill();
+  c.globalCompositeOperation='lighter';
+  for(let j=-50;j<=50;j++){
+   const t=j/50;
+   trace(t);c.lineWidth=Math.abs(j)===50?1.5:.64+rnd()*.4;
+   const lum=54+Math.abs(t)*18;
+   c.strokeStyle='hsla('+(hue+18*t)+',100%,'+lum+'%,'+alpha*(.035+rnd()*.105+.17*Math.pow(t,8)+.44*(Math.abs(j)===50))+')';c.stroke()
+  }
+  c.restore()
+ }
+ for(let s of [-1,1])for(let i=0;i<5;i++)petal(s*(1.13+i*.132),400-i*40,42-i*4,158+i*5,.37,s*.7);
+ for(let layer=0;layer<4;layer++){
+  for(let j=5-layer;j>=0;j--)for(let s of [-1,1]){
+   let chance=s<0?p:1-p;
+   let angle=s*(.07+.221*j+layer*.118+.036*rnd()+idx*.034);
+   let len=(532-layer*88-32*j+32*rnd())*(.5+chance);
+   petal(angle,len,59-layer*5+rnd()*19,(s<0?313:253)+rnd()*16+layer*3,.72+layer*.06,s*(rnd()*.62+.1))
+  }
+ }
+ c.globalCompositeOperation='lighter';
+ for(let i=0;i<85;i++){
+  const a=rnd()*2.55-1.275,d=58+rnd()**2*173,x=450+d*Math.sin(a),y=589-d*Math.cos(a);
+  c.beginPath();c.moveTo(450,589);c.quadraticCurveTo(450+(x-450)*.33,y+26,x,y);c.strokeStyle='#f4ba9340';c.lineWidth=.8;c.stroke();
+  glow(x,y,6,'#f7803c94');c.fillStyle='#ffdc94';c.beginPath();c.arc(x,y,.5+rnd()*2,0,7);c.fill()
+ }
+ glow(450,569,98,'#ff812ab7');glow(450,589,47,'#f7ae36');glow(450,589,21,'#ffdb80');
+ c.fillStyle='#fff4bc';c.beginPath();c.ellipse(450,585,9,15,0,0,7);c.fill();
+}
+const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:0}),pct=n=>(100*n).toFixed(1)+'%',money=n=>'$'+fmt(n);
+const buttons=[...document.querySelectorAll('button')];
+function select(i){
+ const x=snapshot[i],p=x.prob_up,t=x.threshold*100+'%',h=x.hours;
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ const fields={up:pct(p),down:pct(1-p),why:['The odds are nearly even. Bitcoin gained 0.25% in the last hour after a four-hour slide.','The odds barely favor a rise. Buyers accounted for just 48.9% of four-hour volume.','The odds barely favor a fall. Bitcoin is up just 0.07% over the past day.'][i],target:'By '+(i===2?'14 Dec · ':'')+x.target_time.slice(11,16)+' UTC',median:money(x.median),range:money(x.lo_80)+' – '+money(x.hi_80),coverage:pct(x.coverage)+' covered in 365 tests',pumpLabel:'Pump +'+t,dumpLabel:'Dump −'+t,pump:pct(x.prob_pump),dump:pct(x.prob_dump),pHit:pct(x.pHit)+' of alerts hit',dHit:pct(x.dHit)+' of alerts hit',accuracy:h+'h direction · '+pct(x.hit)+' correct in '+fmt(x.n)+' backtests since 2021'};
+ Object.entries(fields).forEach(([key,v])=>el(key).textContent=v);paint(p,i)
+}
+buttons.forEach((b,i)=>b.onclick=()=>select(i));select(0)
+</script>
+</html>

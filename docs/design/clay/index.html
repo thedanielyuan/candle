@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Candle · Bitcoin forecast</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#302261;font-family:"Arial Rounded MT Bold",ui-rounded,"Helvetica Neue",Arial,sans-serif;font-weight:700}
+body{margin:0;background:linear-gradient(155deg,#f4f2ff,#ddd9ff 47%,#c3bff7 84%);min-height:100vh;overflow-x:hidden}
+header,main,footer{max-width:1380px;padding:0 4vw;margin:auto}
+header,.quote,.brand,nav,.row{display:flex;align-items:center}
+header{height:110px;justify-content:space-between}
+.brand{font-size:36px;letter-spacing:-2px;gap:10px;font-weight:1000;-webkit-text-stroke:1px}
+.brand i{background:radial-gradient(circle at 35% 30%,#ffc18f,#ff675e 50%,#db4084);width:32px;height:40px;border-radius:80% 9% 80% 70%;transform:rotate(20deg);box-shadow:inset 3px 4px 5px #ffffff85,2px 4px 7px #59366933;display:grid;place-items:end center}
+.brand i:after{content:"";background:linear-gradient(120deg,#fff8bb,#ffbe35);border-radius:inherit;width:16px;height:21px;margin:0 0 4px 4px}
+.quote{font-size:25px;gap:12px;letter-spacing:-1px}
+.quote span,time,small{font-size:15px;letter-spacing:0;color:#615780}
+.quote em{font-size:16px;color:#0e7863;font-style:normal;letter-spacing:0}
+main{display:grid;grid-template-columns:41% 59%;align-items:center;min-height:max(545px,59vh);padding-bottom:3vh}
+nav{padding:6px;border-radius:40px;background:#b6a9f267;box-shadow:inset 1px 3px 7px #6754aa44,0 2px 1px #fff9;width:fit-content}
+button{border:0;background:transparent;border-radius:40px;color:#574e84;font:inherit;padding:12px 26px;cursor:pointer;font-size:18px;transition:.22s}
+button:hover{background:#ffffff55}
+button[aria-pressed=true]{background:linear-gradient(#936cff,#6e44ea);color:white;box-shadow:inset 1px 2px 3px #fff9,0 3px 0 #5635b8,0 6px 10px #53359855;transform:translateY(-2px)}
+h1{font-size:clamp(55px,6.75vw,98px);font-weight:1000;letter-spacing:-.065em;line-height:.98;margin:34px 0 22px;-webkit-text-stroke:.023em;paint-order:stroke fill}
+h1 span{color:#7550da;text-shadow:0 .035em 0 #fff9}
+p{font:600 clamp(16px,1.38vw,21px)/1.5 ui-rounded,"Helvetica Neue",Arial,sans-serif;color:#574e80;max-width:420px;margin:0}
+.scene{container-type:inline-size;position:relative;aspect-ratio:1.55}
+.scene div,.scene i{position:absolute}
+.ground{height:6%;width:85%;left:8%;bottom:2%;background:#5744914d;filter:blur(1.7cqw);border-radius:100%}
+.pivot{width:18%;height:24%;bottom:3%;left:41%;border-radius:50% 50% 20% 20%/80% 80% 20% 20%;background:radial-gradient(circle at 35% 30%,#fff3ad,#ffc037 56%,#ef7733 87%);box-shadow:inset 0 -.6cqw .7cqw #de5e2766,0 1cqw 1cqw #432e8144}
+.swing{inset:0;transform-origin:50% 80%;transform:rotate(var(--tilt));transition:transform .7s cubic-bezier(.3,1.9,.5,1)}
+.bar{width:98%;height:8%;bottom:17%;left:1%;border-radius:6cqw;background:linear-gradient(#ba98ff,#9265f9 27%,#6837c3 80%,#8d67ea);box-shadow:inset .5cqw .6cqw .7cqw #fff9,0 1.2cqw 1.5cqw #48368a42}
+.pin{width:8%;aspect-ratio:1;left:46%;top:73%;border-radius:50%;background:radial-gradient(circle at 32% 21%,#fff,#ffde6c 34%,#f58a2c 85%);box-shadow:0 .5cqw 1cqw #49246c88}
+.weight{bottom:25%;width:30%;height:30%;left:2%;border-radius:6cqw;background:radial-gradient(ellipse at 37% 10%,#d1fff0,#65e2bc 55%,#37b9ad);box-shadow:inset .5cqw .6cqw 1.2cqw #fff9,inset -.7cqw -1cqw 1cqw #08786540,0 .75cqw 1cqw #32185e55;text-align:center;padding-top:3.2cqw;color:#125d58;font-size:3cqw}
+.weight b{display:block;font-size:8.15cqw;letter-spacing:-.065em;-webkit-text-stroke:.16cqw;text-shadow:0 .35cqw .15cqw #fff7;line-height:1.16}
+.down{left:68%;color:#8b2957;background:radial-gradient(ellipse at 37% 10%,#ffe0de,#ff98ab 55%,#e56596);box-shadow:inset .5cqw .6cqw 1.2cqw #fff9,inset -.7cqw -1cqw 1cqw #aa235440,0 .75cqw 1cqw #32185e55}
+.rabbit{inset:0;animation:squish 4s ease-in-out infinite;transform-origin:50% 75%}
+.clay{background:radial-gradient(ellipse at 32% 22%,white,#fffdf8 36%,#ede0f5 70%,#af9cdb);box-shadow:inset .3cqw .25cqw .75cqw white,inset -.5cqw -.6cqw 1.3cqw #7158af33,0 1cqw 1.3cqw #48246233;border-radius:50%}
+.ear{width:10%;height:32%;left:37%;top:3%;transform:rotate(-22deg)}
+.ear:after{content:"";position:absolute;inset:14% 24% 12%;border-radius:50%;background:#ffc2c9;box-shadow:inset .6cqw .7cqw 1cqw #ec778f}
+.right.ear{left:53%;transform:rotate(15deg);top:1%}
+.belly{width:29%;height:39%;top:36%;left:35.5%}
+.head{width:34%;height:41%;left:33%;top:19%;border-radius:48% 48% 46% 46%/58% 58% 42% 42%;transform:rotate(-6deg)}
+.eye{width:10%;height:22%;top:38%;left:25%;background:radial-gradient(circle at 33% 25%,white 8%,#544064 15%,#251637 60%,#443456);border-radius:50%;animation:blink 4.4s infinite}
+.eye.right{left:65%}
+.blush{left:13%;top:59%;width:16%;height:13%;border-radius:50%;background:radial-gradient(#ff93aa,#ffb5bf77 60%,transparent 73%)}
+.blush.right{left:71%}
+.mouth{top:56%;height:8%;width:11%;left:44.5%;border-radius:50%;border-bottom:.68cqw solid #3d2c4b}
+.foot{width:10%;height:12%;top:63.5%;left:35%}
+.foot.right{left:55%}
+.coin{border-radius:50%;width:19%;aspect-ratio:1;top:47%;left:40.5%;display:grid;place-items:center;background:linear-gradient(145deg,#fff7a0,#ffad11 58%,#ffe681);box-shadow:inset .4cqw .55cqw .75cqw #fff9,0 .9cqw 0 #e07b17,0 1.7cqw 1cqw #72356b66;transform:rotate(13deg);color:#fff4bd;font:1000 13cqw/1 Arial;text-shadow:0 .6cqw .45cqw #e4750a}
+.coin:after{content:"";position:absolute;inset:8%;border-radius:50%;box-shadow:inset .3cqw .4cqw .5cqw #d57d12aa,0 .3cqw .4cqw #fff9}
+.paw{width:8%;height:15%;left:36%;top:51%;transform:rotate(-40deg)}
+.paw.right{left:56%;transform:rotate(40deg)}
+.star{top:18%;left:17%;font-style:normal;font-size:10cqw;color:#fff7ae;text-shadow:0 .45cqw #fcb12b,.25cqw .75cqw 1cqw #87528f55;transform:rotate(-12deg)}
+.star.right{top:8%;left:76%;font-size:7cqw;transform:rotate(12deg)}
+.star.mini{top:25%;left:83%;font-size:4cqw;color:white;text-shadow:0 .35cqw #c0aaf0}
+@keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.08)}}
+@keyframes squish{50%{transform:scale(1.022,.964)}}
+section{background:#fffdf7;border-radius:50% 50% 0 0/48px 48px 0 0;box-shadow:0 -5px 0 #ffffff66;min-height:calc(41vh - 110px);display:grid;align-items:center}
+footer{width:100%;display:grid;grid-template-columns:1.15fr 1.5fr 1fr 1fr;gap:24px;padding-block:48px}
+label{display:block;color:#695e86;font-size:17px;margin-bottom:12px}
+strong{font-size:clamp(24px,2.55vw,40px);display:block;letter-spacing:-.05em;margin-bottom:8px;font-weight:1000}
+footer div:nth-child(3) strong{color:#13846f}
+footer div:nth-child(4) strong{color:#c03a62}
+@media(max-width:800px){
+header{height:auto;flex-wrap:wrap;padding-top:18px}.brand{font-size:25px}.brand i{zoom:.74}time{font-size:12px}.quote{order:3;width:100%;justify-content:center;margin-top:22px;font-size:22px;gap:8px}.quote span,.quote em{font-size:14px}
+main{display:flex;flex-direction:column;min-height:0;text-align:center;padding:0 2% 12px}nav{margin:18px auto 0;padding:4px}button{font-size:15px;padding:9px 23px}h1{font-size:9.7vw;margin:20px 0 10px}h1 br{display:none}p{font-size:14px;padding:0 14px;max-width:380px;margin:auto}.scene{width:100%;max-width:500px;margin-top:4px}
+section{border-radius:50% 50% 0 0/20px 20px 0 0;min-height:calc(100vh - 500px);align-items:start}
+footer{grid-template-columns:42% 56%;gap:25px 2%;padding:30px 5vw}label{font-size:13px;margin-bottom:6px}small{font-size:12px}strong{font-size:5.5vw;margin-bottom:4px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<header><div class="brand"><i></i>Candle</div><div class="quote"><span>BTC</span>$47,883.74 <em>+0.07% · 24h</em></div><time datetime="2026-12-13T14:00Z">13 Dec 2026 · 14:00 UTC</time></header>
+<main>
+<article><nav aria-label="Forecast horizon"><button>1h</button><button>4h</button><button>24h</button></nav>
+<h1>No edge <br><span>right now.</span></h1>
+<p id="why"></p></article>
+<div class="scene">
+<div class="ground"></div><div class="pivot"></div>
+<i class="star">✦</i><i class="star right">✦</i><i class="star mini">✦</i>
+<div class="swing">
+<div class="bar"></div><div class="pin"></div>
+<div class="weight">↑ UP<b id="up"></b></div><div class="weight down">↓ DOWN<b id="down"></b></div>
+<div class="rabbit" aria-hidden="true">
+<i class="ear clay"></i><i class="ear right clay"></i><i class="belly clay"></i>
+<div class="head clay"><i class="eye"></i><i class="eye right"></i><i class="blush"></i><i class="blush right"></i><i class="mouth"></i></div>
+<i class="foot clay"></i><i class="foot right clay"></i><div class="coin">₿</div><i class="paw clay"></i><i class="paw right clay"></i>
+</div></div></div>
+</main>
+<section><footer aria-live="polite"></footer></section>
+<script>
+const snapshots = [[{"hours": 1, "target_time": "2026-12-13T15:00:00Z", "method": "Seven-input logit", "previous_prob_up": 0.502606771638664, "prob_up": 0.502606771638664, "signal": "No clear signal", "baseline_up": 0.4997716894977169, "reversal_up": false, "lo_80": 47583.181915517845, "hi_80": 48161.602432630905, "baseline_lo_80": 47633.43927397434, "baseline_hi_80": 48109.21952531694, "backtest": {"hit_rate": 0.5356582457241488, "n_direction": 50984, "coverage_80": 0.798909525957597}}, {"hours": 1, "target_time": "2026-12-13T15:00:00Z", "threshold": 0.01, "pump_price": 48362.5774, "dump_price": 47404.902599999994, "prob_pump": 0.08882753546568342, "warning_cutoff": 0.2, "warn_pump": false, "warn_dump": false, "prob_dump": 0.09886265953196866, "baseline_pump": 0.052790777308526424, "baseline_dump": 0.05758475059924666, "median": 47881.24856185525, "lo_80": 47578.880121721755, "hi_80": 48179.063402317224, "samples": 8760}], [{"hours": 4, "target_time": "2026-12-13T18:00:00Z", "method": "Logit and reversal", "previous_prob_up": 0.5026123834102937, "prob_up": 0.509968710257493, "signal": "No clear signal", "baseline_up": 0.5020266027287777, "reversal_up": true, "lo_80": 47212.52756778044, "hi_80": 48476.28733290829, "baseline_lo_80": 47335.58968896782, "baseline_hi_80": 48343.629726747524, "backtest": {"hit_rate": 0.544148810925359, "n_direction": 12741, "coverage_80": 0.7965622792559454}}, {"hours": 4, "target_time": "2026-12-13T18:00:00Z", "threshold": 0.02, "pump_price": 48841.4148, "dump_price": 46926.0652, "prob_pump": 0.09629195904625136, "warning_cutoff": 0.2, "warn_pump": false, "warn_dump": false, "prob_dump": 0.11484171327105523, "baseline_pump": 0.0540463417418103, "baseline_dump": 0.059411026138568655, "median": 47881.20809303816, "lo_80": 47217.501409268225, "hi_80": 48505.661699538476, "samples": 8760}], [{"hours": 24, "target_time": "2026-12-14T14:00:00Z", "method": "Symmetric reversal", "previous_prob_up": 0.506724634975076, "prob_up": 0.48837009943993603, "signal": "No clear signal", "baseline_up": 0.5035720409213008, "reversal_up": false, "lo_80": 45673.68424764564, "hi_80": 49252.776319098695, "baseline_lo_80": 46229.904133044685, "baseline_hi_80": 48935.55887878799, "backtest": {"hit_rate": 0.5306893295561851, "n_direction": 2118, "coverage_80": 0.7936732766761095}}, {"hours": 24, "target_time": "2026-12-14T14:00:00Z", "threshold": 0.05, "pump_price": 50277.927, "dump_price": 45489.55299999999, "prob_pump": 0.040592521438172206, "warning_cutoff": 0.2, "warn_pump": false, "warn_dump": false, "prob_dump": 0.09550271122340066, "baseline_pump": 0.0513069284328273, "baseline_dump": 0.05781303504166191, "median": 47868.07823937741, "lo_80": 46000.838076376305, "hi_80": 49454.812173436636, "samples": 8760}]];
+const pct=n=>(100*n).toFixed(1)+'%', usd=n=>'$'+Math.round(n).toLocaleString('en-US')
+const buttons=[...document.querySelectorAll('button')];
+function select(index){
+ const [d,m]=snapshots[index], move=m.threshold*100+'%'
+ buttons.forEach((button,j)=>button.setAttribute('aria-pressed',j===index))
+ document.documentElement.style.setProperty('--tilt',(0.5-d.prob_up)*240+'deg')
+ document.querySelector('#up').textContent=pct(d.prob_up)
+ document.querySelector('#down').textContent=pct(1-d.prob_up)
+ document.querySelector('#why').textContent='The odds are nearly even. The model got '+pct(d.backtest.hit_rate)+' of '+d.backtest.n_direction.toLocaleString('en-US')+' past '+d.hours+'h directions right.'
+ const lines=[
+ ['Median forecast',usd(m.median),(d.hours===24?'Tomorrow · ':'')+d.target_time.slice(11,16)+' UTC'],
+ ['80% forecast range',usd(d.lo_80)+' – '+usd(d.hi_80),pct(d.backtest.coverage_80)+' past coverage'],
+ ['Pump  +'+move,pct(m.prob_pump),'Touch '+usd(m.pump_price)],
+ ['Dump  −'+move,pct(m.prob_dump),'Touch '+usd(m.dump_price)]]
+ document.querySelector('footer').innerHTML=lines.map(([l,v,s])=>'<div><label>'+l+'</label><strong>'+v+'</strong><small>'+s+'</small></div>').join('')
+}
+buttons.forEach((b,i)=>b.onclick=()=>select(i))
+select(1)
+</script></html>

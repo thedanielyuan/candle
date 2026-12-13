@@ -1,0 +1,92 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Candle • BTC Heavyweight</title>
+<style>
+*{box-sizing:border-box}body{--ink:#11100e;--sun:#ffcf06;--paper:#fff9e9;background:var(--paper);color:var(--ink);margin:0;font-family:Arial,sans-serif}
+header,nav,.versus,footer{display:flex;align-items:center;justify-content:space-between}
+header{padding:16px 4%;background:var(--ink);color:var(--paper)}
+b,h1,strong,button,.price{font:900 italic clamp(24px,3vw,48px)/1 Impact,"Arial Black",sans-serif;text-transform:uppercase;letter-spacing:-.025em}
+header b{color:var(--sun);font-size:32px}
+small,time,label,footer{font: bold 13px/1.45 "Courier New",monospace;text-transform:uppercase;letter-spacing:.04em}
+nav{gap:7px}button{font-size:20px;color:inherit;background:none;border:2px solid #fff9e985;cursor:pointer;padding:6px 18px;transform:skew(-9deg)}
+button[aria-pressed=true],button:hover{background:var(--sun);border-color:var(--sun);color:var(--ink)}
+main{text-align:center;position:relative;isolation:isolate;overflow:hidden;background:var(--sun);padding:28px 0 0}
+main:before,main:after{position:absolute;content:"";inset:0;z-index:-3;background:repeating-conic-gradient(from 19deg,#fff5bb77 0deg 1deg,transparent 1.3deg 7deg,#fff5bb88 7deg 10deg,transparent 10deg 17deg);mask-image:radial-gradient(ellipse,#0000 20%,#000 70%)}
+main:after{background:radial-gradient(#251b00 1px,transparent 1.5px) 0 0/6px 6px;opacity:.5}
+svg{position:absolute;bottom:0;width:39%;z-index:-1;overflow:visible;max-height:100%}
+#bull{left:-1%}#bear{right:-1%}
+.price{font-size:clamp(46px,5vw,94px);margin:5px 0 8px}
+h1{font-size:clamp(55px,7.4vw,138px);line-height:.99;transform:rotate(-5deg);margin:3.6vw auto 2.6vw;color:var(--paper);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:4px 5px var(--ink),7px 9px var(--ink)}
+h1 span{display:block;width:max-content;margin:auto;color:var(--sun);background:var(--ink);padding:.12em .42em .2em;font-size:.62em;clip-path:polygon(3% 0,55% 3%,64% 0,100% 6%,96% 35%,99% 33%,96% 75%,100% 79%,97% 100%,49% 97%,45% 100%,0 95%,4% 68%,0 69%,5% 18%,1% 24%)}
+p{font-size:clamp(15px,1.35vw,24px);line-height:1.35;font-weight:700;margin:0 auto 2vw;max-width:33%}
+.versus{margin:auto;width:94%;color:var(--paper);padding:14px 1.5%;background:var(--ink);clip-path:polygon(0 7%,99% 0,100% 100%,1% 98%)}
+.versus b{font-size:clamp(26px,3vw,60px)}.versus em{color:var(--sun)}
+section{padding:27px 4%;display:flex;justify-content:space-between;text-align:center;align-items:center;gap:14px}strong{display:block;margin:7px 0;font-size:clamp(25px,3vw,56px)}article:nth-child(2) strong{background:linear-gradient(transparent 67%,var(--sun) 67%)}footer{margin:0 4%;padding:18px 0;border-top:3px solid}
+@keyframes push{50%{translate:var(--move) -1%;rotate:var(--tilt)}}
+@media(prefers-reduced-motion:no-preference){svg{animation:push 3s ease-in-out infinite;transform-origin:50% 80%}}
+@media(max-width:780px){
+header{flex-wrap:wrap;padding:10px 4%;row-gap:9px}header b{font-size:24px}time{order:3;text-align:center;width:100%;font-size:11px}button{font-size:16px;padding:4px 13px}
+main{padding-top:14px}h1{font-size:12vw;margin:15vw auto 19vw;-webkit-text-stroke:2px var(--ink);text-shadow:2px 3px var(--ink),3px 4px var(--ink)}
+svg{width:51%;bottom:23%}#bull{left:-13%}#bear{right:-13%}
+h1 span{font-size:.51em}p{max-width:90%;font-size:15px;margin-bottom:14px}small,label,footer{font-size:11px;letter-spacing:0}.versus{width:100%;padding:12px 4%}.versus b{font-size:5vw}.versus small{display:none}
+section{display:grid;grid-template-columns:repeat(2,1fr);padding:14px 3%;gap:12px 2px}article:nth-child(2){grid-area:1/1/2/3}strong{font-size:27px;margin:5px auto;width:max-content}article:nth-child(2) strong{font-size:32px}footer{padding:9px 0;gap:10px}footer span:last-child{text-align:right}}
+</style>
+<header><b>ϟ Candle</b><time>BTC / USD &nbsp; • &nbsp; 13 Dec 2026 &nbsp; 14:00 UTC</time><nav aria-label="Forecast horizon"><button>1H</button><button>4H</button><button>24H</button></nav></header>
+<main>
+<svg viewBox="0 0 500 500" id=bull role=img aria-label="Charging bull">
+<defs><pattern id="dot" width="7" height="7" patternUnits="userSpaceOnUse"><path fill="#ffcf06" d="M0 0h3v3H0z"/></pattern></defs>
+<g fill="#11100e">
+<path d="M0 123L175 191 115 141 201 174 165 125 250 155 236 132 339 163 374 212 371 241 434 294 449 334 431 368 403 373 390 395 347 399 287 369 249 386 212 452 239 422 214 500H0Z"/>
+<path d="M160 217Q96 213 60 163Q145 128 209 188M322 175Q409 138 414 45Q467 170 364 224"/>
+<path fill="#fff9e9" d="M348 169Q401 133 418 78Q437 153 367 194Z"/>
+<path d="M236 204Q76 186 111 14Q138 115 264 127L282 176Z"/>
+<path fill="#fff9e9" d="M239 191Q128 171 119 61Q150 116 244 136L255 148 197 133 248 159 205 152 247 173Z"/>
+<path fill="#ffcf06" d="M266 144L330 173 305 174 353 201 312 188 367 229 307 204 319 234 272 190 296 198ZM247 224L266 259 254 254 287 282 325 290 301 305 344 349 285 318 299 340 248 290 268 300 230 256 252 269ZM328 280L349 266 377 266 427 305 396 295 415 313 378 298 356 307 367 280Z"/>
+<path fill="#fff9e9" d="M268 209L349 247 316 245ZM291 238L335 256Q307 279 291 238M337 338Q347 293 378 317L353 322 351 349ZM366 362L426 349 402 363Z"/>
+<path d="M316 243l8 4-2 16-6-4Z"/>
+<path fill="url(#dot)" d="M0 218L193 230 104 253 202 249 45 310 157 285 0 425ZM188 310L222 275 260 338 150 470 180 367 130 409Z"/>
+<path fill="#ffcf06" d="M0 158L137 205 0 177ZM0 196L117 214 0 209ZM0 346L176 275 0 367ZM55 500L231 315 101 500ZM0 111L104 151 0 95Z"/>
+<path fill="none" stroke="#11100e" stroke-width="18" d="M398 338C463 379 409 435 385 382"/><path fill="none" stroke="#fff9e9" stroke-width="6" d="M398 338C463 379 409 435 385 382"/>
+<path d="M420 247l70 25-58-12ZM429 233l54-18-39 24ZM0 62L93 131 0 83Z"/>
+</g></svg>
+<svg viewBox="0 0 500 500" id=bear role=img aria-label="Roaring bear">
+<g fill="#11100e">
+<path d="M500 68L390 122 432 83 330 111 367 76 286 108 225 108 169 130 138 177 102 190 114 205 90 241 42 252 36 276 67 329 144 299 174 329 157 363 87 343 76 365 134 410 195 424 227 472 235 447 252 500H500Z"/>
+<path d="M243 144C250 26 397 66 340 169M149 155C102 83 205 60 220 122"/>
+<path fill="#ffcf06" d="M257 127C295 39 372 103 322 156Q335 84 257 127M151 135Q139 84 190 113Z"/>
+<path fill="#ffcf06" d="M120 220L193 169 154 182 191 142 232 126 209 152 260 147 193 182 247 175 170 218 190 194ZM196 245L264 215 246 241 330 200 234 276 245 252 202 283 222 263 165 280ZM205 294L215 337 248 305 218 389 201 373 178 400 137 389 197 356Z"/>
+<path fill="#fff9e9" d="M129 228l43-18q-16 33-43 18M61 287L99 254 144 245 175 268 132 259 88 297 143 276 162 287 70 311ZM79 315L108 304 88 351ZM115 301L134 296 122 317ZM139 295L151 296 147 312ZM100 355L107 329 121 360ZM129 359L137 345 145 365ZM151 366L166 345 165 366Z"/>
+<path d="M143 216h8v14h-8Z"/>
+<path fill="url(#dot)" d="M500 88L363 154 405 164 278 204 374 194 283 272 500 190ZM500 224L299 292 357 291 270 345 318 332 255 405 383 334 310 426 500 360Z"/>
+<path fill="#ffcf06" d="M500 154L350 191 500 171ZM500 211L314 276 500 235ZM500 267L373 310 500 289ZM500 394L325 353 500 417ZM500 487L330 396 440 500Z"/>
+<path d="M80 201L3 175 71 212ZM86 178L36 123 61 170ZM44 327L4 351 59 339ZM500 19L388 76 500 43Z"/>
+</g></svg>
+<label>Bitcoin • Spot</label><div class=price>$47,883.74</div><small>▲ 0.07% &nbsp; Last 24h</small>
+<h1>No edge<span>right now!</span></h1>
+<p>Buyers took 48.9% of four-hour volume. Daily volume is just 62% of typical.</p>
+<div class=versus><b>Bulls ↑ <em></em></b><small id=target></small><b><em></em> ↓ Bears</b></div>
+</main>
+<section aria-live=polite><article></article><article></article><article></article></section>
+<footer><span id=tests></span><span>Volume vs 30-day median</span></footer>
+<script>
+const data=[{"d": {"hours": 1, "target_time": "2026-12-13T15:00:00Z", "method": "Seven-input logit", "previous_prob_up": 0.502606771638664, "prob_up": 0.502606771638664, "signal": "No clear signal", "baseline_up": 0.4997716894977169, "reversal_up": false, "lo_80": 47583.181915517845, "hi_80": 48161.602432630905, "baseline_lo_80": 47633.43927397434, "baseline_hi_80": 48109.21952531694, "backtest": {"hit_rate": 0.5356582457241488, "n_direction": 50984}}, "s": {"hours": 1, "target_time": "2026-12-13T15:00:00Z", "threshold": 0.01, "pump_price": 48362.5774, "dump_price": 47404.902599999994, "prob_pump": 0.08882753546568342, "warning_cutoff": 0.2, "warn_pump": false, "warn_dump": false, "prob_dump": 0.09886265953196866, "baseline_pump": 0.052790777308526424, "baseline_dump": 0.05758475059924666, "median": 47881.24856185525, "lo_80": 47578.880121721755, "hi_80": 48179.063402317224, "samples": 8760, "backtest": {"warnings": {"pump": {"hit_rate": 0.3532119690311781}, "dump": {"hit_rate": 0.3372791519434629}}}}}, {"d": {"hours": 4, "target_time": "2026-12-13T18:00:00Z", "method": "Logit and reversal", "previous_prob_up": 0.5026123834102937, "prob_up": 0.509968710257493, "signal": "No clear signal", "baseline_up": 0.5020266027287777, "reversal_up": true, "lo_80": 47212.52756778044, "hi_80": 48476.28733290829, "baseline_lo_80": 47335.58968896782, "baseline_hi_80": 48343.629726747524, "backtest": {"hit_rate": 0.544148810925359, "n_direction": 12741}}, "s": {"hours": 4, "target_time": "2026-12-13T18:00:00Z", "threshold": 0.02, "pump_price": 48841.4148, "dump_price": 46926.0652, "prob_pump": 0.09629195904625136, "warning_cutoff": 0.2, "warn_pump": false, "warn_dump": false, "prob_dump": 0.11484171327105523, "baseline_pump": 0.0540463417418103, "baseline_dump": 0.059411026138568655, "median": 47881.20809303816, "lo_80": 47217.501409268225, "hi_80": 48505.661699538476, "samples": 8760, "backtest": {"warnings": {"pump": {"hit_rate": 0.33651551312649164}, "dump": {"hit_rate": 0.32471068754254595}}}}}, {"d": {"hours": 24, "target_time": "2026-12-14T14:00:00Z", "method": "Symmetric reversal", "previous_prob_up": 0.506724634975076, "prob_up": 0.48837009943993603, "signal": "No clear signal", "baseline_up": 0.5035720409213008, "reversal_up": false, "lo_80": 45673.68424764564, "hi_80": 49252.776319098695, "baseline_lo_80": 46229.904133044685, "baseline_hi_80": 48935.55887878799, "backtest": {"hit_rate": 0.5306893295561851, "n_direction": 2118}}, "s": {"hours": 24, "target_time": "2026-12-14T14:00:00Z", "threshold": 0.05, "pump_price": 50277.927, "dump_price": 45489.55299999999, "prob_pump": 0.040592521438172206, "warning_cutoff": 0.2, "warn_pump": false, "warn_dump": false, "prob_dump": 0.09550271122340066, "baseline_pump": 0.0513069284328273, "baseline_dump": 0.05781303504166191, "median": 47868.07823937741, "lo_80": 46000.838076376305, "hi_80": 49454.812173436636, "samples": 8760, "backtest": {"warnings": {"pump": {"hit_rate": 0.2777777777777778}, "dump": {"hit_rate": 0.3062200956937799}}}}}];
+const pct=x=>(x*100).toFixed(1)+'%',usd=x=>'$'+Math.round(x).toLocaleString('en-US');
+const buttons=document.querySelectorAll('button');
+function show(i){
+ const {d,s}=data[i],w=s.backtest.warnings;
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ document.querySelectorAll('em').forEach((e,j)=>e.textContent=pct(j?1-d.prob_up:d.prob_up));
+ document.querySelector('#target').textContent='Direction odds • Next '+d.hours+'h';
+ document.querySelectorAll('article').forEach((a,j)=>{
+ const [label,value,detail]=[
+ ['↗ Pump +'+s.threshold*100+'%',pct(s.prob_pump),pct(w.pump.hit_rate)+' alert accuracy'],
+ [d.hours+'h forecast • 80% range',usd(d.lo_80)+' – '+usd(d.hi_80),pct(d.backtest.hit_rate)+' direction accuracy'],
+ ['↘ Dump −'+s.threshold*100+'%',pct(s.prob_dump),pct(w.dump.hit_rate)+' alert accuracy']][j];
+ a.innerHTML='<label>'+label+'</label><strong>'+value+'</strong><small>'+detail+'</small>';
+ });
+ document.querySelector('#tests').textContent=d.backtest.n_direction.toLocaleString('en-US')+' direction backtests • 2021–26';
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));show(1);
+document.querySelectorAll('svg').forEach((el,i)=>{
+ const share=i?1-0.4886121939445986:0.4886121939445986,force=share*0.6159052571689498;
+ el.style.setProperty('--move',force*(i?-8:8)+'%');el.style.setProperty('--tilt',force*(i?-6:6)+'deg');
+});
+</script></html>
