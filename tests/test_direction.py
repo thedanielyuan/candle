@@ -206,3 +206,86 @@ def test_diagnostic_comparisons_keep_all_samples_paired_and_are_offline_only(mon
         assert groups["buyer_share"]["delta_brier"] == pytest.approx(0)
         for group in groups.values():
             assert group["delta_brier"] == pytest.approx(group["brier_without"] - stats["brier"])
+
+
+def test_v2_probability_choices_use_only_completed_matched_training_paths():
+    from candle.direction import _predictions
+
+    start = pd.Timestamp("2024-05-01", tz="UTC")
+    times = utc_index(pd.date_range(start - pd.DateOffset(years=2, days=2), start + 2 * HOUR, freq="h"))
+    rng = np.random.default_rng(391)
+    x = rng.normal(size=(len(times), 7))
+    x[::31, 4] = np.nan  # Missing buyer inputs exclude rows even for sign-only models.
+    move = rng.choice([-1.0, 0.0, 1.0], len(times))
+    move[::37] = np.nan  # An incomplete outcome path.
+    reversal = rng.random(len(times)) < 0.5
+    reversal[-3:] = [True, False, True]
+    test = times >= start
+    x[test] = 1
+    for h in (1, 4, 24):
+        fit = (
+            (times >= start - pd.DateOffset(years=2)) & (times <= start - h * HOUR)
+            & np.isfinite(x).all(axis=1) & np.isfinite(move)
+        )
+        predictions = _predictions(times, x, move, h, reversal, diagnostics=True)
+        # Replace every outcome that did not belong to this month's fit.
+        changed = np.where(fit, move, -100)
+        # Incomplete paths stay incomplete.
+        changed[np.isnan(move)] = np.nan
+        replay = _predictions(times, x, changed, h, reversal, diagnostics=True)
+        for name, p in predictions.items():
+            np.testing.assert_array_equal(p[test], replay[name][test])
+        up = move[fit] > 0
+        rate = ((reversal[fit] == up).sum() + 0.5) / (len(up) + 1)
+        expected = np.array([rate, 1 - rate, rate])
+        np.testing.assert_allclose(predictions["symmetric"][test], expected)
+        np.testing.assert_allclose(predictions["baseline"][test], up.mean())
+        old = predictions["previous"][test]
+        v2 = {1: old, 4: (old + expected) / 2, 24: expected}
+        np.testing.assert_allclose(predictions["current"][test], v2[h])
+
+
+def test_diagnostics_match_forecasts_on_each_disjoint_utc_schedule():
+    # Exactly one complete day of tests. Only offset zero has matured at 24h.
+    bars = _history(122)
+    result = diagnose_direction(bars)
+    forecast = forecast_direction(bars)
+    assert result["previous_model"] == forecast["previous_model"] == "hourly_logit_v1"
+    assert result["model"] == forecast["model"] == "hourly_direction_v2"
+    assert forecast["horizons"][0]["prob_up"] == forecast["horizons"][0]["previous_prob_up"]
+    for diag, row in zip(result["horizons"], forecast["horizons"], strict=True):
+        h = row["hours"]
+        assert diag["method"] == row["method"]
+        assert diag["by_utc_offset"][0] == {"offset": 0, **diag["comparison"]}
+        assert [r["offset"] for r in diag["by_utc_offset"]] == list(range(h))
+        assert sum(r["n"] for r in diag["by_utc_offset"]) == 24 - h + 1
+        assert sum(r["n"] for r in diag["by_regime"]) == sum(r["n"] for r in diag["by_year"]) == 24 // h
+        scores = diag["comparison"]["models"]
+        assert scores["current"]["brier"] == row["backtest"]["brier"]
+        assert scores["previous"]["brier"] == row["backtest"]["previous_brier"]
+        assert scores["previous"]["hit_rate"] == row["backtest"]["previous_hit_rate"]
+        assert scores["even"]["brier"] == 0.25
+        assert scores["even"]["hit_rate"] == 0.5
+        assert scores["current"] == scores[{1: "previous", 4: "blend", 24: "symmetric"}[h]]
+        if h == 24:
+            assert diag["by_utc_offset"][1]["models"]["current"]["brier"] is None
+            assert diag["paired_weeks"] == {"weeks": 1, "gaps": {}}
+            assert diag["groups"][0]["brier_without"] == 0.25
+
+
+def test_all_offsets_exclude_missing_paths_and_incomplete_feature_histories():
+    bars = _history(140)
+    # One missing close invalidates h earlier target windows and 169
+    # subsequent origins (including that close) for every competing model.
+    full = diagnose_direction(bars)
+    sparse = diagnose_direction(bars.drop(bars.index[-220]))
+    for before, after in zip(full["horizons"], sparse["horizons"], strict=True):
+        h = before["hours"]
+        count = sum(r["n"] for r in before["by_utc_offset"])
+        assert count - sum(r["n"] for r in after["by_utc_offset"]) == 169 + h
+        if h in (4, 24):
+            metrics = after["comparison"]["models"]
+            for name, interval in after["paired_weeks"]["gaps"].items():
+                gap = metrics["current"]["brier"] - metrics[name]["brier"]
+                assert interval["delta_brier"] == pytest.approx(gap)
+                assert interval["low"] <= gap <= interval["high"]
