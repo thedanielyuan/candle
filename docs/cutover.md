@@ -8,6 +8,7 @@ Read the [public audit](public-audit.md), including the personal address and dat
 
 ```bash
 set -euo pipefail
+umask 077
 src=thedanielyuan/candle-engine
 dst=thedanielyuan/candle
 url=https://thedanielyuan.github.io/candle/
@@ -17,7 +18,9 @@ backup=backup/dashboard-$(date -u +%Y%m%dT%H%M%SZ)
 scratch=$(mktemp -d)
 new=$(git rev-parse refs/heads/astra/bitcoin-outlook)
 test -z "$(git status --porcelain)"
-echo "$scratch $backup $new"
+declare -p scratch backup new src dst url from to > "$scratch/context"
+echo "Record this recovery file before continuing: $scratch/context"
+echo "$backup $new"
 gh auth status
 gh repo view "$dst" --json visibility,defaultBranchRef,isArchived
 test "$(gh api repos/$dst --jq '[.visibility,.default_branch,.archived] | @csv')" = '"public","main",false'
@@ -31,6 +34,8 @@ gh workflow disable refresh.yml -R "$src"
 gh run list -R "$src" -w refresh.yml --limit 20 --json status,databaseId --jq '.[] | select(.status!="completed")'
 ```
 
+If Bash exits, start another Bash session in the same clone, run `set -euo pipefail` and source the exact recovery file printed above with `source /path/to/context`. The file is owner-only and holds ref names, identifiers and public URLs. Check remote state before resuming. Skip blocks labelled rollback or recovery during the forward cutover.
+
 Wait until the last command prints no runs. Keep other writers paused. **Rollback** before the transfer is `gh workflow enable refresh.yml -R "$src"` if it was enabled initially. The old guard skips public repositories, so this restores the old settings only.
 
 ## 2. Back up the unrelated site and stage both engine refs
@@ -42,6 +47,9 @@ git fetch --no-tags "$from" main:refs/cutover/engine state:refs/cutover/state
 git fetch --no-tags "$to" main:refs/cutover/site
 old=$(git rev-parse refs/cutover/site)
 state=$(git rev-parse refs/cutover/state)
+declare -p old state >> "$scratch/context"
+existing=$(git ls-remote "$to" refs/heads/state refs/heads/cutover-review "refs/heads/$backup")
+test -z "$existing"
 test "$(git rev-parse refs/cutover/engine)" = a4f06e003bcc596f016062ffbf84751d093618c1
 test "$old" = 309a713c664e0b1feea3f4d4a4d8694852f13b09
 test "$state" = eacc4a6f75790e46466c371b7e90b8ea019a7a2b
@@ -117,6 +125,7 @@ The first run starts cold. Use the ID returned by [workflow dispatch](https://do
 ```bash
 run=$(gh api -X POST -H 'X-GitHub-Api-Version: 2026-03-10' repos/$dst/actions/workflows/refresh.yml/dispatches -f ref=main -F 'inputs[force]=true' --jq .workflow_run_id)
 [[ "$run" =~ ^[0-9]+$ ]]
+declare -p run >> "$scratch/context"
 gh run watch "$run" --exit-status -R "$dst"
 test "$(gh run view "$run" -R "$dst" --json headSha --jq .headSha)" = "$new"
 test "$(gh run view "$run" -R "$dst" --json jobs --jq '[.jobs[] | select(.conclusion=="success") | .name] | sort | join(",")')" = check,deploy,refresh
@@ -155,6 +164,12 @@ If an hour changes during verification, repeat with a fresh run and fresh scratc
 After all checks and owner sign-off, remove only the temporary staging ref. Retain the HTML backup, bundle and both engine histories.
 
 ```bash
+test "$(git ls-remote "$from" refs/heads/main | cut -f1)" = "$(git rev-parse refs/cutover/engine)"
+test "$(git ls-remote "$from" refs/heads/state | cut -f1)" = "$state"
+test "$(git ls-remote "$to" refs/heads/main | cut -f1)" = "$new"
+test "$(git ls-remote "$to" "refs/heads/$backup" | cut -f1)" = "$old"
+git fetch --no-tags "$to" state:refs/cutover/verified
+git merge-base --is-ancestor refs/cutover/after refs/cutover/verified
 git push --force-with-lease="refs/heads/cutover-review:$new" "$to" :refs/heads/cutover-review
 gh repo archive "$src" --yes
 test "$(gh api repos/$src --jq .archived)" = true
