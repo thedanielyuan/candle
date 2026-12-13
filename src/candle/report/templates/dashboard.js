@@ -28,9 +28,9 @@
     return el;
   }
 
-  function gradient(svg, color, stops, across = false) {
-    const id = svg.id + (across ? "-band" : "-area");
-    const grad = add(add(svg, "defs", {}), "linearGradient", {id, x2:across ? 1 : 0, y2:across ? 0 : 1});
+  function gradient(svg, name, color, stops) {
+    const id = svg.id + "-" + name;
+    const grad = add(add(svg, "defs", {}), "linearGradient", {id, x2:0, y2:1});
     for (const [offset, opacity] of stops) {
       add(grad, "stop", {offset, "stop-color":color, "stop-opacity":opacity});
     }
@@ -38,13 +38,18 @@
   }
 
   function priceLine(svg, points, interval, bottom) {
-    const fill = gradient(svg, "var(--accent)", [[0,.23],[.78,.05],[1,0]]);
+    const fill = gradient(svg, "area", "var(--accent)", [[0,.34],[.55,.12],[1,0]]);
     let start = 0;
     for (let i = 1; i <= points.length; i++) {
       if (i < points.length && points[i].t - points[i - 1].t <= interval * 1.6) continue;
-      const path = "M" + points.slice(start,i).map(p => p.x.toFixed(2) + "," + p.y.toFixed(2)).join("L");
-      add(svg, "path", {d:path + "V" + bottom + "H" + points[start].x + "Z", fill});
-      add(svg, "path", {d:path, class:"trace"});
+      const first = points[start];
+      if (i === start + 1) {
+        add(svg, "circle", {cx:first.x, cy:first.y, r:2, fill:"var(--accent)"});
+      } else {
+        const path = "M" + points.slice(start,i).map(p => p.x.toFixed(2) + "," + p.y.toFixed(2)).join("L");
+        add(svg, "path", {d:path + "V" + bottom + "H" + first.x + "Z", fill});
+        add(svg, "path", {d:path, class:"trace"});
+      }
       start = i;
     }
   }
@@ -64,8 +69,13 @@
     const back = coords.slice(1).reverse().map(p => "L" + p.x + "," + p.y[0]).join("");
     const area = high + back + "Q" + start + "," + (coords[1].y[0] + coords[0].y[0]) / 2 +
       " " + start + "," + coords[0].y[0] + "Z";
-    const fill = gradient(svg, "var(--forecast)", [[0,.36],[1,.12]], true);
+    // A fine stipple differentiates the closing range even without colour.
+    const fill = gradient(svg, "band", "var(--forecast)", [[0,.12],[.5,.36],[1,.12]]);
+    const id = svg.id + "-dots";
+    const dots = add(add(svg, "defs", {}), "pattern", {id, patternUnits:"userSpaceOnUse", width:5, height:5});
+    add(dots, "circle", {cx:2.5, cy:2.5, r:.8, fill:"var(--forecast)", opacity:.48});
     add(svg, "path", {d:area, fill});
+    add(svg, "path", {d:area, fill:"url(#" + id + ")"});
     add(svg, "path", {d:high + low, class:"bounds"});
     add(svg, "path", {d:edge(1), class:"projected"});
     return coords.at(-1);
@@ -73,7 +83,7 @@
 
   function forecastLabels(svg, end, labels, width, top, bottom, compact) {
     const left = svg.clientWidth - width;
-    const height = compact ? 22 : 28, gap = height + 5;
+    const height = compact ? 21 : 26, gap = height + 5;
     // Keep all three prices readable even when a wide history compresses
     // the band. The dots stay at their true values when a tag must move.
     const middle = Math.max(top + gap, Math.min(bottom - gap, end.y[1]));
@@ -81,11 +91,9 @@
     for (const i of [2, 1, 0]) {
       const cy = centers[i];
       const group = add(svg, "g", {class:i === 1 ? "price-tag central" : "price-tag"});
-      if (Math.abs(cy - end.y[i]) > 1) {
-        add(group, "line", {x1:end.x, y1:end.y[i], x2:left, y2:cy, class:"bounds"});
-      }
+      add(group, "line", {x1:end.x, y1:end.y[i], x2:left, y2:cy, class:"connector"});
       add(group, "circle", {cx:end.x, cy:end.y[i], r:i === 1 ? 4 : 2.5, fill:"var(--forecast)"});
-      add(group, "rect", {x:left, y:cy-height/2, width, height, rx:compact ? 5 : 7, class:"tag-bg"});
+      add(group, "rect", {x:left, y:cy-height/2, width, height, rx:compact ? 4 : 5, class:"tag-bg"});
       add(group, "text", {x:left + width/2, y:cy, dy:".35em", "text-anchor":"middle", class:"tag"}, labels[i]);
     }
   }
@@ -103,45 +111,49 @@
       if (!days) caption.textContent = "";
       return [];
     }
-    const compact = width < 600;
+    const compact = width < 520;
+    svg.setAttribute("data-compact", compact);
     const prices = samples.map(s => s[1]);
     const low = Math.min(...prices, ...rows.map(r=>r[0]));
     const high = Math.max(...prices, ...rows.map(r=>r[2]));
     const span = Math.max(high-low, high*.002, 1);
-    const rough = span / (compact ? 3 : 4.5);
+    const rough = span / (compact ? 3.5 : 5.1);
     const unit = 10 ** Math.floor(Math.log10(rough));
     const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(n => n * unit >= rough) * unit;
-    const top = rows.length ? 30 : 10, bottom = height - 35;
-    const left = money.format(high).length * (compact ? 6.6 : 7.5) + (compact ? 8 : 18);
+    const top = rows.length ? 25 : 9, bottom = height - 27;
+    const pad = (span * 1.12 - (high - low)) / 2;
+    const left = Math.ceil(money.format(high + pad).length * (compact ? 6.4 : 7.2)) + (compact ? 8 : 13);
     const labels = rows.length ? rows.at(-1).map(estimate) : [];
     const digits = Math.max(0, ...labels.map(label => label.length));
-    const tagWidth = compact ? 12 + 6.8 * digits : 18 + 8 * digits;
-    const right = width - (labels.length ? tagWidth + (compact ? 10 : 16) : 6);
+    const tagWidth = compact ? 10 + 6.8 * digits : 16 + 8 * digits;
+    const right = width - (labels.length ? tagWidth + (compact ? 9 : 16) : 10);
     const start = samples[0][0], end = origin + (rows.length ? days * day : 0);
-    const pad = (span * 1.14 - (high - low)) / 2;
+    svg.setAttribute("data-dense", samples.length * 1.5 > right - left);
     const x = t => left + (t - start) / (end - start) * (right - left);
     const y = p => top + (high + pad - p) / (high - low + 2 * pad) * (bottom - top);
 
     for (let p = Math.max(0, Math.ceil((low - pad) / step) * step); p <= high + pad; p += step) {
       add(svg, "line", {x1:left, x2:right, y1:y(p), y2:y(p), class:"grid"});
-      add(svg, "text", {x:0, y:y(p)+4}, money.format(p));
+      add(svg, "text", {x:left - (compact ? 8 : 13), y:y(p), dy:".34em", "text-anchor":"end"}, money.format(p));
     }
-    const maxTicks = Math.max(2, Math.min(7, Math.floor((right - left)/90)));
+    const maxTicks = Math.max(2, Math.min(7, Math.floor((right - left)/80)));
     const dates = Math.max(1, Math.floor((end-start)/day));
-    const ticks = rows.length ? Math.min(4, dates) : days ? Math.min(maxTicks, dates) : maxTicks;
+    const ticks = rows.length ? Math.min(right - left < 192 ? 2 : 4, dates) : days ? Math.min(maxTicks, dates) : maxTicks;
     const date = days ? shortDate : axisFormats[period];
     for (let i=0; i<=ticks; i++) {
-      if (right - left < 270 && ticks === 4 && i % 2) continue;
       const t = start + (end - start) * i/ticks;
-      const anchor = !i ? "start" : i === ticks && !rows.length ? "end" : "middle";
-      add(svg, "text", {x:x(t), y:height-6, "text-anchor":anchor}, date.format(t * 1000));
+      const anchor = i === ticks && !rows.length ? "end" : "middle";
+      if (!rows.length || Math.abs(x(t) - x(origin)) > 1) {
+        add(svg, "line", {x1:x(t), x2:x(t), y1:top, y2:bottom, class:"grid date-grid"});
+      }
+      add(svg, "text", {x:x(t), y:height-5, "text-anchor":anchor}, date.format(t * 1000));
     }
     const points = samples.map(([t, price]) => ({x:x(t), y:y(price), t, price}));
     priceLine(svg, points, spacing[period], bottom);
     const last = points.at(-1);
     if (rows.length) {
-      add(svg, "line", {x1:last.x, x2:last.x, y1:top-6, y2:bottom, class:"boundary"});
-      add(svg, "text", {x:last.x, y:13, class:"forecast-label", "text-anchor":"middle"}, days + "-day forecast →");
+      add(svg, "line", {x1:last.x, x2:last.x, y1:6, y2:bottom, class:"boundary"});
+      add(svg, "text", {x:last.x + 9, y:13, class:"forecast-label"}, days + "-day forecast →");
       const endpoint = forecastBand(svg, rows, x, y);
       forecastLabels(svg, endpoint, labels, tagWidth, top, bottom, compact);
       rows.slice(1).forEach((range,i) => {
@@ -151,63 +163,85 @@
         points.push({x:x(t), y:y(range[1]), t, range, interpolated:!card});
       });
     }
-    add(svg, "circle", {cx:last.x, cy:last.y, r:10, fill:"var(--accent)", opacity:.18});
-    add(svg, "circle", {cx:last.x, cy:last.y, r:5, fill:"var(--accent)", stroke:"var(--bg)", "stroke-width":1.5});
+    add(svg, "circle", {cx:last.x, cy:last.y, r:10, class:"close-halo"});
+    add(svg, "circle", {cx:last.x, cy:last.y, r:5, class:"last-close"});
     const freq = period === "All" ? "Weekly" : period === "1Y" ? "Daily" : "Hourly";
     const label = freq + " closes · " + money.format(Math.min(...prices)) + " – " + money.format(Math.max(...prices));
     if (!days) caption.textContent = label;
     const summary = rows.length ? days + "-day forecast. Median " + estimate(rows.at(-1)[1]) +
       ", 80% range " + estimate(rows.at(-1)[0]) + " to " + estimate(rows.at(-1)[2]) : label;
-    svg.setAttribute("aria-label", "Bitcoin price. " + summary + ". Use arrow keys for prices.");
+    svg.setAttribute("aria-label", "Bitcoin price. " + summary + ". Use arrow keys for prices, Escape to dismiss.");
     return points;
   }
 
   function chart(svg, render) {
     const tip = svg.parentNode.querySelector(".tip");
-    let points = [], cursor, dot, current = -1;
+    let points = [], cursor, horizontal, vertical, dot, current = -1;
     function hide() {
       current = -1;
       tip.hidden = true;
       if (cursor) cursor.setAttribute("visibility", "hidden");
     }
+    function readout(point) {
+      const {x, y, t, price, range, interpolated} = point;
+      const value = document.createElement("strong");
+      value.textContent = range ? (interpolated ? "Interpolated median " : "Median ") + estimate(range[1])
+                                : detailed.format(price);
+      tip.replaceChildren(fullDate.format(t * 1000) + " UTC", value);
+      if (range) {
+        const bounds = document.createElement("span");
+        bounds.textContent = estimate(range[0]) + " – " + estimate(range[2]);
+        tip.append("80% range", bounds);
+      }
+      tip.hidden = false;
+      // Stay within the plot and clear of the selected point on narrow screens.
+      const w = tip.offsetWidth, h = tip.offsetHeight;
+      const left = x < svg.clientWidth / 2 ? x + 14 : x - w - 14;
+      const overlaps = left < 0 || left + w > svg.clientWidth;
+      const top = overlaps ? (y < svg.clientHeight / 2 ? y + 14 : y - h - 14) : y - h / 2;
+      tip.style.left = Math.max(0, Math.min(svg.clientWidth - w, left)) + "px";
+      tip.style.top = Math.max(0, Math.min(svg.clientHeight - h, top)) + "px";
+    }
     function highlight(i) {
       if (!points.length) return;
       current = Math.max(0, Math.min(points.length - 1, i));
-      const {x, y, t, price, range, interpolated} = points[current];
+      const {x, y, range} = points[current];
       cursor.setAttribute("visibility", "visible");
-      cursor.setAttribute("transform", "translate(" + x + ",0)");
-      dot.setAttribute("cy", y);
+      cursor.setAttribute("transform", "translate(" + x + "," + y + ")");
+      horizontal.setAttribute("x1", points[0].x - x);
+      horizontal.setAttribute("x2", points.at(-1).x - x);
+      vertical.setAttribute("y1", 6 - y);
+      vertical.setAttribute("y2", svg.clientHeight - 27 - y);
       dot.setAttribute("fill", range ? "var(--forecast)" : "var(--accent)");
-      tip.textContent = fullDate.format(t * 1000) + " UTC\n" + (range
-        ? (interpolated ? "Interpolated median " : "Median ") + estimate(range[1]) + "\n80% range " + estimate(range[0]) + " – " + estimate(range[2])
-        : detailed.format(price));
-      tip.hidden = false;
-      tip.style.left = Math.max(0, Math.min(svg.clientWidth - tip.offsetWidth,
-        x + (x < svg.clientWidth / 2 ? 12 : -tip.offsetWidth - 12))) + "px";
+      readout(points[current]);
     }
     function redraw() {
       hide();
       points = render();
-      cursor = add(svg, "g", {visibility:"hidden"});
-      add(cursor, "line", {x1:0, x2:0, y1:24, y2:svg.clientHeight-35, stroke:"var(--ink-2)"});
-      dot = add(cursor, "circle", {cx:0, r:5, stroke:"var(--ink)"});
+      cursor = add(svg, "g", {class:"crosshair", visibility:"hidden"});
+      horizontal = add(cursor, "line", {});
+      vertical = add(cursor, "line", {});
+      dot = add(cursor, "circle", {r:5});
     }
     function explore(e) {
       if (!points.length) return;
       const x = e.clientX - svg.getBoundingClientRect().left;
       let i = 0;
       while (i+1 < points.length && (points[i].x + points[i+1].x) / 2 < x) i++;
-      if (points[i].t === origin && x > points[i].x && points[i+1]) i++;
+      if (points[i].t === origin && x > points[i].x + 5 && points[i+1]) i++;
       if (current !== i) highlight(i);
     }
     svg.addEventListener("pointerdown", explore);
     svg.addEventListener("pointermove", explore);
     svg.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") hide(); });
+    svg.addEventListener("pointercancel", hide);
+    document.addEventListener("pointerdown", e => { if (current >= 0 && !svg.contains(e.target)) hide(); });
     svg.addEventListener("blur", hide);
     svg.addEventListener("focus", () => { if (svg.matches(":focus-visible")) highlight(points.length - 1); });
     svg.addEventListener("keydown", e => {
       if (e.key === "Escape") return hide();
-      const targets = {ArrowLeft:current - 1, ArrowRight:current + 1, Home:0, End:points.length - 1};
+      const targets = {ArrowLeft:current < 0 ? points.length - 1 : current - 1, ArrowRight:current + 1,
+                       Home:0, End:points.length - 1};
       if (Object.hasOwn(targets, e.key)) {
         e.preventDefault();
         highlight(targets[e.key]);
