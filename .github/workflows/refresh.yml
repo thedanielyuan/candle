@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   check:
-    if: github.repository == 'thedanielyuan/candle-engine' && github.event.repository.private && github.ref == 'refs/heads/main'
+    if: github.repository == 'thedanielyuan/candle' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-slim
     timeout-minutes: 2
     outputs:
@@ -41,7 +41,7 @@ jobs:
     needs: check
     if: needs.check.outputs.current != 'true'
     permissions:
-      contents: write  # Append to the private state branch.
+      contents: write  # Append to the state branch.
     runs-on: ubuntu-latest
     timeout-minutes: 90
     defaults:
@@ -58,11 +58,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check out private history and seed data
+      - name: Check out public history and seed data
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: state
           path: state
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -75,7 +76,7 @@ jobs:
         run: |
           mkdir -p artifacts data/raw
           for file in artifacts/{ledger,shadow,intelligence}.jsonl data/raw/btc_1h.{parquet,meta.json}; do
-            test -s "state/$file" || { echo "::error::Missing private state/$file"; exit 1; }
+            test -s "state/$file" || { echo "::error::Missing state/$file"; exit 1; }
           done
           cp state/artifacts/{ledger,shadow,intelligence}.jsonl artifacts/
           cp state/data/raw/*.parquet state/data/raw/*.meta.json data/raw/
@@ -132,38 +133,40 @@ jobs:
           path: ${{ env.CACHE_PATHS }}
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
-      - name: Append only the three private logs
+      - name: Validate the current UTC hour and the single-file site
+        run: .venv/bin/python scripts/validate_pages.py reports/site/index.html
+
+      - name: Check append-only history and copy only the three logs
+        run: .venv/bin/python scripts/stage_state.py
+
+      - name: Record observations on state
+        working-directory: state
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          for file in artifacts/{ledger,shadow,intelligence}.jsonl; do
-            cmp -n "$(stat -c %s "state/$file")" "state/$file" "$file"
-            cp "$file" "state/$file"
-          done
-          cd state
           git add -- artifacts/{ledger,shadow,intelligence}.jsonl
           if ! git diff --cached --quiet; then
             git commit -m 'Record Candle observations'
-            git push origin HEAD:state
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/state
           fi
 
-      - name: Validate the public snapshot
-        run: .venv/bin/python scripts/validate_pages.py reports/site/index.html
-
-      - name: Check out the public site with its own deploy key
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Package only the validated dashboard
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          repository: thedanielyuan/candle
-          ref: main
-          path: public-site
-          ssh-key: ${{ secrets.CANDLE_PAGES_KEY }}
-          ssh-strict: true
+          path: reports/site
+          retention-days: 1
 
-      - name: Publish only the validated dashboard
-        working-directory: public-site
-        run: |
-          test ! -L index.html
-          install -m 0644 ../reports/site/index.html index.html
-          git add -- index.html
-          if ! git diff --cached --quiet; then
-            git commit -m 'Refresh Candle dashboard'
-            git push origin HEAD:main
-          fi
+  deploy:
+    needs: refresh
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Deploy the verified Pages artifact
+        id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

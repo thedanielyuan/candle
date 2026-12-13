@@ -1,4 +1,4 @@
-"""Check the generated Candle dashboard before sending it to a public repository."""
+"""Check the generated Candle dashboard before packaging the GitHub Pages artifact."""
 
 import argparse
 import json
