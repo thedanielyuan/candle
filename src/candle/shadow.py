@@ -101,7 +101,7 @@ def _record(direction: dict | None, intraday: dict | None, issued: pd.Timestamp)
 
     rec = {
         "format": 1, "issued_at": iso(issued), "origin": iso(origin), "origin_price": price,
-        "model": direction["model"] if direction else "intraday_v1",
+        "model": direction["model"] if direction else intraday.get("model", "intraday_v1"),
         "regime": direction["regime"] if direction else "Unknown",
         "horizons": compact(direction, (*_DIRECTION, *_BANDS)), "intraday": compact(intraday, _TOUCH),
     }
@@ -294,7 +294,7 @@ def record_and_score(
     source = direction or intraday
     reason = _delay(utc_timestamp(source["origin"]), cutoff) if source else "No current hourly forecast."
     if reason:
-        model = direction["model"] if direction else ("intraday_v1" if intraday else None)
+        model = direction["model"] if direction else (intraday.get("model", "intraday_v1") if intraday else None)
         return {**score(path, hourly, cutoff, model=model), "skipped_reason": reason}
     rec = _record(direction, intraday, cutoff)
     records, appended, reason = _append(path, rec)

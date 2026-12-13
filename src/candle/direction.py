@@ -75,8 +75,10 @@ def _features(bars: pd.DataFrame, log_price: pd.Series) -> tuple[np.ndarray, pd.
     return x, scale.where(scale > 0), regimes
 
 
-def _logit(train: np.ndarray, up: np.ndarray, test: np.ndarray) -> np.ndarray:
-    """Newton steps on mean logistic loss plus 0.05 times the squared slopes."""
+def _logit(
+    train: np.ndarray, up: np.ndarray, test: np.ndarray, *, ridge: float = 0.1,
+) -> np.ndarray:
+    """Newton steps on mean logistic loss plus ridge/2 times the squared slopes."""
     mean, std = train.mean(axis=0), train.std(axis=0)
     std[std < 1e-12] = 1.0
 
@@ -84,7 +86,7 @@ def _logit(train: np.ndarray, up: np.ndarray, test: np.ndarray) -> np.ndarray:
         return np.column_stack([np.ones(len(x)), np.clip((x - mean) / std, -5, 5)])
 
     x = design(train)
-    penalty = np.eye(x.shape[1]) * (0.1 * len(x))
+    penalty = np.eye(x.shape[1]) * (ridge * len(x))
     penalty[0, 0] = 0  # unpenalized intercept
     beta = np.zeros(x.shape[1])
     for _ in range(6):
