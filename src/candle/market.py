@@ -121,7 +121,7 @@ def market_snapshot(raw: Mapping[str, pd.DataFrame], origin: Any) -> dict[str, A
     hourly = raw.get("btc_1h")
     if hourly is None or "close" not in hourly or hourly.empty:
         return None
-    bars = hourly.reindex(columns=["close", "high", "low", "volume"])
+    bars = hourly.reindex(columns=["close", "high", "low", "volume", "taker_buy_volume"])
     bars.index = utc_index(bars.index) + HOUR
     bars = bars[(bars.index <= end) & np.isfinite(bars["close"]) & (bars["close"] > 0)]
     if bars.empty or bars.index[-1] != end:
@@ -136,6 +136,13 @@ def market_snapshot(raw: Mapping[str, pd.DataFrame], origin: Any) -> dict[str, A
     typical = np.median(totals[:-1])
     latest = float(totals[-1]) if np.isfinite(totals[-1]) else None
 
+    # Aggressors cross the spread. Missing taker volume (e.g. Bitstamp)
+    # must never be interpreted as zero buying.
+    four = recent.tail(4)
+    buy, total = four.taker_buy_volume, four.volume
+    flow_ok = (np.isfinite(total) & (total > 0) & buy.between(0, total)).all()
+    buyer_share = float(buy.sum() / total.sum()) if flow_ok else None
+
     def change(hours: int) -> float | None:
         base = recent["close"].iloc[-1 - hours]
         return float(price / base - 1) if np.isfinite(base) else None
@@ -145,6 +152,7 @@ def market_snapshot(raw: Mapping[str, pd.DataFrame], origin: Any) -> dict[str, A
         "price": price,
         "change_1h": change(1),
         "change_4h": change(4),
+        "buyer_share_4h": buyer_share,
         "change_24h": change(24),
         "change_7d": change(168),
         "high_24h": float(high.max()) if (np.isfinite(high) & (high >= day["close"])).all() else None,

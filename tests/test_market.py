@@ -114,3 +114,15 @@ def test_nonfinite_and_missing_data_never_leak_into_json():
     json.dumps(snapshot, allow_nan=False)
     hourly.loc[END - HOUR, "close"] = np.nan
     assert market_snapshot(raw, END) is None
+
+
+def test_taker_share_is_volume_weighted_gap_safe_and_causal():
+    hourly = bars()
+    hourly["taker_buy_volume"] = 4.
+    hourly.loc[END - HOUR, ["volume", "taker_buy_volume"]] = [30., 24.]
+    hourly.loc[END] = [100., 101., 99., 10000., 0.]
+    assert market_snapshot({"btc_1h": hourly}, END)["buyer_share_4h"] == .6
+    for damaged in (hourly.drop(END - 3 * HOUR), hourly.drop(columns="taker_buy_volume")):
+        assert market_snapshot({"btc_1h": damaged}, END)["buyer_share_4h"] is None
+    hourly.loc[END - HOUR, "taker_buy_volume"] = 31.
+    assert market_snapshot({"btc_1h": hourly}, END)["buyer_share_4h"] is None
