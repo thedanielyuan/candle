@@ -20,8 +20,13 @@ def main():
     dev = args.stage == "development"
     lock = args.directory / "selection.json"
     selections = {} if dev else json.loads(lock.read_text())
+    frozen = Path(__file__).resolve().parents[1] / "src/candle/lab/selection.json"
+    if not dev and selections != json.loads(frozen.read_text()):
+        raise ValueError("Replayed development selection differs from the frozen ensemble")
     begin, end = DEV if dev else TEST
-    hourly = pd.read_parquet(args.raw)
+    # Open-indexed bars. Read only rows needed by this stage.
+    cutoff = pd.Timestamp(end, tz="UTC") - pd.Timedelta(hours=1)
+    hourly = pd.read_parquet(args.raw, filters=[("time", "<", cutoff)])
     results = {}
     for h, y, predictions in replay(hourly, (begin, end)):
         key = str(h)
