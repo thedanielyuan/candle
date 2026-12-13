@@ -1,122 +1,132 @@
-# candle
+# Candle
 
-[Open Candle](https://thedanielyuan.github.io/candle/) for the latest Bitcoin quote, closing price forecasts for 1, 7 and 30 days
-ahead, and an [experimental hourly outlook](#experimental-hourly-outlook). It uses free public
-data. Viewing the dashboard needs no account or API key. You can also run it locally.
+[Open Candle](https://thedanielyuan.github.io/candle/) to follow Bitcoin trades and see
+Candle’s experimental forecasts for **1, 4 and 24 hours**. Choose a window to see the
+odds of a higher close, an 80% closing range and warnings about sharp moves. The
+separate daily forecast below covers 1, 7 and 30 days.
 
-**Not financial advice.** The daily forecast has shown no reliable directional advantage.
-The hourly model is experimental and needs live evaluation. See [Limitations](#limitations).
+Candle trains and runs its own models locally using public data. You can use the
+dashboard and run the models without an account, API key, prepaid credits or paid
+inference service.
+
+**Check the exchange and time.** The browser streams BTC/USD trades. Forecasts normally
+start from the last completed Binance BTC/USDT hourly close. USDT can differ from USD,
+and prices vary across exchanges. A new trade changes the quote while the forecast
+keeps its original reference price and deadline.
+
+**Not financial advice.** Past tests informed the model design. Only new forecasts
+can show whether the results hold up. See [Limitations](#limitations).
 
 ## Local quick start
 
-On macOS, double-click **Candle Dashboard.command** in the project folder to open the dashboard
-in watch mode. Keep its terminal window open for updates, and press Ctrl+C to stop.
+From the project directory, use [uv](https://docs.astral.sh/uv/) and the checked-in
+lockfile. The project requires Python 3.12 or newer and pins 3.13 for local development.
 
 ```sh
-uv run candle dashboard --open          # refresh and open the dashboard once
-uv run candle dashboard --watch --open  # keep it updated until Ctrl+C
+uv sync --locked
+.venv/bin/candle dashboard --open          # build and open the dashboard once
+.venv/bin/candle dashboard --watch --open  # refresh until Ctrl+C
 ```
 
-If the project already has a working environment, use `.venv/bin/candle` in place of
-`uv run candle` to keep its installed optional models. The first run downloads market data
-and runs the full backtest, which takes several minutes. Subsequent runs reuse cached work.
+On macOS, double-click **Candle Dashboard.command** to start watch mode. Keep the
+terminal open for updates. The first run downloads market data and runs the backtest,
+which can take several minutes. Later runs reuse the cache. Local commands never publish.
 
-**Forecast** opens on the one-day outlook. Choose a period to change the summary and chart
-together. The arrow shows which outcome the model favors relative to the last hourly close,
-with the estimated probability underneath. A lean is slight when the favored outcome has
-more than a 50% chance and at most a 60% chance. Exactly 50% shows “Even odds”.
-The orange line shows past closes. The three purple prices mark the high end of the
-80% closing range, the median forecast and the low end. A new live quote leaves the
-forecast unchanged.
+## Experimental hourly outlook
 
-**Market** has price history, sharp move risk and market signals. **News** lists recent
-headlines. **Track record** shows how the forecasts performed.
+All three estimates use the same starting close but answer different questions.
 
-Use **Price alerts** for a one-shot alert above or below your chosen levels. You can leave
-one field blank. The first live quote to reach a level triggers a banner and disarms both
-levels. Desktop notifications require a separate opt-in and browser support. Keep the tab
-open. Backup snapshots cannot trigger alerts. A move can go undetected if the stream
-drops, the browser suspends the tab or the computer sleeps.
+| Estimate | What to read |
+| --- | --- |
+| Direction | Probability the closing price at the deadline will be higher than the starting close. A flat close counts with the lower side. |
+| Closing range | The 10th and 90th percentiles aim to contain 80% of closing prices. Bitcoin can move outside the range before the deadline and still finish inside it. |
+| Sharp move | Probability that a high or low reaches a specified level **at any time** in the window. Either, both or neither level can be reached. |
 
-### Experimental hourly outlook
+### Reading sharp move risk
 
-On **Forecast**, scroll below the daily chart for higher and at-or-below odds and an
-80% closing range for the next 1, 4 and 24 hours. The reference price is the latest
-completed hourly close. Changing the daily period or getting a new quote leaves these
-estimates unchanged. An **Up** or **Down** signal requires at least 60% probability
-on the corresponding side before rounding. Otherwise the card reads **No clear signal**.
-The 60% cutoff is a display rule. It carries no guarantee of 60% accuracy.
+| Window from hourly close | Upper level (pump) | Lower level (dump) |
+| --- | ---: | ---: |
+| 1 hour | +1% | −1% |
+| 4 hours | +2% | −2% |
+| 24 hours | +5% | −5% |
 
-The market label describes the preceding day. **High volatility** means the last 24
-hours' average log high-to-low range reached 1.5 times the weekly average. Otherwise,
-**Bullish** or **Bearish** means the daily log return reached one positive or negative
-standard deviation, using the past week's hourly return volatility scaled to one day.
-The remaining closes are **Sideways**. The label is recorded before the outcome.
+Candle flags each side independently at a 20% probability of touching its level.
+A warning means elevated risk. The two probabilities need not add up to 100%.
+The terms “pump” and “dump” describe price moves alone. They tell you nothing about
+the cause or the exact time of a move. The full window starts at the hourly close,
+so a late forecast can arrive after a touch.
 
-The experimental model runs separately from the daily ensemble and the sharp-move
-estimates. Its 24-hour closing range can differ from both. A forecast needs an unbroken
-recent week of prices and volume, buyer-initiated volume, and enough completed training
-examples. The Bitstamp fallback lacks the required buyer data. The daily forecast and
-sharp-move estimates can still run when hourly direction is unavailable.
+**Price alerts** are separate. Set an upper or lower USD price, or both. The first
+qualifying trade on the selected [live stream](#live-prices-and-alerts) triggers a
+banner and disarms both levels. Desktop notifications need browser support and opt-in.
+Keep the tab open. Stream gaps, sleep and suspended tabs can cause missed alerts.
+
+### Comparing hourly models
+
+Candle fits six new models and compares them with even odds, continuation of the
+previous move and two earlier Candle models. For each horizon it averages the two
+models with the lowest development probability error for direction and selects a
+pair separately for sharp moves. The direction pair also supplies the closing range.
+Candle adjusts the direction probabilities toward or away from 50% using the
+development results.
+
+The [evaluation protocol](docs/lab/protocol.md) separates development in 2023–2025
+from evaluation in January–November 2026. Earlier work already used aggregate 2026
+results. The new comparison refits the benchmarks on common training and test
+windows. The older replays below used different windows and cutoffs.
+
+| Earlier test | Last close included (UTC) | What it measured |
+| --- | --- | --- |
+| [Original direction test](docs/phase-3-forecast-plan.md) | 11 Dec 2026, 22:00 | The seven-input logistic regression (v1) against reversing the preceding move and a model using only its sign. |
+| [Direction v2](docs/direction-results.md) | 12 Dec 2026, 22:00 | v2 kept v1 at 1h, averaged it with a reversal estimate at 4h and used reversal alone at 24h. The 24h advantage over even odds was uncertain. |
+| [Sharp-move warnings](docs/warning-results.md) | 12 Dec 2026, 22:00 | Separate upper and lower logistic regressions beat historical frequencies on probability error, but most warnings were false alarms. |
+
+V1 uses volatility-scaled returns, buyer-initiated volume shares, relative volume
+and the close’s position within the hourly range. V2 is a comparison model. Its
+reversal estimate uses the historical success rate of predicting a higher close
+after a decline of the same duration and an at-or-below close otherwise. The earlier
+warning models used high-low ranges, recent returns, UTC hour and weekend status.
+See the [research review](docs/forecast-research.md) for the input tests, local model
+comparisons and limits of the free data.
+
+The earlier replays start in 2021. Test windows begin on fixed UTC boundaries, every
+hour for 1h, every four hours for 4h and at midnight for 24h. Direction accuracy excludes
+flat closes and gives even odds half credit. Brier score measures the mean squared
+error of a probability, including flat closes. Lower is better. An hourly issue
+schedule produces overlapping 4h and 24h windows, so live counts differ from replay.
 
 ```sh
-.venv/bin/candle hourly                    # review the cache without issuing a forecast
-.venv/bin/candle hourly --diagnostics      # measure the contribution of each group of inputs
-.venv/bin/candle hourly --diagnostics --json
+.venv/bin/candle hourly                       # review cached results and live scores
+.venv/bin/candle hourly --diagnostics --json  # run historical comparisons
+.venv/bin/python scripts/replay_warnings.py --as-of 2026-12-12T22:00Z
 ```
 
-**How it learns.** At the start of each UTC month, one regularized logistic regression
-per horizon learns from up to two prior years of completed outcomes, with at least
-2,160 valid training rows. The seven predictors are 1-, 4- and 24-hour returns scaled
-by volatility, buyer-initiated volume shares over 1 and 4 hours, relative volume and
-the position of the close between the hour's low and high. Standardization uses training
-rows only. No missing hour is bridged. Each range uses the past 90 days of completed
-returns scaled to current volatility, measured with equal weights on the last 6, 24
-and 168 hours' average log high-to-low ranges. The 10th and 90th percentiles give the
-two endpoints. The interval score penalizes both wide ranges and the size of misses.
+These checks read the local cache without issuing forecasts. The
+[direction replay instructions](docs/direction-results.md#reproduce-offline)
+show how to fix either cutoff. Updated candles can change a replay. Missing bars
+invalidate affected paths. The Bitstamp fallback lacks the buyer-initiated volume
+needed by the hourly direction models. The daily ensemble can still run.
 
-**How to evaluate it.** In **Track record**, compare the historical replay with the
-separate live results. Historical tests start in 2021 on fixed UTC boundaries, every
-hour for 1h, every four hours for 4h and at midnight for 24h. All three can issue at
-each live hourly close, so longer live windows overlap. A reversal predicts up after a
-negative move of the same duration, and down otherwise. Directional hit rates exclude
-unchanged closes. A 50/50 prediction receives half credit. Probability scores count
-flat closes with the at-or-below outcome. Lower Brier scores mean smaller squared
-probability errors. The reference probability uses that month's training up rate.
+### Forward tracking
 
-The diagnostics command removes one predictor group at a time and repeats the historical
-test on the same rows. A positive change in Brier score after removal favors keeping that
-group. This check does not select features or modify the model. In the 11 December 2026
-replay, the 1-hour model scored 53.57% against 52.69% for reversal. The 4-hour and 24-hour
-models trailed reversal. These backtests guided development and cannot establish future
-performance. No experimental model is automatically promoted to the daily ensemble.
+**Track record** separates historical tests from forecasts recorded as they were
+issued. Keep watch mode running to collect a local record. Candle saves the first
+forecast issued within five minutes of each hourly close per model in
+`artifacts/shadow.jsonl`. Late forecasts can still appear on the page. Reopening the
+page, refreshing news or running `candle report` cannot fill in a missed hour.
 
-**Forward tracking.** Keep the dashboard launcher open for hourly refreshes. Forecasts
-issued within five minutes of the hour are recorded once per model and close in
-`artifacts/shadow.jsonl`. Late snapshots remain visible but do not enter this record.
-A first run that takes too long starts tracking at the next timely refresh. Reopening the
-dashboard, refreshing news, running `candle report` and reviewing the cache cannot fill in
-missed hours. Scores require completed, gap-free candles through the deadline. The
-snapshot separates pending forecasts from those missing data. Touch scores cover the
-whole window from the close, including up to five minutes before issue. Hourly bars
-cannot identify which side of the issue time a touch fell on.
-
-The JSON results include probability calibration by bucket, all forecasts and signals
-only, recent scores for origins in the past 30 days, performance by market condition,
-adaptive and unscaled interval scores, and the existing sharp-move model's live scores.
-For live `brier_gap`, a negative value favors the model over its training baseline.
-New model versions get separate records.
+Scoring requires complete bars through the deadline. The record distinguishes
+pending forecasts from missing data. Hourly highs and lows include any touch between
+the starting close and publication. They cannot establish whether a warning preceded
+the move. New model versions have separate records.
 
 ### Testing new market inputs
 
-See the [Phase 3 forecast plan](docs/phase-3-forecast-plan.md) for the next experiments,
-the initial comparison against reversal and the proposed criteria for changing a forecast.
-
-Open **Market → Market intelligence** to see the source and timestamp for each
-reading. **News** shows the keyword classification of recent headlines.
-**Track record → Market inputs under evaluation** compares the hourly direction
-model with a version that adds one input at a time. Neither version changes the
-published model automatically.
+**Market** shows the source and timestamp for each reading. **News** shows the
+keyword classification of recent headlines. In **Track record → Market inputs under
+evaluation**, each test adds one reading to the original seven-input v1 model.
+The baseline stays fixed across these experiments. A gain against v1 needs a new
+comparison with the current hourly model before it can justify changing a forecast.
 
 | Input | What the experiment measures |
 | --- | --- |
@@ -135,6 +145,13 @@ receives them. The numerical research log excludes headline text, links and
 transaction identifiers. Earlier readings cannot be reconstructed by reloading
 today's data.
 
+Order book, open interest and liquidation readings expire after 15 minutes. A
+snapshot received at 12:03 misses the 12:00 close and expires before 13:00. The local
+ten-minute watcher can capture these readings before a close. At the 12 December
+2026 22:00 UTC cutoff, the [local archive](docs/forecast-research.md#which-public-inputs-merit-collection)
+had 95 snapshots, only 17 eligible closes for each of those three inputs and 19–24
+for the others. None had enough data for a fit.
+
 **Eligible hours** count hourly closes with valid model inputs and a timely reading.
 Both models train on the same examples and predict the same later closes. A monthly
 fit needs 2,160 completed training examples per input and horizon in the preceding
@@ -151,41 +168,10 @@ occur by chance. Check performance on further unseen data before adopting an inp
 .venv/bin/candle intelligence --evaluate --json
 ```
 
-### Reading sharp move risk
-
-Under **Market**, expand **Sharp move risk** to see the odds of touching a price at any
-point in the next 1, 4 or 24 hours from the last completed hourly close.
-
-| Window from hourly close | Pump threshold | Dump threshold |
-|---|---:|---:|
-| 1 hour | +1% | −1% |
-| 4 hours | +2% | −2% |
-| 24 hours | +5% | −5% |
-
-These defaults live in `candle.intraday.WINDOWS`. They describe price changes
-only. Either, both or neither level can be touched during a window, so the two probabilities
-need not add up to 100%. The median and 80% range describe the **close** at the deadline.
-The timestamp matters. The estimate covers the full window from the hourly close even if
-part of it has already elapsed. The ticking spot quote does not change the forecast.
-
-For each horizon the model replays up to 365 days of completed hourly paths. It scales log
-returns and high/low excursions by current volatility divided by volatility at each past
-origin, capped between ⅓ and 3. Volatility is the average of the one-day and seven-day
-mean hourly log high/low ranges. A half-count in each outcome avoids declaring certainty.
-Missing paths are excluded. Estimates require a complete recent week and at least 2,160
-usable paths per horizon. The dashboard compares these odds with unscaled historical rates.
-
-**Track record** replays up to 365 daily origins at the forecast hour, using only completed
-paths at each origin. The Brier score averages the squared probability errors of both
-threshold events. A lower value indicates a smaller error in that sample. The comparison
-can change across UTC hours. It does not establish an ability to time direction. The
-intraday 24-hour range and the ensemble's one-day range come from different models.
-
-`candle forecast` prints the forecast, writes an HTML report to `reports/latest.html` and a public page
-to `reports/site/index.html` (see [The public page](#the-public-page)), and appends the forecast to the
-ledger. Later runs are incremental and take well under a minute.
-
 ## Commands
+
+Use `.venv/bin/candle` or `uv run candle` for the commands below. Run
+`candle COMMAND --help` for the options on a specific command.
 
 | command | what it does |
 |---|---|
@@ -194,7 +180,7 @@ ledger. Later runs are incremental and take well under a minute.
 | `candle intelligence [--refresh] [--evaluate] [--json]` | Read cached market context. Add `--refresh` for online collection or `--evaluate` to replay archived observations. Neither option issues price forecasts. |
 | `candle update [--full] [--source NAME]...` | Fetches new rows from each source and prints the state of the cache. `--full` rebuilds tables from the start of their history. |
 | `candle backtest [--start DATE] [--models a,b,c] [--jobs N] [--fresh] [--no-tsfm]` | Walk-forward backtest of every model, the ensemble and the benchmarks from `--start` (default 2016-01-01), then a leaderboard per horizon and a plain conclusion. Completed blocks are cached and reused; `--fresh` recomputes everything. |
-| `candle forecast [--no-update] [--json] [--open]` | Updates the data (unless `--no-update`), brings the backtest up to the latest daily close, forecasts from the newest complete hourly bar, appends to the ledger, writes the report and the public page. `--json` prints only JSON; `--open` opens the report. |
+| `candle forecast [--no-update] [--json] [--open] [--jobs N] [--no-tsfm]` | Updates the data (unless `--no-update`), brings the backtest up to the latest daily close, forecasts from the newest complete hourly bar, appends to the ledger, writes the report and the public page. `--json` prints only JSON; `--open` opens the report. |
 | `candle report [--open]` | Re-renders `reports/latest.html` and the public page from the saved results without running any model. |
 | `candle status` | Shows how fresh each data table is and which results exist. |
 
@@ -202,18 +188,19 @@ Global options: `-v/--verbose` logs each step on stderr; `--version`. Commands e
 one-line message for expected problems (no data yet, stale prices, unknown model names) and code 2 for
 usage errors. `python -m candle` works the same as `candle`.
 
-If the hourly price table cannot be updated because its exchange is unreachable, `candle update`
-says so; run `candle update --full --source btc_1h` to rebuild it (from Bitstamp when Binance cannot
-be reached; incremental updates never splice two exchanges).
+Incremental updates keep the original exchange. If that exchange is unreachable,
+`candle update --full --source btc_1h` rebuilds the entire hourly table, trying
+Binance first and falling back to Bitstamp.
 
-## How a forecast is made
+## How the daily forecast is made
 
-1. **Data** (`candle update`): hourly BTCUSDT from Binance (back-adjusted with Bitstamp daily closes
+1. **Data** from `candle update` includes hourly BTC/USDT from Binance (back-adjusted with Bitstamp daily closes
    before 2017-08), on-chain activity and valuation (Coin Metrics), perpetual funding (Binance),
    implied volatility (Deribit DVOL), the Fear & Greed index, stocks / dollar / gold / rates (Yahoo
    Finance), stablecoin supply (DefiLlama) and Wikipedia page views. Stored under `data/raw/`.
-2. **Features**: about 130 indicators per daily bar, each using only data published by the bar's close.
-3. **Models**, each producing 199 quantiles of the log return for every horizon:
+2. **Features** use about 130 indicators per daily bar, with publication lags for delayed sources.
+   Later data revisions can still affect the backtest.
+3. **Models** produce 199 quantiles of the log return for every horizon.
 
    | role | models | used for |
    |---|---|---|
@@ -221,17 +208,17 @@ be reached; incremental updates never splice two exchanges).
    | member | `garch`, `har`, `gbm_vol`, `gbm_q` | combined into the ensemble |
    | challenger | `gbm_ridge`, `gbm_tilt`, `chronos` | scored, never part of the forecast |
    | ensemble | `ens_equal`, `ens_weighted` | equal and accuracy-weighted averages of the members |
-   | final | `final` | `ens_weighted` with its ranges recalibrated to its recent record: **the forecast shown** |
+   | final | `final` | `ens_weighted` with its ranges recalibrated to its recent record for the daily forecast |
 
-4. **Backtest**: every model is refitted every 30 days on data up to that day only and forecasts each
+4. **Backtest** runs refit each model every 30 days on data up to that day and forecast each
    following day's origin (00:00 UTC closes). Scores are the CRPS (lower is better), its skill
    against both benchmarks with a Diebold-Mariano p-value, interval coverage, and the direction hit
    rate next to the rate of always saying "up". The report and the command line give one verdict per
    horizon: "a small but clear edge" only when `final` beats both benchmarks with p < 0.001, "a small
    edge, on modest evidence" when it beats both with p < 0.05, and otherwise "no demonstrable edge",
    naming the benchmark it cannot be told apart from.
-5. **Live forecast**: every model is fitted once on the daily data up to the last 00:00 UTC close and
-   forecasts from the newest complete hourly bar (a dataset whose daily bars close at that hour). The
+5. **Live forecasts** fit each model once on the daily data up to the last 00:00 UTC close and
+   forecast from the newest complete hourly bar (a dataset whose daily bars close at that hour). The
    members are combined and calibrated with the ensemble state as of that midnight. Prices are
    `close * exp(quantile)`; targets are exactly 1, 7 and 30 days after the origin.
 
@@ -309,18 +296,20 @@ the daily forecasts. The separate intraday table shows historical walk-forward r
 }
 ```
 
-Prices are in USD (strictly, USDT); missing values are `null`; times are UTC ISO 8601.
+Forecast prices follow the cached exchange pair, normally Binance BTC/USDT or
+Bitstamp BTC/USD on fallback. The issue-time `spot` quote has its own source.
+Missing values are `null`. Times use UTC ISO 8601.
 
 ## The public page
 
 ### GitHub Pages
 
-The public [Candle repository](https://github.com/thedanielyuan/candle) holds the
+After the [owner-approved cutover](docs/cutover.md), the public [Candle repository](https://github.com/thedanielyuan/candle) holds the
 engine, tests and workflow on `main`, and historical data and numerical logs on
 `state`. [GitHub Pages](https://thedanielyuan.github.io/candle/) serves a validated
-Actions artifact containing just `index.html`. Generated HTML stays out of `main`.
-Local commands never publish. See the [operator cutover guide](docs/cutover.md)
-and [public history audit](docs/public-audit.md) before first setup.
+Actions artifact containing just `index.html`. The generated dashboard stays out of `main`. Design studies live under [docs/design](docs/design/README.md).
+Both branches belong to the same repository. See the
+[public history audit](docs/public-audit.md) for data sources and publication scope.
 
 The [refresh workflow](https://github.com/thedanielyuan/candle/actions/workflows/refresh.yml)
 checks for a current UTC forecast at 1 and 19 minutes past each hour. It runs on
@@ -361,28 +350,39 @@ state update prevents deployment and leaves the last good forecast in place.
   the deploy job gets Pages and OIDC write permissions. **Disable workflow** stops
   new updates. The last successful snapshot remains available until unpublished.
 
-### Page contents and local updates
+### Page contents
 
 `reports/site/index.html` contains all charts, forecasts, headlines and scripts in one file.
-The forecast chart shows three days of history per forecast day, when available, and
-connects the model's estimates between forecast dates. Under **Market**, the history
+The daily forecast chart connects estimates between forecast dates. Under **Market**, the history
 chart samples hourly closes for 24H, 7D and 30D, daily closes for 1Y and weekly
 closes for All. The separate CSV includes every available hourly bar and earlier Bitstamp
 daily OHLCV data without back-adjustment. Exchange outages can leave gaps. Sharp moves in
 the historical list compare closes in overlapping windows, so one move can appear several times.
 
-While the page is visible or a price alert is armed, the browser subscribes to the
-[Coinbase BTC-USD ticker and heartbeat](https://docs.cdp.coinbase.com/exchange/websocket-feed/channels).
-The price updates to the cent as trades arrive. **Live** shows the exchange's trade time
-in UTC and disappears when the trade is a second old by your device's clock or the
-connection drops. A quiet market can leave the last trade on screen with **As of**.
-Network delay, a slow browser or an inaccurate device clock can affect freshness.
+### Live prices and alerts
 
-If streaming fails, the browser reconnects automatically and checks for backup snapshots
-every 30 seconds from Coinbase, then CoinGecko and Binance. **Snapshot** shows the fetch
-time because these feeds can be cached. If all feeds fail, the last price stays on screen.
-Alert settings use the tab's session storage when available. The tab makes no news requests.
-Article links open the original publisher.
+While the page is visible or an alert is armed, the browser opens three BTC/USD
+WebSockets at once. It prefers [Coinbase matches](https://docs.cdp.coinbase.com/exchange/websocket-feed/channels#matches-channel),
+then [Kraken trades](https://docs.kraken.com/exchange/api-reference/spot-websocket-v2/trade),
+then [Bitstamp live trades](https://www.bitstamp.net/websocket/v2/). It processes individual
+trades on the selected exchange and keeps the newest eligible trade on each standby.
+A switch can move the price because the exchanges have different order books.
+
+**Live** means the exchange trade time is less than one second old by your device’s
+clock. If the trade expires or the connection drops, a fresh standby trade can take
+over as long as exchange time does not move backwards. Otherwise the last trade
+shows **As of**. Even with both standbys connected, there can be gaps. See the
+[stream checks](docs/stream-verification.md) for observed timing, an interruption
+test and commands to reproduce both runs.
+
+The browser reconnects automatically. During an outage it checks for USD snapshots
+about every 30 seconds, trying Coinbase, Kraken and CoinGecko in order. **Snapshot**
+shows fetch time because responses can be cached. If every source fails, the last
+price stays visible. Only selected live trades can trigger price alerts. Heartbeats,
+opening snapshots and REST responses cannot. Alert settings use the tab’s session
+storage when available.
+
+### Local updates
 
 `--watch` refreshes forecasts and input comparisons after each hourly close.
 It checks headlines, order book, open interest and liquidation trades about every ten
@@ -396,12 +396,14 @@ does not refresh forecasts on its own. A warning appears after the first hourly 
 ## Network access
 
 `candle update` refreshes market data. Online `candle dashboard` and `candle forecast` also
-fetch a ticker (Binance, then Coinbase, Kraken, Bitstamp) and Bitcoin headlines from
+fetch an issue-time quote (Binance BTC/USDT, then Coinbase, Kraken or Bitstamp
+BTC/USD) and Bitcoin headlines from
 CoinDesk, Cointelegraph, Decrypt and Bitcoin Magazine. Feeds are deduplicated and filtered
 to up to 12 recent Bitcoin/BTC titles. The published forecast excludes news. The separate
 market experiment records its numerical headline score. Cached news is marked stale after six hours, after a day without
 a new headline or on a failed refresh. Headlines older than seven days are excluded at
-render time. Use `--no-update` for cached market data and headlines.
+render time. Use `--no-update` for cached market data and headlines. The browser
+reads headlines from the page. Article links open the original publisher.
 
 Online forecasts, watch refreshes and `candle intelligence --refresh` also
 contact the public sources in [Testing new market inputs](#testing-new-market-inputs).
@@ -409,7 +411,8 @@ The browser reads those snapshots from the generated page. The command
 `candle intelligence` without `--refresh` uses only local files, including during
 evaluation.
 
-The HTTP user agent is `candle/0.1`. The first time Chronos runs it downloads its
+The HTTP user agent is `candle/0.1`. To enable the optional Chronos comparison, run
+`uv sync --locked --extra tsfm` and use `.venv/bin/candle`. The first run downloads its
 weights (`amazon/chronos-3-mini`, about 93 MB) anonymously from huggingface.co into the local Hugging
 Face cache. `--no-tsfm` leaves Chronos out; if PyTorch is not installed it is left out automatically.
 `candle hourly`, `candle report` and `candle status` never touch the network. The public page, once opened in a browser,
@@ -444,17 +447,18 @@ fetches the live price itself (see [The public page](#the-public-page)).
   was chosen with this backtest in view, the calibration it reports for the final forecast benefits
   slightly from hindsight; `ens_weighted`, which has no such setting, is scored next to it.
 - **The design was developed with this history in view.** Which models to use, and their settings,
-  were chosen by people who could see Bitcoin's past. The backtest guarantees that each forecast used
-  only information available at its time; it cannot guarantee that the design would have been chosen
-  without hindsight. Only forecasts logged prospectively can provide a fully out-of-sample record.
+  were chosen by people who could see Bitcoin's past. Each replay limits the training window to
+  earlier observations. This cannot remove hindsight from model design. Only forecasts
+  logged prospectively can provide a fully out-of-sample record.
 - **The live `rw_hist` uses history from 2017-08 only.** Datasets anchored at an hour other than
   midnight cannot use the older Bitstamp daily series, so the `rw_hist` shown beside today's forecast
   draws on less history than the backtested one. It is a benchmark and does not feed the forecast.
 - **Data is stored as latest revised, not as first published.** On-chain data, stablecoin supply and
   Yahoo futures closes can be revised after the fact; the backtest sees the revised values, a mild
   look-ahead only partly offset by publication lags.
-- **The price is Binance BTCUSDT**, not BTC/USD: USDT traded up to about 6% away from the dollar in
-  October and November 2018. Before 2017-08 the series is Bitstamp BTC/USD, back-adjusted.
+- **USD and USDT can diverge.** Forecasts display the nominal exchange price without a
+  currency conversion. The standard series uses Binance BTC/USDT from August 2017 and
+  back-adjusted Bitstamp BTC/USD daily prices before then. Browser alerts use USD trades.
 - **Chronos' score is optimistic twice over**: its pretraining data runs to 2025-01-15, so most of
   the backtest may be in its training set, and its settings were chosen on this same history.
   `candle backtest` also reports its skill on origins after 2025-01-15 only; it is a challenger and

@@ -28,6 +28,8 @@ from rich.text import Text
 from . import __version__, data, pipeline
 from .config import Settings, get_settings
 from .core import HORIZONS
+from .lab.frame import BARRIERS
+from .move_watch import TRIGGER
 
 app = typer.Typer(
     name="candle",
@@ -417,7 +419,7 @@ def dashboard(
     no_update: bool = typer.Option(False, "--no-update", help="Use cached data and headlines for this forecast."),
     no_tsfm: bool = typer.Option(False, "--no-tsfm", help="Leave out the Chronos foundation model (PyTorch)."),
     jobs: int = typer.Option(-1, "--jobs", "-j", help="Worker processes (-1: all cores but two)."),
-    as_json: bool = typer.Option(False, "--json", help="Include hourly direction, live scores, intraday risk, market and news in the forecast JSON."),
+    as_json: bool = typer.Option(False, "--json", help="Include the hourly outlook, live scores, comparisons, market and news in the forecast JSON."),
 ) -> None:
     """Forecast BTC prices, estimate pump and dump probabilities and show recent headlines."""
     if watch and (as_json or no_update):
@@ -430,7 +432,7 @@ def dashboard(
     def issue(launch: bool) -> pipeline.ForecastOutcome:
         outcome = pipeline.run_forecast(settings, options, reporter=reporter)
         if as_json:
-            keys = ("intraday", "market", "news", "direction", "shadow", "intelligence", "intelligence_evaluation")
+            keys = ("outlook", "shadow", "direction", "intraday", "market", "news", "intelligence", "intelligence_evaluation")
             extra = {key: outcome.live[key] for key in keys if key in outcome.live}
             typer.echo(json.dumps({**outcome.summary, **extra}, indent=2, allow_nan=False))
         else:
@@ -537,7 +539,7 @@ def _print_intelligence(out: Console, snapshot: dict | None) -> None:
 @app.command()
 def hourly(
     as_json: bool = typer.Option(False, "--json", help="Print experimental results and live scores as JSON."),
-    diagnostics: bool = typer.Option(False, "--diagnostics", help="Retest after removing each group of inputs."),
+    diagnostics: bool = typer.Option(False, "--diagnostics", help="Retest direction v2 after removing each group of inputs."),
 ) -> None:
     """Evaluate hourly forecasts from the local cache without issuing or recording one."""
     settings = _settings()
@@ -548,10 +550,10 @@ def hourly(
         return
     out = _console()
     _say(out, "Read-only review of cached bars. No new forecast was recorded.", "dim")
-    _print_hourly(out, result["direction"], result["shadow"], detail=True)
+    _print_hourly(out, result, detail=True)
     diagnostic = result.get("diagnostics")
     if diagnostic:
-        _say(out, "Change in Brier score when each input group is removed", "bold")
+        _say(out, "Direction v2 · change in Brier score when each input group is removed", "bold")
         _say(out, "Positive values favor keeping the input. All versions use the same test hours.")
         rows = []
         for h in diagnostic["horizons"]:
@@ -726,7 +728,39 @@ def _print_headlines(out: Console, news: dict[str, Any]) -> None:
         _say(out, f"  {_when(article['published_at'])} · {article['source']} · {article['title']}")
 
 
-def _print_hourly(out: Console, direction: dict | None, shadow: dict | None, *, detail: bool = False) -> None:
+def _print_outlook(out: Console, outlook: dict) -> None:
+    """Use the model's verdict as issued, including when the odds alone look strong."""
+    now = pipeline.utc_now()
+    out.print(Text(f"Experimental hourly outlook · {outlook['model']}", style="bold"))
+    _say(out, f"BTC/USDT close {_usd(outlook['origin_price'])} · {_when(outlook['origin'])}")
+    for h in outlook["horizons"]:
+        hours = h["hours"]
+        if pd.Timestamp(h["target_time"]) <= now:
+            _say(out, f"{hours:2}h  Expired · ended {_when(h['target_time'])}", "dim")
+            continue
+        out.print(Text(
+            f"{hours:2}h  {h['verdict']} · P(higher) {_pct(h['prob_up'])} · "
+            f"expected {_usd(h['expected_price'])} ({_pct(h['expected_move'], 2, signed=True)})",
+            style="bold",
+        ))
+        level = _pct(h.get("threshold", BARRIERS[hours]), 0)
+        cutoff = h.get("warning_cutoff", TRIGGER)
+        touches = []
+        for sign, side in (("+", "pump"), ("−", "dump")):
+            p = h[f"prob_{side}"]
+            warning = h.get(f"warn_{side}", cutoff is not None and p >= cutoff)
+            touches.append(f"{sign}{level} {_pct(p)}" + (" warning" if warning else ""))
+        out.print(Text(f"     80% range {_usd(h['lo_80'])}–{_usd(h['hi_80'])} · touch " + " / ".join(touches)))
+
+
+def _print_hourly(out: Console, result: dict, *, detail: bool = False) -> None:
+    outlook, direction, shadow = result.get("outlook"), result.get("direction"), result.get("shadow")
+    if outlook:
+        _print_outlook(out, outlook)
+        _print_shadow(out, shadow, detail=detail)
+        if not direction:
+            return
+        _say(out, "Direction v2 · comparison only", "bold")
     if not direction:
         _say(out, "Hourly direction unavailable. The model needs complete prices and buyer-initiated volume.", "yellow")
     else:
@@ -761,13 +795,20 @@ def _print_hourly(out: Console, direction: dict | None, shadow: dict | None, *, 
                 ("Base Brier", "right"), ("Signals", "right"), ("Signal hits", "right"),
             ), historical)
             _say(out, "Lower Brier scores mean smaller probability errors. The baseline uses the training up rate.")
+    if not outlook:
+        _print_shadow(out, shadow, detail=detail)
+
+
+def _print_shadow(out: Console, shadow: dict | None, *, detail: bool) -> None:
     if shadow is None:
         _say(out, "Live hourly scores unavailable.", "yellow")
         return
     if shadow.get("skipped_reason"):
         _say(out, f"Live hourly tracking · {shadow['skipped_reason']}", "dim")
     counts = ", ".join(f"{h['hours']}h {h['n']}" for h in shadow["horizons"])
-    _say(out, f"Live hourly track record · {shadow['records']} recorded · scored by window {counts or 'pending'}")
+    model = f" · {shadow['model']}" if shadow.get("model") else ""
+    out.print(Text(f"Live hourly track record{model} · {shadow['records']} recorded"))
+    _say(out, f"Scored by window · {counts or 'pending'}")
     if detail and any(h["n"] for h in shadow["horizons"]):
         _print_table(out, (
             ("Window", "left"), ("Scored", "right"), ("Hits", "right"), ("Reversal", "right"),
@@ -782,12 +823,16 @@ def _print_hourly(out: Console, direction: dict | None, shadow: dict | None, *, 
 def _print_dashboard(out: Console, outcome: pipeline.ForecastOutcome) -> None:
     spot = outcome.summary["spot"]
     _say(out, f"Bitcoin {_usd(spot['price'])} at {_when(spot['time'])} ({spot['source']})", "bold")
-    if "direction" in outcome.live:
-        _print_hourly(out, outcome.live["direction"], outcome.live.get("shadow"))
-    intraday = outcome.live["intraday"]
+    outlook = outcome.live.get("outlook")
+    if outlook or "direction" in outcome.live:
+        _print_hourly(out, outcome.live)
+    intraday = outcome.live.get("intraday")
     if intraday is None:
-        _say(out, "Insufficient complete hourly bars for intraday estimates.", "yellow")
+        if not outlook:
+            _say(out, "Insufficient complete hourly bars for intraday estimates.", "yellow")
     else:
+        if outlook:
+            _say(out, "Intraday v2 · comparison only", "bold")
         now = pipeline.utc_now()
         _say(out, f"Estimates from the {_when(intraday['origin'])} close of {_usd(intraday['origin_price'])}.")
         rows = []

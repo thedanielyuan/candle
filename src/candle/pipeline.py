@@ -95,6 +95,7 @@ from .core import (
 )
 from .data import DataMissing, SourceError, UpdateResult
 from .direction import forecast_direction
+from .lab.live import forecast as local_outlook
 from .features import build_dataset
 from .intelligence import get_intelligence
 from .intraday import forecast_intraday
@@ -1071,10 +1072,24 @@ def _add_hourly_experiment(
     except Exception as exc:
         reporter.warning(f"Experimental hourly model unavailable: {exc}")
         log.debug("Hourly forecast failed", exc_info=True)
+    live["outlook"] = None
+    try:
+        outlook = local_outlook(hourly, live["origin"])
+        if outlook:
+            if outlook["origin"] != live["origin"] or not math.isclose(
+                    outlook["origin_price"], live["origin_price"], rel_tol=1e-9):
+                raise ValueError("local ensemble and daily forecasts must share the same close")
+            outlook["regime"] = (live["direction"] or {}).get("regime", "Unknown")
+            json.dumps(outlook, allow_nan=False)
+            live["outlook"] = outlook
+    except Exception as exc:
+        reporter.warning(f"Local ensemble unavailable: {exc}")
+        log.debug("Local ensemble failed", exc_info=True)
     try:
         issued_at = utc_now() if now is None else utc_timestamp(now)
         shadow = record_and_score(
-            settings.artifacts_dir / "shadow.jsonl", live["direction"], live.get("intraday"), hourly, issued_at,
+            settings.artifacts_dir / "shadow.jsonl", live["outlook"] or live["direction"],
+            live["outlook"] or live.get("intraday"), hourly, issued_at,
         )
         json.dumps(shadow, allow_nan=False)
         live["shadow"] = shadow
@@ -1101,11 +1116,13 @@ def hourly_review(settings: Settings, *, diagnostics: bool = False) -> dict[str,
     now = utc_now()
     hourly = data.load("btc_1h", settings)
     direction = forecast_direction(hourly, as_of=now)
+    outlook = local_outlook(hourly, now)
     result = {
+        "outlook": outlook,
         "as_of": _iso(now),
         "direction": direction,
         "shadow": score_shadow(
-            settings.artifacts_dir / "shadow.jsonl", hourly, as_of=now, model=(direction or {}).get("model"),
+            settings.artifacts_dir / "shadow.jsonl", hourly, as_of=now, model=(outlook or direction or {}).get("model"),
         ),
     }
     if diagnostics:
@@ -1122,7 +1139,7 @@ def _live_for_site(settings: Settings, now: pd.Timestamp) -> dict[str, Any]:
     if path.is_file() and live.get("shadow") is not None:
         try:
             updated = score_shadow(
-                path, data.load("btc_1h", settings), as_of=now, model=(live.get("direction") or {}).get("model"),
+                path, data.load("btc_1h", settings), as_of=now, model=(live.get("outlook") or live.get("direction") or {}).get("model"),
             )
             # A read-only rescore must not clear the original issue's timing status.
             for key in ("appended", "skipped_reason"):
