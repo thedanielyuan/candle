@@ -13,6 +13,7 @@ import jinja2
 from markupsafe import Markup
 
 from . import fmt
+from .outlook import hourly_view
 from .schema import normalize
 from .site import build_site_view
 from .view import build_view
@@ -44,7 +45,7 @@ def _environment() -> jinja2.Environment:
     )
 
 
-@lru_cache(maxsize=6)
+@lru_cache(maxsize=12)
 def _assets(css: str = "report.css", js: tuple[str, ...] = ("report.js",)) -> dict[str, Markup]:
     """A stylesheet and scripts, inlined verbatim (never parsed as templates)."""
     texts = []
@@ -102,10 +103,12 @@ def render_site(data: Mapping, *, live: Mapping | None = None, news: Mapping | N
                 raise ValueError("Dashboard and forecast must use the same closing time")
         view["tabs"] = (("price", "Forecast"), ("market", "Market"), ("news", "News"), ("track-record", "Track record"))
         assets = assets.copy()
-        if intelligence:
-            assets["css"] += "\n" + _assets("intelligence.css", ())["css"]
-        for css, js in (("dashboard.css", "dashboard.js"), ("alerts.css", "alerts.js")):
-            extra = _assets(css, (js,))
+        view["hourly"] = hourly_view(market, direction, intraday, normalized["generated_at"])
+        styles = ["intelligence"] if intelligence else []
+        styles.extend(("dashboard", "plot", "alerts", "horizon", "quote", "terrain", "watch"))
+        for name in styles:
+            scripts = () if name in {"intelligence", "plot", "watch"} else (name + ".js",)
+            extra = _assets(name + ".css", scripts)
             for key in assets:
                 assets[key] += "\n" + extra[key]
     html = _environment().get_template("site.html.j2").render(

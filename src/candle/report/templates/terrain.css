@@ -1,0 +1,69 @@
+/* The hourly ridge spans the viewport. Only its controls align with the text. */
+.terrain { grid-area: terrain; margin: 10px 0 12px; min-width: 0; width: 100%; }
+.no-js .terrain { display: none; }
+.terrain-tools {
+  width: var(--frame); max-width: 100%; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  color: var(--dim); font-size: 13px; line-height: 1.4;
+}
+.terrain-hour { display: none; }
+.terrain-source time { color: var(--dim); }
+.terrain-switch { display: flex; flex: none; align-items: center; gap: 3px; }
+.terrain .terrain-switch button {
+  min-width: 44px; padding: 9px 6px; font: 12px/1.35 var(--mono); color: var(--dim);
+  position: relative; border: 0; background: none; cursor: pointer;
+}
+.terrain .terrain-switch button:hover { color: var(--ink); }
+.terrain .terrain-switch button[aria-pressed="true"] { color: var(--accent); }
+.terrain-switch button[aria-pressed="true"]::after {
+  content:""; position: absolute; bottom: 2px; left: 20%; width: 60%;
+  height: 2px; border-radius: 2px; background: var(--accent);
+}
+.terrain-plot { position: relative; }
+#terrain-chart {
+  width: 100%; height: clamp(240px,31vh,355px); display: block;
+  cursor: crosshair; touch-action: pan-y pinch-zoom; user-select: none;
+}
+#terrain-chart:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#terrain-chart text { font: 11px var(--mono); fill: var(--dim); letter-spacing: .025em; }
+#terrain-chart .extreme { fill: #f3e2d1; font-size: 12px; }
+#terrain-chart .latest { fill: #ffb577; font-weight: 600; }
+#terrain-chart .orbit {
+  transform-box: fill-box; transform-origin: center;
+  animation: terrain-orbit 26s linear infinite;
+}
+#terrain-chart .flare { animation: terrain-flare 4s ease-in-out infinite; }
+@keyframes terrain-orbit { to { transform: rotate(360deg); } }
+@keyframes terrain-flare { 50% { opacity: .48; } }
+#terrain-tip {
+  position: absolute; z-index: 4; pointer-events: none; width: max-content; max-width: 100%;
+  border: 1px solid #fcaa684d; padding: 9px 11px; color: #d8cfc7;
+  background: #17130ffc; box-shadow: 0 6px 30px #0007; border-radius: 9px;
+  font: 11px/1.4 var(--mono);
+}
+#terrain-tip b { display: block; color: var(--ink); font: 550 18px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; margin-top: 3px; }
+@media (max-width: 760px) {
+  .terrain-tools { font-size: 12px; }
+  .terrain-source time, .terrain-label, .terrain-source .terrain-sep { display: none; }
+  .terrain-source { font-size: 11.5px; }
+  .terrain-source .terrain-hour { display: inline; }
+  .terrain-source b { white-space: nowrap; }
+  .terrain-switch { gap: 0; }
+  .terrain .terrain-switch button { font-size: 11px; padding-inline: 4px; }
+  #terrain-chart { height: clamp(160px,20vh,230px); }
+  #terrain-chart text { font-size: 9.5px; }
+  #terrain-chart .extreme { font-size: 10.5px; }
+}
+@media (max-width: 399px) {
+  .terrain-source { line-height: 1.25; }
+  .terrain-source .terrain-sep { display: none; }
+  .terrain-source .terrain-hour::before { content: "\a"; white-space: pre; }
+}
+@media (prefers-reduced-motion: reduce), print {
+  #terrain-chart :is(.orbit,.flare) { animation: none; }
+}
+@media (forced-colors: active) {
+  #terrain-chart .ridge { stroke: CanvasText; }
+  #terrain-chart .glow { display: none; }
+  .terrain-switch button[aria-pressed="true"] { outline: 1px solid Highlight; }
+}

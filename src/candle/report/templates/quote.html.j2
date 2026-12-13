@@ -1,0 +1,16 @@
+{# The browser replaces the saved quote as soon as it gets a fresh trade. #}
+{% set whole, cents = ("{:,.2f}".format(config.spotPrice)).split(".") %}
+<div class="spot-hero">
+  <div class="spot-line">
+    <h1><span class="spot-coin" aria-hidden="true">₿</span>Bitcoin <span class="spot-pair">BTC-USD</span></h1>
+    <span class="spot-status" data-live-status>As of <time datetime="{{ price.time.iso }}">{{ utc(price.time.iso).day }} {{ fmt.MONTHS[utc(price.time.iso).month - 1] }}, {{ price.time.iso[11:16] }} UTC</time></span>
+  </div>
+  <p class="spot-value" data-live-price{% if whole|length > 6 %} data-wide{% endif %}>${{ whole }}<span>.{{ cents }}</span></p>
+  <div class="spot-context">
+    <span data-live-change{% if market.change_24h is none %} hidden{% endif %}>
+      <span class="delta{% if market.change_24h and market.change_24h > 0 %} is-up{% elif market.change_24h and market.change_24h < 0 %} is-down{% endif %}">{{ fmt.signed_pct(market.change_24h, 2) }}</span> 24h close
+    </span>
+    <span data-live-source>{{ price.source | replace(" live ticker", "") | replace(", last hourly close", "") }}</span>
+  </div>
+  <p class="spot-flow" data-taker-flow></p>
+</div>

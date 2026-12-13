@@ -1,0 +1,86 @@
+<div class="row detail-head">
+<h2>Daily forecast</h2>
+<div class="segments" role="group" aria-label="Forecast period">
+{% for c in cards %}
+<button type="button" data-days="{{ c.days }}" aria-controls="forecast" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ c.days }} day{{ '' if c.days == 1 else 's' }}</button>
+{% endfor %}
+</div>
+</div>
+
+<div id="forecast">
+<div class="outlooks" aria-live="polite">
+{% for c in cards %}
+<article class="outlook" data-outlook="{{ c.days }}" data-target="{{ c.date.iso }}" data-available="{{ 'true' if c.available else 'false' }}" aria-label="{{ c.days }}-day forecast">
+{% if c.available %}
+<div class="ended"{% if utc(c.date.iso) > generated_at %} hidden{% endif %}>
+<h2>Forecast ended</h2>
+<p>Closed on <time datetime="{{ c.date.iso }}">{{ c.date.text }}, {{ c.date.iso[11:16] }} UTC</time></p>
+</div>
+{% endif %}
+<div class="reading">
+{% if c.direction %}
+<svg class="direction-icon {{ c.direction }}" viewBox="0 0 24 24" aria-hidden="true">
+{% if c.direction == 'flat' %}<path d="M3 12h18m-5-5 5 5-5 5M8 7l-5 5 5 5"/>
+{% else %}<path d="m2 17 7-7 4 4 9-10m-7 0h7v7"/>{% endif %}
+</svg>
+{% endif %}
+<div>
+<h2>{{ c.outlook }}</h2>
+{% if c.available %}
+<p>{{ c.odds_text or "No closing odds available" }}</p>
+{% else %}
+<p>{{ c.note or "No estimate for this period." }}</p>
+{% endif %}
+</div>
+</div>
+{% if c.available %}
+<div class="estimates" role="group" aria-label="Median forecast and 80% closing range">
+<div class="estimate"><span>Low<small> estimate</small></span><strong>{{ c.low }}</strong></div>
+<div class="estimate median"><span>Median<small> forecast</small></span><strong>{{ c.median }}</strong></div>
+<div class="estimate"><span>High<small> estimate</small></span><strong>{{ c.high }}</strong></div>
+</div>
+{% endif %}
+<noscript>{{ c.days }}-day forecast for {{ c.date.text }}, {{ c.date.iso[11:16] }} UTC</noscript>
+</article>
+{% endfor %}
+</div>
+<figure class="plot outlook-plot">
+<svg id="forecast-chart" tabindex="0" role="img" aria-label="Bitcoin price and forecast"></svg>
+<div class="tip" role="status" aria-live="polite" hidden></div>
+<figcaption class="row">
+<span class="legend"><span>Price</span><span>Forecast</span><span>80% range</span></span>
+<span class="issued">Forecast from <time datetime="{{ market.as_of }}">{{ utc(market.as_of).day }} {{ fmt.MONTHS[utc(market.as_of).month - 1] }}</time> to <time id="forecast-end"></time></span>
+</figcaption>
+</figure>
+<noscript>{{ fan() }}</noscript>
+</div>
+{% if direction and direction.horizons %}
+<div class="hourly" role="region" aria-labelledby="hourly-title">
+<div class="row">
+<h2 id="hourly-title">Hourly outlook <small>Experimental</small></h2>
+<span class="regime">Market at close · <b>{{ direction.regime }}</b></span>
+</div>
+<p>Closing odds from <b>{{ fmt.usd(direction.origin_price) }}</b> on <time datetime="{{ direction.origin }}">{{ fmt.date(utc(direction.origin)) }}, {{ direction.origin[11:16] }} UTC</time>. This model runs separately from the daily forecast.</p>
+<div class="hourly-grid">
+{% for h in direction.horizons %}
+<article aria-label="{{ h.hours }}-hour experimental outlook">
+<div class="row">
+<h3>{{ h.hours }} hour{{ '' if h.hours == 1 else 's' }}</h3>
+<strong class="expired" data-direction-end="{{ h.target_time }}"{% if utc(h.target_time) > generated_at %} hidden{% endif %}>Ended</strong>
+<strong class="signal{% if h.signal == 'Up' %} positive{% elif h.signal == 'Down' %} negative{% endif %}">{{ h.signal }}</strong>
+</div>
+<small>Close on <time datetime="{{ h.target_time }}">{{ fmt.when(utc(h.target_time)) }}</time></small>
+<div class="row odds">
+<span>Above <b>{{ fmt.pct(h.prob_up) }}</b></span>
+<span>At or below <b>{{ fmt.pct(1 - h.prob_up) }}</b></span>
+</div>
+<div class="split-odds" aria-hidden="true"><span style="width:{{ (100 * h.prob_up)|round(2) }}%"></span></div>
+<div class="row"><small>80% closing range</small><b>{{ fmt.usd(h.lo_80) }} – {{ fmt.usd(h.hi_80) }}</b></div>
+</article>
+{% endfor %}
+</div>
+<p>“No clear signal” means neither outcome reached 60% before rounding. <a href="#track-record">Check hourly accuracy</a>.</p>
+</div>
+{% elif shadow %}
+<p class="hint">Hourly outlook unavailable. The experiment needs a complete recent history of prices and buyer volume.</p>
+{% endif %}
