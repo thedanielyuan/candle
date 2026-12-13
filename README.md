@@ -17,6 +17,8 @@ keeps its original reference price and deadline.
 **Not financial advice.** Past tests informed the model design. Only new forecasts
 can show whether the results hold up. See [Limitations](#limitations).
 
+[Eclipse on desktop](docs/design/eclipse-final/desktop.png) · [Phone](docs/design/eclipse-final/phone.png) · [Design studies](docs/design/README.md) · [Model card](docs/model-card.md)
+
 ## Local quick start
 
 From the project directory, use [uv](https://docs.astral.sh/uv/) and the checked-in
@@ -74,6 +76,19 @@ The [evaluation protocol](docs/lab/protocol.md) separates development in 2023–
 from evaluation in January–November 2026. Earlier work already used aggregate 2026
 results. The new comparison refits the benchmarks on common training and test
 windows. The older replays below used different windows and cutoffs.
+
+The [frozen ensemble](docs/model-card.md) hit **52.21% at 1h, 52.97% at 4h and
+47.15% at 24h**. No direction improvement over v2 survived the comparison tests.
+The 1h sharp-move probabilities improved over v2, though about 69% of alerts missed.
+The headline reads **No edge right now** unless the favored side exceeds 55% and its
+historical probability band has at least 50 moves and a 95% lower accuracy bound
+above 50%. Only the 1h band from 55% to under 60% qualified in this test.
+
+The source audits cover [spot flow](docs/lab/flow.md), [book depth](docs/lab/depth.md),
+[perpetuals](docs/lab/perp.md), [on-chain activity](docs/lab/chain.md),
+[stablecoins](docs/lab/stable.md), [macro markets](docs/lab/macro.md),
+[sentiment](docs/lab/sentiment.md) and [sessions](docs/lab/sessions.md).
+The contest uses completed hourly prices, volumes, taker flow and calendar features.
 
 | Earlier test | Last close included (UTC) | What it measured |
 | --- | --- | --- |

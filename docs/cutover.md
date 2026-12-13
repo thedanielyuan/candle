@@ -157,7 +157,7 @@ PY
 gh run list -R "$dst" -w refresh.yml -e schedule --limit 5
 ```
 
-If an hour changes during verification, repeat with a fresh run and fresh scratch subdirectories. Check forecast time, quote source, warnings and navigation in a browser. Observe a later scheduled refresh advance the UTC hour and confirm cache restore in its logs. The backup schedule may skip a current hour. **Rollback** on failure follows step 3. Keep new state rows and inspect `gh run view "$run" -R "$dst" --log-failed` before retrying.
+If an hour changes during verification, repeat with a fresh run and fresh scratch subdirectories. Check forecast time, quote source, warnings and navigation in a browser. Observe a later scheduled refresh advance the UTC hour and confirm cache restore in its logs. The backup schedule may skip a current hour. On the first issue within five minutes of a close with taker volume available, check that `artifacts/shadow.jsonl` on `state` gains one `hourly_direction_v3` row at that origin. A late issue should leave that log alone. **Rollback** on failure follows step 3. Keep new state rows and inspect `gh run view "$run" -R "$dst" --log-failed` before retrying.
 
 ## 6. Archive last
 

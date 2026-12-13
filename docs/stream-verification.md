@@ -42,6 +42,15 @@ the cut by 307 ms. Coinbase returned 111 ms after delivery resumed. The run sele
 1,506 Coinbase, 100 Kraken and nine Bitstamp trades. Even with both standbys
 connected, intervals longer than a second remained.
 
+## Eclipse in Chromium
+
+On 13 December 2026 at 15:40:04 UTC, a 120-second local browser run of the generated
+page selected 1,190 trades (1,185 Coinbase, five Kraken). The first arrived after
+677 ms. The displayed price matched every selected trade to the cent. The quote changed
+760 times. Five intervals reached one second and the longest was 1,141 ms. Maximum
+trade age at selection was 941 ms. No adjacent same-venue ID jumps were observed.
+Venue changes prevent a continuous sequence check across the handoffs.
+
 ## Reproduce
 
 From the project root with the project environment installed and Node 22 or newer,
