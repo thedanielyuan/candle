@@ -80,6 +80,20 @@
 {% endif %}
 {% if direction %}
 {{ score_table("Historical hourly forecasts", direction.horizons, "history") }}
+{% if direction.get("previous_model") %}
+<h3>Change from the previous model</h3>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Hourly model comparison">
+<table class="scores">
+<thead><tr><th>Window</th><th>Current model</th><th>Nonflat</th><th>Previous hits</th><th>Current hits</th><th>Previous Brier</th><th>Current Brier</th></tr></thead>
+<tbody>
+{% for h in direction.horizons if h.backtest %}{% set b = h.backtest %}
+<tr><th>{{ h.hours }}h</th><td>{{ h.method }}</td><td>{{ fmt.count(b.n_direction) }}</td>
+<td>{{ fmt.pct(b.previous_hit_rate, 2) }}</td><td>{{ fmt.pct(b.hit_rate, 2) }}</td>
+<td>{{ fmt.number(b.previous_brier, 6) }}</td><td>{{ fmt.number(b.brier, 6) }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<p>Each comparison uses the same windows as the original seven-input regression. Even odds score 0.25 Brier. The 24h model’s advantage over even odds remains uncertain. We chose these models after seeing historical results.</p>
+{% endif %}
 <p>The replay uses earlier data to predict each close. Test windows for each duration do not overlap. Live forecasts are scored separately.</p>
 {% endif %}
 </details>

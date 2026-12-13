@@ -61,7 +61,7 @@
 <details class="pulse">
 <summary>Market signals</summary>
 <dl>
-{% for key, label, unit in [('fng', 'Fear & Greed', ' / 100'), ('funding', '8h funding', ''), ('dvol', 'Implied volatility', '%')] %}
+{% for key, label, unit in [('fng', 'Fear & Greed · Alternative.me', ' / 100'), ('funding', '8h funding', ''), ('dvol', 'Implied volatility', '%')] %}
 {% set signal = market.signals[key] %}
 <div class="row">
 <dt>{{ label }}<small>{% if signal %}{% if signal.stale %}Stale · {% endif %}{{ stamp(signal.as_of) }}{% else %}Unavailable{% endif %}</small></dt>

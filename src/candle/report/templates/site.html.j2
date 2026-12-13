@@ -103,7 +103,7 @@
 {% if market and intelligence is defined and intelligence and signal_scores is defined and signal_scores %}
 <details id="signal-scores" class="test-detail hourly-record">
 <summary>Market inputs under evaluation</summary>
-<p>Each test compares the hourly model with and without one added input at the same closes. A negative change in Brier score means the input reduced probability errors in this sample. Counts in parentheses show completed tests.</p>
+<p>Each test compares the original seven-input hourly model with and without one added input at the same closes. A negative change in Brier score means the input reduced probability errors in this sample. Counts in parentheses show completed tests.</p>
 <div class="score-wrap" tabindex="0" role="region" aria-label="Change in Brier score by market input">
 <table class="scores">
 <thead><tr><th>Market input</th><th>Eligible hours</th><th>1h change</th><th>4h change</th><th>24h change</th></tr></thead>
@@ -121,18 +121,42 @@
 </details>
 {% endif %}
 {% if intraday %}
+{% if intraday.horizons | selectattr("warning_cutoff", "defined") | selectattr("warning_cutoff") | list %}
+<details class="test-detail hourly-record" open>
+<summary>Pump and dump warnings</summary>
+<p>Historical replay on non-overlapping UTC windows. A warning starts at 20% risk before rounding. A hit means the high or low reached the level at least once. Both can happen. Live quotes do not restart the clock.</p>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Warning hit and false alarm rates">
+<table class="scores">
+<thead><tr><th>Event</th><th>Windows</th><th>Event rate</th><th>Hits / alerts</th><th>Hit rate</th><th>False alerts</th><th>False positive rate</th><th>Events caught</th><th>Brier</th></tr></thead>
+<tbody>
+{% for h in intraday.horizons %}
+{% set stats = h.backtest and h.backtest.get("warnings") %}
+{% for side in ["pump", "dump"] %}
+<tr><th scope="row">{{ h.hours }}h {{ side }} {{ "+" if side == "pump" else "−" }}{{ fmt.pct(h.threshold, 0) }}</th>
+{% if stats %}
+{% set s = stats[side] %}
+<td title="{{ stats.start }} to {{ stats.end }}">{{ fmt.count(s.n) }}</td><td>{{ fmt.pct(s.event_rate) }}</td>
+<td>{{ fmt.count(s.hits) }} / {{ fmt.count(s.alerts) }}</td><td>{{ fmt.pct(s.hit_rate) }}</td>
+<td>{{ fmt.pct(s.false_share) }}</td><td>{{ fmt.pct(s.false_alarm_rate) }}</td><td>{{ fmt.pct(s.recall) }}</td><td>{{ fmt.number(s.brier, 4) }}</td>
+{% else %}<td colspan="8">Insufficient history</td>{% endif %}</tr>
+{% endfor %}
+{% endfor %}
+</tbody></table></div>
+<p>Hit rate and false alerts divide by all alerts. False positive rate divides false alerts by windows without the event. Events caught divides hits by actual events. These estimates assume a forecast at the close. A late forecast can arrive after a touch.</p>
+</details>
+{% endif %}
 <details class="test-detail">
 <summary>Sharp move accuracy</summary>
-<p class="lede">One forecast per day at the same UTC hour. The Brier score measures average squared error for both price levels. Lower is better. The baseline uses historical frequencies without a volatility adjustment.</p>
+<p class="lede">One forecast per day at the same UTC hour. The Brier score measures average squared error for both price levels. Lower is better. Prior paths use past moves scaled by volatility. The baseline uses unscaled historical frequencies.</p>
 <div class="score-wrap" tabindex="0" role="region" aria-label="Intraday walk-forward scores">
 <table class="scores">
-<thead><tr><th>Window</th><th>Days tested</th><th>Pump rate</th><th>Dump rate</th><th>80% range held</th><th>Model Brier</th><th>Baseline Brier</th></tr></thead>
+<thead><tr><th>Window</th><th>Days tested</th><th>Pump rate</th><th>Dump rate</th><th>80% range held</th><th>Model Brier</th><th>Prior paths</th><th>Baseline Brier</th></tr></thead>
 <tbody>
 {% for r in intraday.horizons %}
 {% set b = r.backtest %}
 <tr><th>{{ r.hours }}h · ±{{ fmt.pct(r.threshold, 0) }}</th>
-{% if b %}<td title="{{ b.start }} to {{ b.end }}">{{ b.n }}</td><td>{{ fmt.pct(b.pump_rate) }}</td><td>{{ fmt.pct(b.dump_rate) }}</td><td>{{ fmt.pct(b.coverage_80) }}</td><td>{{ fmt.number(b.brier, 4) }}</td><td>{{ fmt.number(b.baseline_brier, 4) }}</td>
-{% else %}<td colspan="6">Insufficient completed forecasts</td>{% endif %}</tr>
+{% if b %}<td title="{{ b.start }} to {{ b.end }}">{{ b.n }}</td><td>{{ fmt.pct(b.pump_rate) }}</td><td>{{ fmt.pct(b.dump_rate) }}</td><td>{{ fmt.pct(b.coverage_80) }}</td><td>{{ fmt.number(b.brier, 4) }}</td><td>{{ fmt.number(b.get("scenario_brier"), 4) }}</td><td>{{ fmt.number(b.baseline_brier, 4) }}</td>
+{% else %}<td colspan="7">Insufficient completed forecasts</td>{% endif %}</tr>
 {% endfor %}
 </tbody></table></div>
 </details>
@@ -153,7 +177,7 @@
 {% if intelligence is defined and intelligence %}
 <div><dt>Market intelligence</dt><dd>Open <a href="#market">Market</a> for venue-specific snapshots and the release calendar. These readings have separate timestamps. Only observations available before a forecast can enter its later research comparison.</dd></div>
 {% endif %}
-<div><dt>Sharp moves</dt><dd>The <a href="#market">Market</a> view shows the chance of touching a price at any point in a window. It uses past hourly moves adjusted for volatility, so its 24-hour range may differ from the daily forecast.</dd></div>
+<div><dt>Sharp moves</dt><dd>The <a href="#market">Market</a> view shows the chance of touching a price at any point in a window. Two separate regressions estimate upside and downside risk using recent trading ranges, returns and the UTC calendar. If there is too little history, past moves adjusted for volatility give an estimate without a warning.</dd></div>
 </dl>
 {% else %}
 <ol class="steps">
@@ -162,7 +186,7 @@
 <li class="step"><span class="n" aria-hidden="true">3</span><h3>Past performance</h3><p>We compare forecast ranges with the prices that followed. Sudden news can put prices well outside the range.</p></li>
 </ol>
 {% endif %}
-<p class="fine"><strong>Not financial advice.</strong> {% if not market %}Forecasts use the {{ t(about.forecast_time) }} close.{% endif %} The spot price comes from <span data-live-source>{{ price.source }}</span>. Your browser streams BTC/USD trades from Coinbase. “Live” means the trade is less than a second old by your device’s clock. If the stream drops, snapshots from {{ about.feeds }} show when they were fetched. {% if market %}<span data-local-help hidden>Run <code>candle dashboard --watch --open</code> to refresh the hourly forecasts and news.</span><span id="update-help" hidden>While this tab is visible, it checks for new forecasts and headlines every two minutes.</span>{% endif %}</p>
+<p class="fine"><strong>Not financial advice.</strong> {% if not market %}Forecasts use the {{ t(about.forecast_time) }} close.{% endif %} The spot price comes from <span data-live-source>{{ price.source }}</span>. Your browser streams BTC/USD trades from Coinbase, with Kraken and Bitstamp on standby. An alert follows the selected venue. Prices can differ across exchanges. “Live” means the trade is less than a second old by your device’s clock. If the stream drops, snapshots from {{ about.feeds }} show when they were fetched. {% if market %}<span data-local-help hidden>Run <code>candle dashboard --watch --open</code> to refresh the hourly forecasts and news.</span><span id="update-help" hidden>While this tab is visible, it checks for new forecasts and headlines every two minutes.</span>{% endif %}</p>
 </div>
 </section>
 
