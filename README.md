@@ -315,49 +315,51 @@ Prices are in USD (strictly, USDT); missing values are `null`; times are UTC ISO
 
 ### GitHub Pages
 
-[Candle](https://thedanielyuan.github.io/candle/) is public. Only the generated
-`index.html` goes into [the Pages repository](https://github.com/thedanielyuan/candle).
-Previous versions of that file remain in its Git history. The local launcher does
-not publish anything.
+The public [Candle repository](https://github.com/thedanielyuan/candle) holds the
+engine, tests and workflow on `main`, and historical data and numerical logs on
+`state`. [GitHub Pages](https://thedanielyuan.github.io/candle/) serves a validated
+Actions artifact containing just `index.html`. Generated HTML stays out of `main`.
+Local commands never publish. See the [operator cutover guide](docs/cutover.md)
+and [public history audit](docs/public-audit.md) before first setup.
 
-The [private refresh workflow](https://github.com/thedanielyuan/candle-engine/actions/workflows/refresh.yml)
-checks the site at 1 and 19 minutes past each hour, UTC. The second check is a
-backup. If the current hour is already published, the job skips the expensive
-work. Otherwise it updates forecasts, market readings and news together. The Mac
-can be off. A visible HTTPS tab checks the
-page's modification time every two minutes and reloads when a new copy is available.
-Live quotes still update separately. Leave the tab open for price alerts.
+The [refresh workflow](https://github.com/thedanielyuan/candle/actions/workflows/refresh.yml)
+checks for a current UTC forecast at 1 and 19 minutes past each hour. It runs on
+public `thedanielyuan/candle` from `main` only. An existing current-hour page skips
+the build. A visible HTTPS tab checks for an updated file every two minutes.
+Live quotes update separately. Leave the tab open for price alerts.
 
-GitHub can delay runs. Check the forecast's closing time before using the hourly
-outlook. Late runs cannot backfill the five-minute live evaluation window. If the
-current hourly close is missing or validation fails, the previous page stays up
-and the old forecasts show their expiry. A current spot quote does not mean a
-new forecast has been issued.
+[GitHub schedules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+can be delayed, dropped or disabled after 60 days without repository activity.
+Check forecast time separately from quote time. Late runs cannot backfill the
+five-minute live evaluation window. A missing hourly close, invalid page or failed
+state update prevents deployment and leaves the last good forecast in place.
 
 ### Operating the hosted dashboard
 
-- Use **Run workflow** on `main` to retry a refresh. Tick **Refresh even when
-  this hour is already published** to redeploy a change. A cold run rebuilds the
-  backtest. The workflow uses `--no-tsfm` to skip the optional Chronos comparison.
-  The four members of the daily ensemble are unchanged. Private runner time
-  counts towards the account's [GitHub Actions allowance](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
-- The private `state` branch holds the initial market history and the three
-  append-only logs. Local and hosted tracking continue independently after the
-  initial copy. The workflow caches the latest market data after each successful
-  refresh. It keeps separate backtests for runners that produce different
-  numerical results from the same initial data. Deleting a cache leaves the
-  logs intact.
-- Some hosted runners cannot fetch Binance futures funding rates. **Market →
-  Market signals → 8h funding** shows the last available timestamp and marks
-  readings older than 12 hours at forecast time as stale. The model treats a
-  reading as missing after three days. The spot market feed runs separately.
-- The private workflow checks `reports/site/index.html` with
-  [the publication validator](scripts/validate_pages.py) before committing it.
-  The `CANDLE_PAGES_KEY` secret is a write deploy key for the public repository
-  only. Pages serves the root of its `main` branch. Keep the engine repository
-  private and avoid committing generated reports to its main branch.
-- **Disable workflow** stops updates. The last public snapshot stays online
-  until you unpublish the site in the public repository's Pages settings.
+- Set **Settings → Pages → Source** to **GitHub Actions** and allow deployments
+  from `main` in the `github-pages` environment. Use only
+  [standard public runners](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+  and [public Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+  Leave cache storage at the included limit. The artifact expires after one day.
+  No deploy key, custom token or paid service is needed.
+- **Run workflow** on `main` with **Refresh even when this hour is already published**
+  to retry or roll out a change. The first run per repository or numerical profile
+  can take longer. Caches are disposable and scoped to the repository. The workflow
+  uses `--no-tsfm`, which skips the optional Chronos comparison.
+- The public `state` branch holds seed Parquet files and metadata under `data/raw`.
+  Under `artifacts` it tracks only `ledger.jsonl`, `shadow.jsonl` and
+  `intelligence.jsonl`. Use an audited copy of that branch. Never add local reports,
+  credentials or browser data. The [state check](scripts/stage_state.py) requires
+  unchanged byte prefixes and limits new text to model labels and timestamps. Review
+  its allowlist when changing versions or log formats. The workflow pushes normally
+  to `state` and fails on concurrent edits. Local logs remain independent.
+- Hourly raw data and compatible backtests have separate cache keys. Deleting
+  caches leaves the logs intact. Hosted runners can miss Binance futures funding.
+  **Market → Market signals → 8h funding** marks observations older than 12 hours
+  at forecast time as stale. The model treats them as missing after three days.
+- The [validator](scripts/validate_pages.py) checks freshness and content. Only
+  the deploy job gets Pages and OIDC write permissions. **Disable workflow** stops
+  new updates. The last successful snapshot remains available until unpublished.
 
 ### Page contents and local updates
 
