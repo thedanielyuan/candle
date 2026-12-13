@@ -82,8 +82,8 @@ def render_site(data: Mapping, *, live: Mapping | None = None, news: Mapping | N
     """The public page for ``data``: the price, where it is likely to be, and the track record.
 
     One self-contained file, like the report; it validates the same way and the same input always
-    gives byte-identical output.  Its only outside request is the live price, made by the visitor's
-    browser (see :data:`candle.report.site.PRICE_STREAM` and :data:`candle.report.site.PRICE_FEEDS`).
+    gives byte-identical output. The browser requests spot prices from the public streams
+    and fallback snapshot feeds in :mod:`candle.report.site`.
     """
     normalized = normalize(data)
     view = build_site_view(normalized)

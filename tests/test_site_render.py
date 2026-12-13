@@ -13,7 +13,7 @@ from importlib import resources
 import pytest
 
 from candle.report import render_site, sample_report_data, write_site
-from candle.report.site import PRICE_FEEDS, PRICE_STREAM
+from candle.report.site import PRICE_FEEDS, PRICE_STANDBYS, PRICE_STREAM
 from tests.helpers_report import NETWORK_JS, external_references, parse_html
 from tests.test_site_view import dollars, q_price
 
@@ -62,14 +62,14 @@ def test_well_formed_with_four_tabbed_sections(html):
 def outside_requests(html: str) -> list[str]:
     """What the page could ask for outside itself, other than its price feeds (empty when nothing else).
 
-    Allow one streaming connection and one fallback fetch call site across all scripts.
+    Allow one WebSocket constructor and one fallback fetch call site across all scripts.
     """
     found = []
     for finding in external_references(html):
         if finding.startswith("script uses "):
             continue  # counted below: every call, not only the first
         url = re.fullmatch(r"absolute URL '(.*)'", finding)
-        if not (url and (url.group(1) == PRICE_STREAM or url.group(1).startswith(FEED_ORIGINS))):
+        if not (url and (url.group(1) in (PRICE_STREAM, *PRICE_STANDBYS.values()) or url.group(1).startswith(FEED_ORIGINS))):
             found.append(finding)
     js = "\n".join(body for attrs, body in parse_html(html).scripts if attrs.get("type") != "application/json")
     allowed = ("fetch", "WebSocket")
@@ -83,7 +83,7 @@ def outside_requests(html: str) -> list[str]:
 
 def test_only_outside_requests_are_the_price_feeds(html):
     assert outside_requests(html) == []
-    assert "new window.WebSocket(config.stream)" in html
+    assert "new window.WebSocket(feed.url)" in html
 
 
 def test_the_request_check_sees_every_network_call(html):
@@ -96,10 +96,11 @@ def test_the_request_check_sees_every_network_call(html):
 
 def test_the_request_check_rejects_extra_or_unapproved_sockets(html):
     end = html.rindex("</script>")
-    extra = html[:end] + "new window.WebSocket(config.stream);" + html[end:]
+    extra = html[:end] + "new window.WebSocket(feed.url);" + html[end:]
     assert "script calls WebSocket 2 times" in outside_requests(extra)
-    other = PRICE_STREAM + ".example.org"
-    assert f"absolute URL {other!r}" in outside_requests(html.replace(PRICE_STREAM, other))
+    for stream in (PRICE_STREAM, *PRICE_STANDBYS.values()):
+        other = stream.replace("wss://", "wss://wrong.")
+        assert f"absolute URL {other!r}" in outside_requests(html.replace(stream, other))
 
 
 def test_page_script_hooks_are_present(html):
@@ -112,8 +113,9 @@ def test_page_script_hooks_are_present(html):
     scripts = {attrs.get("id"): js for attrs, js in page.scripts}
     config = json.loads(scripts["site-config"])
     assert config["stream"] == PRICE_STREAM
+    assert config["standbys"] == PRICE_STANDBYS
     assert set(config) == {
-        "origin", "originPrice", "spotPrice", "spotTime", "staleHours", "pollSeconds", "feeds", "stream"}
+        "origin", "originPrice", "spotPrice", "spotTime", "staleHours", "pollSeconds", "feeds", "stream", "standbys"}
     assert json.loads(scripts["hover-fan"])["points"]
     assert re.search(r'<figure class="chart" data-hover="fan"[^>]*>.*?<div class="tip"', html, re.S)
 

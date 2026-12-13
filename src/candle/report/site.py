@@ -18,13 +18,14 @@ from .charts import VARIANTS, FanChart, build_cone
 from .takeaways import beats_always_up, coverage_at
 from .view import daily_price, forecast_knots, time_ref
 
-#: Public BTC-USD ticker and heartbeat, subscribed to directly by the visitor's browser.
+#: Public BTC/USD trade streams, connected concurrently by the visitor's browser.
 PRICE_STREAM = "wss://ws-feed.exchange.coinbase.com"
+PRICE_STANDBYS = {"Kraken": "wss://ws.kraken.com/v2", "Bitstamp": "wss://ws.bitstamp.net"}
 #: Snapshot backups in order of preference when the stream is unavailable.
 PRICE_FEEDS: tuple[tuple[str, str], ...] = (
     ("Coinbase", "https://api.exchange.coinbase.com/products/BTC-USD/stats"),
+    ("Kraken", "https://api.kraken.com/0/public/Ticker?pair=XBTUSD"),
     ("CoinGecko", "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true"),
-    ("Binance", "https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT"),
 )
 #: Days of price history drawn before the forecast.
 SITE_HISTORY_DAYS = 90
@@ -333,10 +334,11 @@ def build_site_view(data: dict) -> dict:
             "spotTime": fmt.iso(spot["time"]),
             "staleHours": STALE_HOURS,
             "stream": PRICE_STREAM,
+            "standbys": PRICE_STANDBYS.copy(),
             "pollSeconds": POLL_SECONDS,
             "feeds": [list(feed) for feed in PRICE_FEEDS],
         },
     }
 
 
-__all__ = ["PRICE_FEEDS", "PRICE_STREAM", "TABS", "build_site_view", "horizon_label", "round_usd"]
+__all__ = ["PRICE_FEEDS", "PRICE_STREAM", "PRICE_STANDBYS", "TABS", "build_site_view", "horizon_label", "round_usd"]

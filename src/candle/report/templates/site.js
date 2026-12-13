@@ -29,9 +29,11 @@
       if (!coin || typeof coin !== "object") return null;
       price = num(coin.usd);
       change = num(coin.usd_24h_change) / 100;
-    } else if (name === "Binance") {
-      price = num(json.lastPrice);
-      change = num(json.priceChangePercent) / 100;
+    } else if (name === "Kraken") {
+      // Kraken's REST open is midnight UTC, so don't derive a rolling 24h change.
+      var pair = json.result && json.result.XXBTZUSD;
+      if (!pair || !Array.isArray(pair.c) || !Array.isArray(json.error) || json.error.length) return null;
+      price = num(pair.c[0]);
     }
     if (!(price > 0)) return null;
     return { price: price, change: isFinite(change) ? change : null };
@@ -262,11 +264,22 @@
   var pollMs = Math.max(10, num(config.pollSeconds) || 30) * 1000;
   var timeoutMs = 6000;
   var freshMs = 1000, silenceMs = 4000;
-  var socket = null, retryTimer, silenceTimer, expiryTimer, backupTimer;
-  var retryMs = 500, latest = null, streaming = false, paused = false;
+  const standbys = config.standbys || {};
+  const streams = [
+    {name: "Coinbase", url: config.stream, receive: coinbase, subscribe: [
+      {type: "subscribe", product_ids: ["BTC-USD"], channels: ["matches", "ticker", "heartbeat"]}
+    ]},
+    {name: "Kraken", url: standbys.Kraken, receive: kraken, subscribe: ["trade", "ticker"].map(channel =>
+      ({method: "subscribe", params: {channel, symbol: ["BTC/USD"], snapshot: channel === "ticker"}}))},
+    {name: "Bitstamp", url: standbys.Bitstamp, receive: bitstamp, subscribe: [
+      {event: "bts:subscribe", data: {channel: "live_trades_btcusd"}}
+    ]}
+  ].filter(feed => feed.url).map(feed => ({...feed, retryMs: 500, lastId: 0, lastMicros: 0}));
+  let selected = null, latest = null, expiryTimer, backupTimer, nextBackupAt = 0;
+  let paused = false, offline = false;
 
   function wanted() {
-    return !paused && (document.visibilityState !== "hidden" ||
+    return !paused && !offline && (document.visibilityState !== "hidden" ||
       document.querySelector('#alert-button[aria-pressed="true"]'));
   }
 
@@ -311,15 +324,20 @@
   // REST feeds can be cached and lack a trade timestamp. Never label one live,
   // fire an alert from it, or let a late response replace a streaming price.
   function backup() {
-    if (!wanted() || backupTimer || streaming || !window.fetch || !feeds.length) return;
-    var timer = backupTimer = setTimeout(function () {
+    if (!wanted() || backupTimer || selected || !window.fetch || !feeds.length) return;
+    // Intermittent live trades cancel outstanding snapshots. Keep the same
+    // request budget across those interruptions and across socket failures.
+    const wait = nextBackupAt - Date.now();
+    const timer = backupTimer = setTimeout(function () {
       backupTimer = null;
       backup();
-    }, pollMs);
-    loadPrice(feeds, browserFetch, timeoutMs).then(function (got) {
+    }, wait > 0 ? wait : pollMs);
+    if (wait > 0) return;
+    nextBackupAt = Date.now() + pollMs;
+    loadPrice(feeds, url => timer === backupTimer ? browserFetch(url) : null, timeoutMs).then(function (got) {
       if (!got || timer !== backupTimer || !wanted()) return;
       showPrice(got);
-      var fetched = Date.now();
+      const fetched = Date.now();
       status("Snapshot ·", fetched, false);
       statusEl.title = got.name + " snapshot fetched " + new Date(fetched).toISOString() + ". Trade time unknown.";
     });
@@ -330,99 +348,208 @@
     backupTimer = null;
   }
 
-  function expire() {
-    if (streaming) status("As of", latest.time, false);
+  function fresh(time) {
+    const age = Date.now() - time;
+    return age >= 0 && age < freshMs;
   }
 
-  function disconnect() {
-    clearTimeout(retryTimer);
-    clearTimeout(silenceTimer);
-    clearTimeout(expiryTimer);
-    expire();
-    streaming = false;
-    var old = socket;
-    socket = null;
-    if (old) old.close();
-  }
-
-  function failed() {
-    disconnect();
+  // Prefer a single venue while its price is fresh. A new primary trade
+  // takes over immediately, but no switch can move exchange time backwards.
+  function publish() {
     if (!wanted()) return;
-    backup();
-    retryTimer = setTimeout(connect, retryMs);
-    retryMs = Math.min(15000, retryMs * 2);
-  }
-
-  function watchConnection() {
-    clearTimeout(silenceTimer);
-    silenceTimer = setTimeout(failed, silenceMs);
-  }
-
-  function receive(event) {
-    var msg;
-    try { msg = JSON.parse(event.data); } catch (_) { return; }
-    if (!msg) return;
-    if (msg.type === "error") return failed();
-    if (msg.product_id !== "BTC-USD" || typeof msg.time !== "string") return;
-    var time = Date.parse(msg.time), age = Date.now() - time;
-    if (!isFinite(time) || age >= freshMs || age < -freshMs) return;
-    if (msg.type === "heartbeat") {
-      // The market can go quiet. A matching heartbeat keeps the socket open,
-      // but only an actual new trade can refresh the badge or trigger an alert.
-      if (streaming && msg.last_trade_id === latest.id) watchConnection();
-      if (streaming && msg.last_trade_id > latest.id) expire();
-      return;
+    for (const feed of streams) {
+      const quote = feed.pending;
+      if (quote && fresh(quote.time) && (!latest || quote.micros >= latest.micros)) {
+        feed.pending = null;  // A quote can be displayed and dispatched only once.
+        clearTimeout(expiryTimer);
+        stopBackup();
+        selected = feed;
+        latest = quote;
+        showPrice(quote);
+        status("Live ·", quote.time, true);
+        statusEl.title = feed.name + " BTC/USD · " + new Date(quote.time).toISOString();
+        expiryTimer = setTimeout(retire, quote.time + freshMs - Date.now());
+        document.dispatchEvent(new CustomEvent("candle-quote", {detail: quote}));
+        if (!wanted()) sync();  // A one-shot alert just disarmed in a hidden tab.
+        return;
+      }
+      if (feed === selected && fresh(latest.time)) break;
     }
-    if (msg.type !== "ticker" || !Number.isSafeInteger(msg.trade_id) || msg.trade_id <= 0) return;
-    if (latest && (msg.trade_id <= latest.id || time < latest.time)) return;
-    var quote = parseFeed("Coinbase", {last: msg.price, open: msg.open_24h});
-    if (!quote) return;
-
-    watchConnection();
-    stopBackup();
-    retryMs = 500;
-    streaming = true;
-    latest = {id: msg.trade_id, time: time, name: "Coinbase", price: quote.price, change: quote.change};
-    showPrice(latest);
-    status("Live ·", time, true);
-    statusEl.title = "Coinbase BTC/USD · " + new Date(time).toISOString();
-    clearTimeout(expiryTimer);
-    expiryTimer = setTimeout(expire, freshMs - Math.max(0, age));
-    document.dispatchEvent(new CustomEvent("candle-quote", {detail: latest}));
-    if (!wanted()) disconnect();  // A one-shot alert just disarmed in a hidden tab.
   }
 
-  function connect() {
-    if (!wanted() || socket) return;
-    if (!window.WebSocket || !config.stream) return backup();
-    var ws;
-    try { ws = new window.WebSocket(config.stream); } catch (_) { return failed(); }
-    socket = ws;
-    watchConnection();
+  function retire() {
+    clearTimeout(expiryTimer);
+    status("As of", latest.time, false);
+    selected = null;
+    publish();  // A newer trade may already be waiting on another socket.
+    if (!selected && wanted()) expiryTimer = setTimeout(backup, silenceMs - freshMs);
+  }
+
+  function disconnect(feed) {
+    clearTimeout(feed.retry);
+    clearTimeout(feed.watchdog);
+    clearTimeout(feed.ping);
+    feed.retry = null;
+    const old = feed.socket;
+    feed.socket = null;
+    feed.pending = null;
+    feed.open = null;
+    feed.seenId = null;
+    if (old) old.close();
+    if (selected === feed) retire();
+  }
+
+  function failed(feed) {
+    disconnect(feed);
+    if (!wanted()) return;
+    if (!streams.some(other => other.socket)) backup();
+    feed.retryAt = Date.now() + feed.retryMs;
+    feed.retry = setTimeout(() => connect(feed), feed.retryMs);
+    feed.retryMs = Math.min(15000, feed.retryMs * 2);
+  }
+
+  function watch(feed) {
+    clearTimeout(feed.watchdog);
+    // Coinbase and Kraken push heartbeats. Bitstamp expects a client ping
+    // on an idle connection. Allow one watchdog interval for the answer.
+    const pingMs = feed.receive === bitstamp && feed.subscribed ? 10000 : 0;
+    if (pingMs) {
+      clearTimeout(feed.ping);
+      feed.ping = setTimeout(function () {
+        try { feed.socket.send(JSON.stringify({event: "bts:heartbeat"})); }
+        catch (_) { failed(feed); }
+      }, pingMs);
+    }
+    feed.deadline = Date.now() + pingMs + silenceMs;
+    feed.watchdog = setTimeout(function () {
+      // A successfully opened but silent connection has already spent at
+      // least four seconds waiting. Reserve long backoff for failed handshakes.
+      if (feed.socket.readyState === 1) feed.retryMs = 500;
+      failed(feed);
+    }, pingMs + silenceMs);
+  }
+
+  // Both ISO feeds publish microseconds, which Date.parse alone truncates.
+  function microsUtc(stamp) {
+    const parts = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,6}))?Z$/.exec(stamp);
+    return parts ? Date.parse(parts[1] + "Z") * 1000 + Number((parts[2] || "").padEnd(6, "0")) : NaN;
+  }
+
+  // Trade IDs are strictly ordered within one venue. Keep these boundaries
+  // across retries, even if the next socket replays a recent trade.
+  function trade(feed, id, micros, rawPrice, rawSize, side) {
+    const price = num(rawPrice), time = Math.floor(micros / 1000);
+    if (!(price > 0) || !Number.isSafeInteger(id) || !Number.isSafeInteger(micros) ||
+        !fresh(time) || id <= feed.lastId || micros < feed.lastMicros) return;
+    feed.lastId = feed.seenId = id;
+    feed.lastMicros = micros;
+    feed.retryMs = 500;
+    watch(feed);
+    const change = feed.open > 0 ? price / feed.open - 1 : null;
+    const size = num(rawSize);
+    feed.pending = {id, time, micros, name: feed.name, price, change: Number.isFinite(change) ? change : null,
+                    size: size > 0 ? size : null, takerSide: side === "buy" || side === "sell" ? side : null};
+    publish();
+  }
+
+  function coinbase(feed, msg) {
+    if (msg.type === "error") return failed(feed);
+    if (msg.product_id !== "BTC-USD") return;
+    // Ticker updates can batch trades and include an initial snapshot.
+    // Only individual matches may update the live price or fire an alert.
+    if (msg.type === "ticker") {
+      feed.open = num(msg.open_24h);
+    } else if (msg.type === "last_match" && !feed.seenId && Number.isSafeInteger(msg.trade_id)) {
+      feed.seenId = msg.trade_id;
+    } else if (msg.type === "match" && typeof msg.time === "string") {
+      // Coinbase match.side identifies the resting maker.
+      const taker = msg.side === "sell" ? "buy" : msg.side === "buy" ? "sell" : null;
+      trade(feed, msg.trade_id, microsUtc(msg.time), msg.price, msg.size, taker);
+    } else if (msg.type === "heartbeat" && Number.isSafeInteger(msg.last_trade_id) &&
+               typeof msg.time === "string" && fresh(Date.parse(msg.time))) {
+      if (!feed.seenId) feed.seenId = msg.last_trade_id;
+      if (msg.last_trade_id === feed.seenId) watch(feed);
+      // A heartbeat ahead of our match stream signals a missed trade.
+      // Retire the price and let the watchdog reconnect if it never catches up.
+      if (selected === feed && msg.last_trade_id > feed.seenId) retire();
+    }
+  }
+
+  function kraken(feed, msg) {
+    if (msg.success === false) return failed(feed);
+    if (msg.channel === "heartbeat") return watch(feed);
+    if (!Array.isArray(msg.data)) return;
+    for (const row of msg.data) {
+      if (!row || row.symbol !== "BTC/USD") continue;
+      if (msg.channel === "ticker") {
+        feed.open = num(row.last) - num(row.change);
+      } else if (msg.channel === "trade" && msg.type === "update" && typeof row.timestamp === "string") {
+        trade(feed, row.trade_id, microsUtc(row.timestamp), row.price, row.qty, row.side);
+        if (!feed.socket) break;  // A hidden alert fired within a batch.
+      }
+    }
+  }
+
+  function bitstamp(feed, msg) {
+    if (msg.event === "bts:error" || msg.event === "bts:request_reconnect") return failed(feed);
+    if (msg.event === "bts:heartbeat" && msg.data && msg.data.status === "success") return watch(feed);
+    if (msg.channel !== "live_trades_btcusd") return;
+    if (msg.event === "bts:subscription_succeeded") {
+      feed.subscribed = true;
+      watch(feed);
+    } else if (msg.event === "trade" && msg.data) {
+      // Bitstamp's trade type does not explicitly identify the taker.
+      trade(feed, msg.data.id, num(msg.data.microtimestamp), msg.data.price, msg.data.amount, null);
+    }
+  }
+
+  function connect(feed) {
+    feed.retry = null;
+    if (!wanted() || feed.socket) return;
+    let ws;
+    try { ws = new window.WebSocket(feed.url); } catch (_) { return failed(feed); }
+    feed.socket = ws;
+    feed.subscribed = false;
+    watch(feed);
     ws.onopen = function () {
-      if (socket !== ws) return;
-      ws.send(JSON.stringify({type: "subscribe", product_ids: ["BTC-USD"], channels: ["ticker", "heartbeat"]}));
+      if (feed.socket !== ws) return;
+      try { for (const request of feed.subscribe) ws.send(JSON.stringify(request)); }
+      catch (_) { failed(feed); }
     };
-    ws.onmessage = function (event) { if (socket === ws) receive(event); };
-    ws.onerror = ws.onclose = function () { if (socket === ws) failed(); };
+    ws.onmessage = function (event) {
+      if (feed.socket !== ws || !wanted()) return;
+      let msg;
+      try { msg = JSON.parse(event.data); } catch (_) { return; }
+      if (msg) feed.receive(feed, msg);
+    };
+    ws.onerror = ws.onclose = function () { if (feed.socket === ws) failed(feed); };
   }
 
   function sync() {
     if (!wanted()) {
-      disconnect();
+      streams.forEach(disconnect);
+      clearTimeout(expiryTimer);
+      expiryTimer = null;
       stopBackup();
-    } else if (!socket) {
-      clearTimeout(retryTimer);
-      connect();
-    } else if (streaming && Date.now() - latest.time >= freshMs) {
-      expire();  // Timers may have been suspended in the background.
+      return;
     }
+    if (!window.WebSocket || !streams.length) return backup();
+    // On wake, timers may not have run for minutes. Expire first, then replace
+    // any stalled socket without waiting for its suspended timer to fire.
+    if (selected && !fresh(latest.time)) retire();
+    for (const feed of streams) {
+      if ((feed.socket && Date.now() >= feed.deadline) || (feed.retry && Date.now() >= feed.retryAt)) disconnect(feed);
+      if (!feed.socket && !feed.retry) connect(feed);
+    }
+    if (!selected && !expiryTimer) expiryTimer = setTimeout(backup, silenceMs);
   }
 
   if (priceEl && changeEl && statusEl) {
     document.addEventListener("visibilitychange", sync);
-    window.addEventListener("offline", function () { paused = true; sync(); });
-    window.addEventListener("online", function () { paused = false; sync(); });
+    document.addEventListener("resume", sync);
+    window.addEventListener("focus", sync);
+    window.addEventListener("offline", function () { offline = true; sync(); });
+    window.addEventListener("online", function () { offline = false; sync(); });
     window.addEventListener("pagehide", function () { paused = true; sync(); });
     window.addEventListener("pageshow", function (event) { if (event.persisted) { paused = false; sync(); } });
     // Allow the alert script to restore the armed state before checking a hidden tab.

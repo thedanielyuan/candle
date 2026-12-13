@@ -68,7 +68,7 @@ function load(storage = sessionStorage, end = null) {
   };
   new Function("document", "window", script)(doc, win);
   const button = el("alert-button");
-  const quote = (price,name="Feed") => doc["candle-quote"]({detail:{price,name}});
+  const quote = (price,name="Feed",time=Date.now()) => doc["candle-quote"]({detail:{price,name,time}});
   const submit = (up,down) => {
     el("alerts-above").value = up;
     el("alerts-below").value = down;
@@ -111,6 +111,25 @@ def test_alert_only_arms_on_valid_levels_and_observes_one_live_quote():
       assert.equal(notices.length, 0);
       el("alerts-dismiss").click();
       assert(el("alerts-banner").hidden && doc.title === "Candle" && store.size === 0);
+    """)
+
+
+def test_delayed_standby_and_pre_edit_trades_cannot_trigger_an_alert():
+    run_js("""
+      let now = Date.parse("2026-12-12T12:34:56Z");
+      Date.now = () => now;
+      let tab = load();
+      tab.submit("101", "");
+      now += 200;
+      tab.submit("102", "");
+      tab = load();
+      for (const time of [null, NaN, now - 1, now + 1]) tab.quote(103, "Kraken", time);
+      assert(tab.armed());
+      now += 1000;
+      tab.quote(103, "Kraken", now - 1000);
+      assert(tab.armed());
+      tab.quote(103, "Bitstamp", now - 999);
+      assert(!tab.armed() && tab.el("alerts-message").textContent.includes("Bitstamp"));
     """)
 
 

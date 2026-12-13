@@ -124,6 +124,7 @@
       above: above.value === "" ? null : Number(above.value),
       below: below.value === "" ? null : Number(below.value),
       desktop: desktop.checked && !!permitted(),
+      armedAt: Date.now(),
       hit: null
     };
     if (!valid(next)) {
@@ -136,12 +137,15 @@
 
   document.addEventListener("candle-quote", event => {
     const quote = event.detail;
-    if (!quote || !positive(quote.price)) return;
-    const time = new Date(quote.time ?? Date.now()).toISOString().slice(0, 19).replace("T", " ") + " UTC";
+    if (!quote || !positive(quote.price) || !Number.isFinite(quote.time)) return;
+    const age = Date.now() - quote.time;
+    if (age < 0 || age >= 1000) return;
+    const time = new Date(quote.time).toISOString().slice(0, 19).replace("T", " ") + " UTC";
     const source = typeof quote.name === "string" ? quote.name : "Live feed";
     const label = usd(quote.price) + " · " + source + " · " + time;
     if (byId("alerts-quote").textContent !== label) byId("alerts-quote").textContent = label;
-    if (!state || state.hit || !reached(state, quote.price)) return;
+    // A warm standby trade can predate the most recent edit to the alert.
+    if (!state || state.hit || quote.time < state.armedAt || !reached(state, quote.price)) return;
     update({...state, hit: {price: quote.price, source, time}});
     if (state.desktop === true && permitted()) {
       try {

@@ -37,12 +37,12 @@ def test_parse_feed_reads_each_provider(tmp_path):
     out = run_js(tmp_path, """done([
       site.parseFeed("Coinbase", {last: "46781.22", open: "47893.64", volume: "1.0"}),
       site.parseFeed("CoinGecko", {bitcoin: {usd: 46780, usd_24h_change: -2.28}}),
-      site.parseFeed("Binance", {lastPrice: "46784.00", priceChangePercent: "-2.274"}),
+      site.parseFeed("Kraken", {result:{XXBTZUSD:{c:["46784.00","1"]}},error:[]}),
       site.parseFeed("Coinbase", {last: "46781.22"}),
     ]);""")
     assert out[0] == pytest.approx({"price": 46781.22, "change": 46781.22 / 47893.64 - 1})
     assert out[1] == pytest.approx({"price": 46780, "change": -0.0228})
-    assert out[2] == pytest.approx({"price": 46784.0, "change": -0.02274})
+    assert out[2] == {"price": 46784.0, "change": None}
     assert out[3] == {"price": 46781.22, "change": None}  # no 24-hour figure: keep the price, hide the change
 
 
@@ -50,25 +50,27 @@ def test_parse_feed_rejects_junk(tmp_path):
     out = run_js(tmp_path, """
       const coinbase = [{}, {last: "0", open: "1"}, {last: "-5"}, {last: "abc"}, {last: ""}, {last: null}, null, "<html>", []];
       const coingecko = [{}, {bitcoin: {usd: 0}}, {bitcoin: {usd: "x"}}, {bitcoin: null}, "<html>", null];
-      const binance = [{}, {lastPrice: "-1"}, {lastPrice: "NaN"}, {lastPrice: null}, "<html>", null];
+      const kraken = [{}, {result:{XXBTZUSD:{c:["-1"]}},error:[]}, {result:{XXBTZUSD:{c:["NaN"]}},error:[]},
+                      {result:{XXBTZUSD:{c:["1"]}},error:["invalid"]}, {result:{XXBTZUSD:{c:"100"}},error:[]},
+                      {result:{XXBTZUSDT:{c:["1"]}},error:[]}, "<html>", null];
       done({
         coinbase: coinbase.map((j) => site.parseFeed("Coinbase", j)),
         coingecko: coingecko.map((j) => site.parseFeed("CoinGecko", j)),
-        binance: binance.map((j) => site.parseFeed("Binance", j)),
+        kraken: kraken.map((j) => site.parseFeed("Kraken", j)),
         unknown: site.parseFeed("Elsewhere", {last: "1", lastPrice: "1"}),
       });""")
-    assert all(v is None for v in out["coinbase"] + out["coingecko"] + out["binance"]), out
+    assert all(v is None for v in out["coinbase"] + out["coingecko"] + out["kraken"]), out
     assert out["unknown"] is None
 
 
 def test_load_price_falls_back_in_order_and_gives_up_quietly(tmp_path):
     out = run_js(tmp_path, """
       const ok = (json) => Promise.resolve({ok: true, json: () => Promise.resolve(json)});
-      const feeds = [["Coinbase", "u1"], ["CoinGecko", "u2"], ["Binance", "u3"]];
+      const feeds = [["Coinbase", "u1"], ["CoinGecko", "u2"], ["Kraken", "u3"]];
       const answers = {
         u1: () => Promise.reject(new Error("blocked")),
         u2: () => ok({bitcoin: {usd: 0}}),
-        u3: () => ok({lastPrice: "46784.00", priceChangePercent: "-2.274"}),
+        u3: () => ok({result:{XXBTZUSD:{c:["46784.00","1"]}},error:[]}),
       };
       const asked = [];
       const first = await site.loadPrice(feeds, (url) => { asked.push(url); return answers[url](); }, 1000);
@@ -81,7 +83,7 @@ def test_load_price_falls_back_in_order_and_gives_up_quietly(tmp_path):
       const noFetch = await site.loadPrice(feeds, () => { throw new TypeError("fetch is not defined"); }, 1000);
       const empty = await site.loadPrice([], () => ok({}), 1000);
       done({first, asked, html, refused, slow, offline, noFetch, empty});""")
-    assert out["first"] == pytest.approx({"name": "Binance", "price": 46784.0, "change": -0.02274})
+    assert out["first"] == {"name": "Kraken", "price": 46784.0, "change": None}
     assert out["asked"] == ["u1", "u2", "u3"]
     assert [out[k] for k in ("html", "refused", "slow", "offline", "noFetch", "empty")] == [None] * 6
 
