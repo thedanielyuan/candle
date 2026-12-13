@@ -11,6 +11,7 @@ LOGS = ("ledger", "shadow", "intelligence")
 _LABEL = re.compile(
     r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z|\d+(?:\.\d+)*"
     r"|(?:hourly_logit|hourly_direction|intraday)_v\d+|final"
+    r"|1-amazon--chronos-3-mini-level-ctx512"
     r"|High volatility|Bullish|Bearish|Sideways|Unknown|No clear signal|Up|Down"
 )
 _FIELD = re.compile(r"[a-z0-9_]{1,48}")

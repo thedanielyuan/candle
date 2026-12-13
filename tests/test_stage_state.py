@@ -21,6 +21,7 @@ def append(root: Path, name: str, data: bytes):
 
 def test_stage_only_the_three_public_logs(logs):
     append(logs, "shadow", b'{"format":1,"signal":"No clear signal","origin":"2026-12-13T05:00:00Z"}\n')
+    append(logs, "ledger", b'{"format":1,"model_versions":{"chronos":"1-amazon--chronos-3-mini-level-ctx512"}}\n')
     (logs / "artifacts" / "other.txt").write_text("ignore")
     stage(logs)
     stage(logs)
