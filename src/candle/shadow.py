@@ -192,7 +192,7 @@ def _outcomes(records: list[dict], hourly: pd.DataFrame, cutoff: pd.Timestamp) -
                 d = direction[h]
                 actual = close[stop - 1]
                 row.update(
-                    up=actual > price, nonflat=actual != price, prob=d["prob_up"],
+                    up=actual > price, nonflat=actual != price, prob=d["prob_up"], signal=d["signal"],
                     reversal=d["reversal_up"], baseline=d["baseline_up"],
                     inside=d["lo_80"] <= actual <= d["hi_80"],
                     interval_score=_interval_score(d["lo_80"], d["hi_80"], actual),
@@ -225,6 +225,10 @@ def _metrics(rows: list[dict]) -> dict:
     nonflat = np.array([r["nonflat"] for r in done], dtype=bool)
     reversal = np.array([r["reversal"] for r in done], dtype=bool)
     hit = np.where(prob == 0.5, 0.5, (prob > 0.5) == up)
+    # The issued verdict can abstain even at high odds. Score the recorded side.
+    signals = np.array([r["signal"] for r in done], dtype=str)
+    called = nonflat & np.isin(signals, ("Up", "Down"))
+    correct = (signals == "Up") == up
     strong = nonflat & ((prob >= CONFIDENCE) | (prob <= 1 - CONFIDENCE))
     loss, reference = (prob - up) ** 2, (baseline - up) ** 2
     paired = [r for r in done if "baseline_interval_score" in r]
@@ -240,6 +244,8 @@ def _metrics(rows: list[dict]) -> dict:
         "baseline_interval_score": _mean(np.array([r["baseline_interval_score"] for r in paired])),
         "baseline_coverage_80": _mean(np.array([r["baseline_inside"] for r in paired])),
         "coverage_80": _mean(np.array([r["inside"] for r in done])),
+        "signal_n": int(called.sum()), "signal_hit_rate": _mean(correct[called]),
+        "signal_coverage": _mean(called[nonflat]),
         "strong_n": int(strong.sum()), "strong_hit_rate": _mean(hit[strong]),
         "strong_coverage": _mean(strong[nonflat]), "reliability": reliability(prob, up),
         "touch_n": len(touches),

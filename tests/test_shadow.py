@@ -106,6 +106,46 @@ def test_missing_or_broken_bars_never_shorten_a_path(tmp_path):
         assert four["missing"] == day["missing"] == 1
 
 
+def test_issued_calls_score_the_saved_side_separately_from_raw_odds(tmp_path):
+    path = tmp_path / "shadow.jsonl"
+    bars = _bars()
+    cases = [
+        (100, .57, "Up"),               # correct at 101
+        (101, .35, "No clear signal"),  # strong odds, abstained at 100
+        (100, .57, "Up"),               # flat, excluded
+        (100, .43, "Down"),             # correct at 95
+        (95, .45, "Down"),              # wrong at 100
+    ]
+    for i, (price, p, signal) in enumerate(cases):
+        origin = ORIGIN + i * HOUR
+        d, _ = _forecasts(origin, price)
+        d["model"] = "hourly_direction_v3"
+        d["horizons"] = d["horizons"][:1]
+        d["horizons"][0].update(prob_up=p, signal=signal)
+        record_and_score(path, d, None, bars, origin)
+    first = score(path, bars, ORIGIN + 5 * HOUR)["horizons"][0]
+    for row in (first, first["recent"], first["by_regime"]["Bullish"]):
+        assert row["n_direction"] == 4
+        assert row["signal_n"] == 3
+        assert row["signal_hit_rate"] == pytest.approx(2 / 3)
+        assert row["signal_coverage"] == .75
+        assert row["strong_n"] == 1 and row["strong_hit_rate"] == 1
+        assert row["strong_coverage"] == .25
+
+
+def test_saved_abstention_is_never_replaced_by_raw_odds(tmp_path):
+    path = tmp_path / "shadow.jsonl"
+    d, _ = _forecasts()
+    d["horizons"][0].update(prob_up=.65, signal="No clear signal")
+    d["horizons"][1].update(prob_up=.70, signal="Down")
+    record_and_score(path, d, None, _bars(), ORIGIN)
+    first, four, day = score(path, _bars(), ORIGIN + 4 * HOUR)["horizons"]
+    assert first["signal_n"] == first["signal_coverage"] == 0
+    assert first["signal_hit_rate"] is None and first["strong_hit_rate"] == 1
+    assert four["signal_hit_rate"] == 1 and four["strong_hit_rate"] == 0
+    assert day["signal_n"] == 0 and day["signal_coverage"] is None
+
+
 def test_no_late_early_or_backfilled_forecasts(tmp_path):
     path = tmp_path / "shadow.jsonl"
     for offset in ("-1s", "301s", "1h", "1d"):

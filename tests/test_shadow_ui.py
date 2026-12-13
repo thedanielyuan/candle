@@ -108,6 +108,27 @@ def test_direction_origin_must_match_the_forecast(hourly_dashboard):
         render_site(report, live={**live, "direction": other})
 
 
+def test_live_table_prefers_issued_signals_and_preserves_legacy_scores(hourly_dashboard):
+    report, live = hourly_dashboard
+    shadow = copy.deepcopy(live["shadow"])
+    row = shadow["horizons"][0]
+    row.update(n=50, pending=0, hit_rate=.52, always_up_hit_rate=.5, reversal_hit_rate=.5,
+               coverage_80=.8, brier=.249, baseline_brier=.25, strong_n=7, strong_hit_rate=3 / 7)
+
+    def live_scores():
+        text = parse_html(render_site(report, live={**live, "shadow": shadow})).text
+        return text.split("Live hourly forecasts")[1].split("Historical hourly forecasts")[0]
+
+    assert "42.9%" in live_scores()
+    shadow["model"] = "hourly_direction_v3"
+    assert "42.9%" not in live_scores()
+    row.update(signal_n=3, signal_hit_rate=2 / 3)
+    text = live_scores()
+    assert "66.7%" in text and "42.9%" not in text
+    row.update(signal_n=0, signal_hit_rate=None)
+    assert "42.9%" not in live_scores()
+
+
 def test_recent_scores_only_appear_for_a_distinct_sample(hourly_dashboard):
     report, live = hourly_dashboard
     shadow = copy.deepcopy(live["shadow"])

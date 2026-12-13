@@ -6,8 +6,9 @@
 <td>{{ fmt.pct(result.hit_rate) }}</td>
 <td>{{ fmt.pct(result.always_up_hit_rate) }}</td>
 <td>{{ fmt.pct(result.reversal_hit_rate) }}</td>
-<td>{{ fmt.count(result.get("strong_n" if live else "signal_n")) }}</td>
-<td>{{ fmt.pct(result.get("strong_hit_rate" if live else "signal_hit_rate")) }}</td>
+{% set legacy = live and "signal_n" not in result and shadow.get("model") != "hourly_direction_v3" %}
+<td>{{ fmt.count(result.get("strong_n" if legacy else "signal_n")) }}</td>
+<td>{{ fmt.pct(result.get("strong_hit_rate" if legacy else "signal_hit_rate")) }}</td>
 <td>{{ fmt.pct(result.coverage_80) }}</td>
 <td>{{ fmt.number(result.brier, 4) }}</td>
 <td>{{ fmt.number(result.baseline_brier, 4) }}</td>
@@ -45,7 +46,7 @@
 
 <details class="test-detail hourly-record" open>
 <summary>Hourly accuracy · Experimental</summary>
-<p>Direction scores the more likely outcome on every move, including forecasts with no clear signal. Signal hits show accuracy on forecasts with at least 60% in either direction. Both exclude unchanged closes. Reversal predicts the opposite of the preceding move over the same window.</p>
+<p>Direction scores the more likely outcome on every move, including forecasts with no clear signal. Live signal hits measure accuracy only when the model issued an Up or Down call. Both exclude unchanged closes. Reversal predicts the opposite of the preceding move over the same window.</p>
 <p>Lower Brier scores mean smaller probability errors. The baseline uses the share of upward moves in the training data. “80% held” counts closes inside the estimated range.</p>
 {% if shadow %}
 {{ score_table("Live hourly forecasts", shadow.horizons, "live") }}
@@ -79,7 +80,7 @@
 <p>Live hourly results unavailable.</p>
 {% endif %}
 {% if direction %}
-{{ score_table("Historical hourly forecasts", direction.horizons, "history") }}
+{{ score_table("Historical hourly forecasts" + (" · previous model" if outlook else ""), direction.horizons, "history") }}
 {% if direction.get("previous_model") %}
 <h3>Change from the previous model</h3>
 <div class="score-wrap" tabindex="0" role="region" aria-label="Hourly model comparison">
