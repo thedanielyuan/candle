@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808">
+<title>Horizon · Candle</title>
+<style>
+:root{
+  color-scheme:dark;
+  --paper:#080808;--white:#f8f6f1;--quiet:#a09e9b;--line:#fff2;
+  --amber:#ff802e;--peach:#ffb577;--mint:#77e3b6;--rose:#ff928a;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --side:max(5.8vw, (100vw - 1450px) / 2);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--white);font:15px/1.38 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,p,figure{margin:0}
+button{font:inherit;cursor:pointer;background:none;border:0;padding:0;color:inherit}
+button:focus-visible,svg:focus-visible{outline:2px solid var(--amber);outline-offset:4px}
+button:hover{color:white}
+[hidden]{display:none!important}
+.mono, .eyebrow{font:12px/1.3 var(--mono)}
+.eyebrow{font-size:11px;letter-spacing:.115em;text-transform:uppercase;color:var(--quiet)}
+.mint{color:var(--mint)}
+.rose{color:var(--rose)}
+header, .identity, .stamp, .ticker, .change, .times, .switch, .outlook, .risk-title, .event, footer{display:flex;align-items:center}
+header{height:80px;margin:0 var(--side);justify-content:space-between;border-bottom:1px solid var(--line)}
+.identity{gap:9px;font-weight:650;font-size:28px;letter-spacing:-1.45px;line-height:1}
+.identity svg{width:33px;height:33px}
+.identity .eyebrow{padding:2px 0 2px 20px;margin-left:11px;border-left:1px solid var(--line);letter-spacing:.19em}
+.stamp{gap:10px;color:#c0bdb8;font-size:12px}
+.stamp svg{color:var(--peach)}
+.stamp time{margin-left:3px}
+.info{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid #fff3;border-radius:50%;margin-left:14px}
+.info svg{color:#c8c5c1}
+.info:hover{border-color:var(--amber)}
+main{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"price outlook" "chart chart" "risk risk";isolation:isolate}
+.price{grid-area:price;margin:clamp(32px,5vh,58px) 10px 0 var(--side)}
+.ticker{gap:10px;font-weight:550;font-size:21px;letter-spacing:-.035em}
+.coin{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--amber);color:#200e00;font:700 19px Arial;transform:rotate(13deg)}
+.ticker .mono{color:var(--quiet);letter-spacing:.02em}
+h1{font-size:clamp(70px,7.55vw,115px);font-weight:525;line-height:1.06;letter-spacing:-.069em;margin:10px 0 12px;font-variant-numeric:proportional-nums}
+h1 small{font-size:.61em;color:#c6c1ba;letter-spacing:-.06em}
+.change{gap:10px;color:var(--quiet);font-size:14px}
+.change b{font-weight:550;font-size:16px;letter-spacing:-.02em}
+.change i{width:1px;height:12px;background:var(--line);margin:0 4px}
+.outlook{grid-area:outlook;gap:clamp(18px,2vw,34px);justify-self:end;align-self:center;margin:clamp(34px,5vh,58px) var(--side) 0 0}
+#dial{width:clamp(142px,13.3vw,205px);flex-shrink:0;overflow:visible}
+.dial-value{fill:var(--white);font-size:38px;font-weight:550;letter-spacing:-.065em}
+.dial-side{fill:var(--peach);font:12px var(--mono);letter-spacing:.115em}
+.reading{width:clamp(267px,24vw,370px)}
+.times{gap:18px;color:var(--quiet)}
+.switch{gap:2px;padding:3px;background:#191918;border:1px solid #ffffff10;border-radius:100px}
+.switch button{border-radius:100px;min-width:50px;font:550 13px/30px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+.switch button[aria-pressed=true]{color:#1c0b00;background:var(--amber);box-shadow:0 0 12px #ff730023}
+.reading h2{font-weight:550;font-size:clamp(24px,2.17vw,36px);letter-spacing:-.043em;line-height:1.1;margin:17px 0 9px}
+.reading p{color:#b7b4af;font-size:clamp(14px,1.09vw,17px);line-height:1.5;letter-spacing:-.01em}
+.landscape{grid-area:chart;position:relative;z-index:-1;margin:0 0 24px;height:clamp(285px,35.5vh,475px)}
+#mountains{display:block;width:100%;height:100%;overflow:visible;touch-action:pan-y pinch-zoom;cursor:crosshair;user-select:none}
+#mountains text{font:11px var(--mono);fill:#9b9895;letter-spacing:.025em}
+#mountains .point{fill:#f3e2d1;font-size:12px;letter-spacing:.02em}
+#mountains .latest{fill:var(--peach);font-weight:600}
+#mountains .orbit{transform-box:fill-box;transform-origin:center;animation:spin 26s linear infinite}
+#mountains .wave{animation:wave 4s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes wave{50%{opacity:.48}}
+#readout{position:absolute;top:3%;pointer-events:none;border:1px solid #fcaa684d;padding:10px 12px;color:#c9c4bf;background:#17130ffc;box-shadow:0 6px 30px #0007;border-radius:9px;font:11.5px/1.4 var(--mono)}
+#readout b{display:block;margin-top:4px;color:var(--white);font:550 18px/1.1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+.risk{grid-area:risk;margin:0 var(--side)}
+.risk-title,footer{justify-content:space-between;gap:10px}
+.risk-title{padding:18px 0 14px}
+.risk h2{font-size:24px;font-weight:550;letter-spacing:-.036em}
+.risk-title h2 span{color:var(--quiet);font-weight:400}
+#threshold{color:#b8b6b2;font-size:13px}
+#threshold::before{display:inline-block;content:"";width:6px;height:6px;background:#aaa6a0;border-radius:50%;vertical-align:middle;margin:0 9px 2px 0}
+#threshold.warn::before{background:var(--amber)}
+table{width:100%;border-collapse:collapse;text-align:left}
+thead{color:var(--quiet)}
+th{font:11px/1.4 var(--mono);letter-spacing:.09em;text-transform:uppercase;padding:0 0 10px}
+tbody tr{border-top:1px solid var(--line)}
+td{padding:15px 0;font-size:18px;letter-spacing:-.025em}
+th:nth-child(n+4),td:nth-child(n+4){text-align:right}
+td:nth-child(1){width:22%}
+td:nth-child(2){width:17%}
+td:nth-child(3){width:30%}
+td:nth-child(4){width:13%}
+.event{gap:12px;font-size:21px;font-weight:525}
+.event svg{width:24px;height:24px}
+.event span{color:var(--tone);font-weight:450}
+tr.pump{--tone:var(--mint)}
+tr.dump{--tone:var(--rose)}
+.chance{display:flex;align-items:center;gap:28px}
+.chance b{font-size:28px;font-weight:525;letter-spacing:-.04em;line-height:1;width:86px;text-align:right}
+.meter{height:14px;position:relative;flex:1;max-width:240px;background:linear-gradient(to right,var(--tone) var(--chance),#333432 var(--chance));mask:repeating-linear-gradient(to right,#000 0 3px,transparent 3px 6px)}
+.count{font:11px var(--mono);letter-spacing:0;color:#a9a6a1;margin-right:10px}
+.replay{color:var(--quiet);font-size:13px;border-top:1px solid var(--line);padding:16px 0 0}
+footer{color:#96918a;font-size:12px;margin:23px var(--side) 20px}
+footer button{color:#c4c1ba}
+dialog{width:min(510px,90vw);max-height:85svh;background:#121211;color:var(--white);padding:27px;border:1px solid #fff3;border-radius:18px}
+dialog::backdrop{background:#000a;backdrop-filter:blur(7px)}
+dialog h2{font-size:25px;font-weight:550;letter-spacing:-.03em}
+dialog p{margin-top:18px;color:#cac7c3}
+dialog b{color:var(--peach);font-weight:550}
+dialog button{position:absolute;right:18px;top:17px;width:32px;height:32px;font-size:25px}
+@media(max-width:1080px){
+  :root{--side:4vw}
+  .outlook{gap:14px}.reading{width:248px}#dial{width:125px}
+  .times{gap:9px}.switch button{min-width:43px}
+  .count{display:none}.event{gap:8px;font-size:18px}.chance{gap:15px}
+}
+@media(max-width:850px){
+  :root{--side:5vw}
+  main{grid-template-columns:100%;grid-template-areas:"price" "chart" "outlook" "risk"}
+  header{height:64px}
+  .identity{font-size:24px}.identity svg{width:28px;height:28px}
+  .price{margin:26px var(--side) 0}
+  .landscape{height:clamp(215px,31vh,290px);margin:0 0 16px}
+  .outlook{width:calc(100% - 2 * var(--side));margin:0 var(--side);padding:21px 0;border-block:1px solid var(--line);gap:20px}
+  #dial{width:140px}.reading{width:auto;flex:1}.reading h2{margin:11px 0 5px}.times{gap:14px}
+  .risk-title{padding:19px 0 14px}
+  td{font-size:16px}.event{gap:6px;font-size:16px}.event svg{width:18px;height:18px}
+  .chance b{font-size:21px;width:auto}.meter{display:none}
+  td:nth-child(1){width:26%}td:nth-child(2){width:17%}td:nth-child(3){width:19%}td:nth-child(4){width:16%}
+}
+@media(max-width:590px){
+  header{height:57px}.identity{font-size:22px;gap:5px}.identity svg{width:25px}
+  .identity .eyebrow,.stamp>svg{display:none}
+  .stamp{display:grid;grid-template-columns:auto auto;gap:0 9px;text-align:right;font-size:10.5px}
+  .stamp>span{color:#aba8a4}.stamp time{grid-row:2}
+  .info{grid-column:2;grid-row:1/3;margin:0;width:30px;height:30px}
+  .price{margin-top:20px}.ticker{font-size:17px;gap:7px}.coin{font-size:16px;width:21px;height:21px}
+  .ticker .mono{font-size:11px}
+  h1{font-size:clamp(46px,15.8vw,77px);margin:7px 0 6px}
+  .change{font-size:12px;gap:7px}.change b{font-size:13px}
+  .landscape{height:clamp(185px,24vh,248px);margin:0 0 12px}
+  #mountains text{font-size:9px}#mountains .point{font-size:10.5px}
+  .outlook{padding:15px 0;gap:12px}
+  #dial{width:clamp(95px,28vw,130px)}
+  .times{gap:10px;flex-wrap:wrap}
+  .times .mono{font-size:10.5px}
+  .switch button{min-width:36px;font-size:12px;line-height:25px}
+  .reading h2{font-size:21px;line-height:1.2;margin:9px 0 5px}
+  .reading p{font-size:13px;line-height:1.4}
+  .risk h2{font-size:19px}
+  .risk-title{padding:15px 0 12px}
+  #threshold{font-size:11px}
+  #threshold::before{margin-right:6px}
+  th{font-size:9.5px;letter-spacing:.04em;padding-bottom:6px}
+  .event{font-size:15px;gap:4px}.event svg{width:16px}
+  .event span{font-size:13px}
+  td{padding:10px 0;font-size:15px}
+  td:nth-child(1){width:34%}td:nth-child(3){width:22%}td:nth-child(4){width:16%}
+  .chance b{font-size:20px}
+  table tr>*:nth-child(2){display:none}
+  .replay{font-size:11px;line-height:1.45;padding-top:10px}
+  footer{font-size:11px;gap:12px;margin:14px var(--side)}
+  footer button{flex-shrink:0}
+}
+@media(max-width:365px){
+  .event svg{display:none}
+  .times{gap:7px}.switch button{min-width:33px}
+  .reading p{font-size:12px}
+  #threshold::before{display:none}
+  .times .mono{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="identity">
+    <svg viewBox="0 0 36 36" aria-hidden="true" fill="none">
+      <defs><linearGradient id="mark" x1="0" x2=".2" y1="0" y2="1"><stop stop-color="#ffd197"/><stop offset=".43" stop-color="#ff8d38"/><stop offset="1" stop-color="#ff5d00"/></linearGradient></defs>
+      <path d="M1 21a17 17 0 1 1 34 0Z M2 24H34L31 28H5Z M8 31H28Q18 38 8 31" fill="url(#mark)"/>
+      <path d="M4 21Q18 9 33 15M12 21Q25 13 34 18" stroke="#080808" stroke-width="1.6"/>
+    </svg>
+    candle<span class="eyebrow">Horizon</span>
+  </div>
+  <div class="stamp mono">
+    <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="9" cy="9" r="7.5"/><path d="M9 4v5l3 2"/></svg>
+    <span>Snapshot</span><time id="stamp"></time>
+    <button type="button" class="info" aria-label="About this snapshot" onclick="document.querySelector('dialog').showModal()">
+      <svg width="17" height="17" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><circle cx="9" cy="4" r="1.2"/><path d="M8 7h2v8H8z"/></svg>
+    </button>
+  </div>
+</header>
+<main>
+  <section class="price">
+    <div class="ticker"><span class="coin" aria-hidden="true">₿</span>Bitcoin <span class="mono">BTC/USDT</span></div>
+    <h1 id="price" aria-label="Bitcoin price"></h1>
+    <div class="change"><b id="move"></b>in 24h<i></i>7 days of hourly closes</div>
+  </section>
+  <section class="outlook" aria-label="Closing forecast">
+    <svg id="dial" role="img" viewBox="0 0 200 191"></svg>
+    <div class="reading">
+      <div class="times">
+        <div class="switch" role="group" aria-label="Forecast horizon">
+          <button data-hours="1" aria-pressed="false">1h</button>
+          <button data-hours="4" aria-pressed="true">4h</button>
+          <button data-hours="24" aria-pressed="false">24h</button>
+        </div>
+        <span id="end" class="mono"></span>
+      </div>
+      <div aria-live="polite">
+        <h2 id="lean"></h2>
+        <p id="reason"></p>
+      </div>
+    </div>
+  </section>
+  <figure class="landscape" aria-label="Seven days of hourly Bitcoin closing prices">
+    <svg id="mountains" role="img" tabindex="0"></svg>
+    <div id="readout" role="status" aria-live="polite" hidden></div>
+  </figure>
+  <section class="risk" aria-labelledby="risk-title">
+    <div class="risk-title">
+      <h2 id="risk-title">Sharp moves <span id="window"></span></h2>
+      <div id="threshold"></div>
+    </div>
+    <table>
+      <thead><tr><th>Move</th><th>Price touch</th><th>Chance</th><th>Hits</th><th>False alarms</th></tr></thead>
+      <tbody id="odds"></tbody>
+    </table>
+    <p class="replay" id="replay"></p>
+  </section>
+</main>
+<footer>
+  <span>Binance BTCUSDT · Experimental estimates</span>
+  <button type="button" onclick="document.querySelector('dialog').showModal()">How it works ↗</button>
+</footer>
+<dialog aria-labelledby="about">
+  <button type="button" onclick="this.closest('dialog').close()" aria-label="Close">×</button>
+  <h2 id="about">About this snapshot</h2>
+  <p id="timing"></p>
+  <p><b>Direction</b> estimates the chance of closing higher or at or below the reference price. Only probabilities of 60% or more qualify as a clear signal.</p>
+  <p id="model"></p>
+  <p id="quality"></p>
+  <p><b>Sharp moves</b> count a touch at any time before the deadline. A pump and a dump can both occur. The names refer to price changes alone.</p>
+  <p id="warnings"></p>
+  <p>The historical replay informed model design. Future performance can differ. This snapshot is for research only.</p>
+</dialog>
+<script type="application/json" id="snapshot">{"market":{"as_of":"2026-12-13T14:00:00Z","price":47883.74,"change_1h":0.0024506622608060358,"change_4h":-0.006784781181991439,"buyer_share_4h":0.4886121939445986,"change_24h":0.0007124399029041495,"change_7d":0.03965559430196852,"high_24h":48745.12,"low_24h":47405.13,"volume_btc_24h":15575.58973,"volume_ratio":0.6159052571689498,"history":{"7D":[[1796565600,46057.31],[1796569200,45990.79],[1796572800,46416.87],[1796576400,46689.86],[1796580000,46458.28],[1796583600,46072.24],[1796587200,46689.63],[1796590800,46786.2],[1796594400,46526.47],[1796598000,45808.4],[1796601600,46428.74],[1796605200,46201.72],[1796608800,46600.0],[1796612400,47248.42],[1796616000,47201.6],[1796619600,47517.21],[1796623200,47833.78],[1796626800,48118.4],[1796630400,47879.16],[1796634000,48578.07],[1796637600,48091.56],[1796641200,47611.46],[1796644800,47599.32],[1796648400,46883.28],[1796652000,46619.14],[1796655600,46528.33],[1796659200,47614.25],[1796662800,47466.1],[1796666400,47316.73],[1796670000,47469.88],[1796673600,47653.34],[1796677200,47672.08],[1796680800,47688.08],[1796684400,47696.31],[1796688000,47428.06],[1796691600,46956.55],[1796695200,46882.99],[1796698800,46831.35],[1796702400,47060.99],[1796706000,47311.64],[1796709600,47556.2],[1796713200,47606.1],[1796716800,47614.38],[1796720400,47803.28],[1796724000,47528.21],[1796727600,47568.59],[1796731200,47874.96],[1796734800,47632.37],[1796738400,47633.11],[1796742000,46694.41],[1796745600,46371.88],[1796749200,46286.42],[1796752800,46924.12],[1796756400,47629.88],[1796760000,47684.17],[1796763600,47505.28],[1796767200,47447.59],[1796770800,47564.25],[1796774400,47328.08],[1796778000,47370.88],[1796781600,47724.78],[1796785200,47035.1],[1796788800,47441.34],[1796792400,47557.98],[1796796000,47566.76],[1796799600,47618.66],[1796803200,48267.71],[1796806800,48533.82],[1796810400,48180.72],[1796814000,48575.02],[1796817600,48582.57],[1796821200,49619.82],[1796824800,49609.62],[1796828400,50576.48],[1796832000,50577.87],[1796835600,50686.7],[1796839200,50794.9],[1796842800,50919.22],[1796846400,49916.86],[1796850000,50153.78],[1796853600,50013.64],[1796857200,50366.9],[1796860800,50433.05],[1796864400,49729.13],[1796868000,48863.8],[1796871600,48930.19],[1796875200,48896.06],[1796878800,48816.04],[1796882400,48662.41],[1796886000,48840.14],[1796889600,48477.46],[1796893200,47625.01],[1796896800,47785.85],[1796900400,47917.95],[1796904000,48240.18],[1796907600,48242.28],[1796911200,48149.79],[1796914800,47881.34],[1796918400,47240.03],[1796922000,47585.71],[1796925600,47506.5],[1796929200,47430.58],[1796932800,47495.26],[1796936400,47336.85],[1796940000,47358.46],[1796943600,46972.14],[1796947200,46920.25],[1796950800,47352.51],[1796954400,47252.37],[1796958000,46755.6],[1796961600,46646.38],[1796965200,46692.68],[1796968800,46614.82],[1796972400,46849.13],[1796976000,46304.68],[1796979600,46515.2],[1796983200,46865.01],[1796986800,46843.1],[1796990400,46946.51],[1796994000,46755.92],[1796997600,46583.18],[1797001200,45721.52],[1797004800,46707.93],[1797008400,46743.4],[1797012000,46988.05],[1797015600,46811.36],[1797019200,46649.71],[1797022800,46523.07],[1797026400,46733.65],[1797030000,46778.48],[1797033600,46962.88],[1797037200,47184.01],[1797040800,47473.68],[1797044400,47406.06],[1797048000,47467.89],[1797051600,47581.56],[1797055200,47476.56],[1797058800,47582.67],[1797062400,47491.45],[1797066000,47571.04],[1797069600,47645.78],[1797073200,47717.0],[1797076800,47667.97],[1797080400,47749.01],[1797084000,47849.65],[1797087600,48018.18],[1797091200,48098.46],[1797094800,47987.65],[1797098400,47893.87],[1797102000,47673.33],[1797105600,47781.7],[1797109200,47813.29],[1797112800,48007.11],[1797116400,48045.62],[1797120000,47625.38],[1797123600,47740.48],[1797127200,47885.56],[1797130800,47949.89],[1797134400,47964.49],[1797138000,48104.95],[1797141600,48437.21],[1797145200,48364.11],[1797148800,48656.86],[1797152400,48241.74],[1797156000,48210.84],[1797159600,47690.01],[1797163200,47682.11],[1797166800,47766.68],[1797170400,47883.74]]},"signals":{"funding":{"value":-2.2e-06,"as_of":"2026-12-13T08:01:00Z","stale":false},"dvol":{"value":67.03,"as_of":"2026-12-13T14:00:00Z","stale":false},"fng":{"value":7.0,"as_of":"2026-12-13T01:00:00Z","stale":false}},"exchange":"Binance BTCUSDT"},"direction":{"origin":"2026-12-13T14:00:00Z","model":"hourly_direction_v2","previous_model":"hourly_logit_v1","horizons":[{"hours":1,"target_time":"2026-12-13T15:00:00Z","method":"Seven-input logit","previous_prob_up":0.502606771638664,"prob_up":0.502606771638664,"signal":"No clear signal","baseline_up":0.4997716894977169,"reversal_up":false,"lo_80":47583.181915517845,"hi_80":48161.602432630905,"baseline_lo_80":47633.43927397434,"baseline_hi_80":48109.21952531694,"backtest":{"start":"2021-01-01T04:00:00Z","end":"2026-12-13T13:00:00Z","n":50987,"n_direction":50984,"brier":0.24818938692472486,"hit_rate":0.5356582457241488,"signal_n":1641,"signal_hit_rate":0.5929311395490554,"signal_coverage":0.03218656833516397,"previous_brier":0.24818938692472486,"previous_hit_rate":0.5356582457241488,"always_up_hit_rate":0.5033932214027931,"reversal_hit_rate":0.5267927192844815,"baseline_brier":0.25002997399621646,"reliability":[{"bucket":"\u226440%","n":360,"mean_prob_up":0.38209542877512725,"observed_up":0.4361111111111111},{"bucket":"40\u201345%","n":4285,"mean_prob_up":0.4341994245125986,"observed_up":0.42683780630105017},{"bucket":"45\u201350%","n":18117,"mean_prob_up":0.47741242052531224,"observed_up":0.4731467682287354},{"bucket":"50\u201355%","n":19232,"mean_prob_up":0.5233953410439223,"observed_up":0.5218905990016639},{"bucket":"55\u201360%","n":7712,"mean_prob_up":0.5691257200317945,"observed_up":0.5575726141078838},{"bucket":"\u226560%","n":1281,"mean_prob_up":0.6184586545793052,"observed_up":0.6010928961748634}],"coverage_80":0.798909525957597,"baseline_coverage_80":0.7971051444485849,"mean_width_pct":1.1208990830488945,"interval_score":0.019634929697524162,"baseline_interval_score":0.021194604768487186}},{"hours":4,"target_time":"2026-12-13T18:00:00Z","method":"Logit and reversal","previous_prob_up":0.5026123834102937,"prob_up":0.509968710257493,"signal":"No clear signal","baseline_up":0.5020266027287777,"reversal_up":true,"lo_80":47212.52756778044,"hi_80":48476.28733290829,"baseline_lo_80":47335.58968896782,"baseline_hi_80":48343.629726747524,"backtest":{"start":"2021-01-01T04:00:00Z","end":"2026-12-13T08:00:00Z","n":12741,"n_direction":12741,"brier":0.2481837916970896,"hit_rate":0.544148810925359,"signal_n":5,"signal_hit_rate":0.6,"signal_coverage":0.0003924338748920807,"previous_brier":0.24868832120872933,"previous_hit_rate":0.5346519111529707,"always_up_hit_rate":0.5082803547602229,"reversal_hit_rate":0.5417942076760066,"baseline_brier":0.2500428162325038,"reliability":[{"bucket":"40\u201345%","n":264,"mean_prob_up":0.440786742721398,"observed_up":0.45454545454545453},{"bucket":"45\u201350%","n":5815,"mean_prob_up":0.4789171056614925,"observed_up":0.4627687016337059},{"bucket":"50\u201355%","n":5783,"mean_prob_up":0.5257610240948458,"observed_up":0.5434895383019194},{"bucket":"55\u201360%","n":874,"mean_prob_up":0.5619260722642796,"observed_up":0.5938215102974829},{"bucket":"\u226560%","n":5,"mean_prob_up":0.6027977541933595,"observed_up":0.6}],"coverage_80":0.7965622792559454,"baseline_coverage_80":0.7947570834314418,"mean_width_pct":2.3734241163833674,"interval_score":0.04062872560386381,"baseline_interval_score":0.04303782642041844}},{"hours":24,"target_time":"2026-12-14T14:00:00Z","method":"Symmetric reversal","previous_prob_up":0.506724634975076,"prob_up":0.48837009943993603,"signal":"No clear signal","baseline_up":0.5035720409213008,"reversal_up":false,"lo_80":45673.68424764564,"hi_80":49252.776319098695,"baseline_lo_80":46229.904133044685,"baseline_hi_80":48935.55887878799,"backtest":{"start":"2021-01-02T00:00:00Z","end":"2026-12-12T00:00:00Z","n":2118,"n_direction":2118,"brier":0.24916744557550935,"hit_rate":0.5306893295561851,"signal_n":0,"signal_hit_rate":null,"signal_coverage":0.0,"previous_brier":0.25132013484454985,"previous_hit_rate":0.4985835694050991,"always_up_hit_rate":0.49291784702549574,"reversal_hit_rate":0.5306893295561851,"baseline_brier":0.25112604676751804,"reliability":[{"bucket":"45\u201350%","n":1046,"mean_prob_up":0.4716029836841807,"observed_up":0.46175908221797324},{"bucket":"50\u201355%","n":1072,"mean_prob_up":0.527922967816404,"observed_up":0.523320895522388}],"coverage_80":0.7936732766761095,"baseline_coverage_80":0.795561850802644,"mean_width_pct":6.818323765725694,"interval_score":0.10669365143573314,"baseline_interval_score":0.1073090935058111}}],"origin_price":47883.74,"regime":"Sideways"},"intraday":{"origin":"2026-12-13T14:00:00Z","origin_price":47883.74,"model":"intraday_v2","horizons":[{"hours":1,"target_time":"2026-12-13T15:00:00Z","threshold":0.01,"pump_price":48362.5774,"dump_price":47404.902599999994,"prob_pump":0.08882753546568342,"warning_cutoff":0.2,"warn_pump":false,"warn_dump":false,"prob_dump":0.09886265953196866,"baseline_pump":0.052790777308526424,"baseline_dump":0.05758475059924666,"median":47881.24856185525,"lo_80":47578.880121721755,"hi_80":48179.063402317224,"samples":8760,"backtest":{"n":365,"start":"2025-12-13T14:00:00Z","end":"2026-12-12T14:00:00Z","coverage_80":0.6,"brier":0.12373932072232262,"baseline_brier":0.1371518290072388,"pump_rate":0.14246575342465753,"dump_rate":0.15616438356164383,"scenario_brier":0.12939360175836404,"warnings":{"start":"2021-01-01T03:00:00Z","end":"2026-12-13T13:00:00Z","pump":{"n":50994,"events":4249,"alerts":4779,"hits":1688,"false_alarms":3091,"missed":2561,"hit_rate":0.3532119690311781,"false_share":0.646788030968822,"false_alarm_rate":0.0661247192213071,"recall":0.3972699458696164,"event_rate":0.08332352825822646,"brier":0.06552325424555379},"dump":{"n":50994,"events":4561,"alerts":5660,"hits":1909,"false_alarms":3751,"missed":2652,"hit_rate":0.3372791519434629,"false_share":0.6627208480565371,"false_alarm_rate":0.080783063769302,"recall":0.4185485639114229,"event_rate":0.08944189512491665,"brier":0.06986295735029802}}}},{"hours":4,"target_time":"2026-12-13T18:00:00Z","threshold":0.02,"pump_price":48841.4148,"dump_price":46926.0652,"prob_pump":0.09629195904625136,"warning_cutoff":0.2,"warn_pump":false,"warn_dump":false,"prob_dump":0.11484171327105523,"baseline_pump":0.0540463417418103,"baseline_dump":0.059411026138568655,"median":47881.20809303816,"lo_80":47217.501409268225,"hi_80":48505.661699538476,"samples":8760,"backtest":{"n":365,"start":"2025-12-13T14:00:00Z","end":"2026-12-12T14:00:00Z","coverage_80":0.6547945205479452,"brier":0.08332727634111516,"baseline_brier":0.09349689131705488,"pump_rate":0.09041095890410959,"dump_rate":0.11232876712328767,"scenario_brier":0.08597925978588661,"warnings":{"start":"2021-01-01T04:00:00Z","end":"2026-12-13T08:00:00Z","pump":{"n":12742,"events":1116,"alerts":1257,"hits":423,"false_alarms":834,"missed":693,"hit_rate":0.33651551312649164,"false_share":0.6634844868735084,"false_alarm_rate":0.07173576466540513,"recall":0.3790322580645161,"event_rate":0.08758436666143463,"brier":0.07040373559340096},"dump":{"n":12742,"events":1229,"alerts":1469,"hits":477,"false_alarms":992,"missed":752,"hit_rate":0.32471068754254595,"false_share":0.675289312457454,"false_alarm_rate":0.08616346738469556,"recall":0.38812042310821804,"event_rate":0.09645267618898132,"brier":0.07665709094255628}}}},{"hours":24,"target_time":"2026-12-14T14:00:00Z","threshold":0.05,"pump_price":50277.927,"dump_price":45489.55299999999,"prob_pump":0.040592521438172206,"warning_cutoff":0.2,"warn_pump":false,"warn_dump":false,"prob_dump":0.09550271122340066,"baseline_pump":0.0513069284328273,"baseline_dump":0.05781303504166191,"median":47868.07823937741,"lo_80":46000.838076376305,"hi_80":49454.812173436636,"samples":8760,"backtest":{"n":365,"start":"2025-12-13T14:00:00Z","end":"2026-12-12T14:00:00Z","coverage_80":0.7808219178082192,"brier":0.04326941397201871,"baseline_brier":0.04441213923997172,"pump_rate":0.043835616438356165,"dump_rate":0.049315068493150684,"scenario_brier":0.043311741179217274,"warnings":{"start":"2021-01-02T00:00:00Z","end":"2026-12-12T00:00:00Z","pump":{"n":2118,"events":192,"alerts":198,"hits":55,"false_alarms":143,"missed":137,"hit_rate":0.2777777777777778,"false_share":0.7222222222222222,"false_alarm_rate":0.07424714434060228,"recall":0.2864583333333333,"event_rate":0.0906515580736544,"brier":0.07684984416185127},"dump":{"n":2118,"events":205,"alerts":209,"hits":64,"false_alarms":145,"missed":141,"hit_rate":0.3062200956937799,"false_share":0.69377990430622,"false_alarm_rate":0.07579717720857292,"recall":0.3121951219512195,"event_rate":0.0967894239848914,"brier":0.07882168719881517}}}}]}}</script>
+<script>
+"use strict";
+const {market,direction,intraday} = JSON.parse(document.getElementById('snapshot').textContent);
+const el = id => document.getElementById(id);
+const price = (x, digits=0) => x.toLocaleString("en-US",{style:"currency",currency:"USD",minimumFractionDigits:digits,maximumFractionDigits:digits});
+const pct = (value,n=1) => (100*value).toFixed(n)+"%";
+const fmt = (t, options) => new Date(t).toLocaleString("en-GB",{timeZone:"UTC", ...options});
+const calendar = {day:"numeric", month:"short"};
+const clock = {hour:"2-digit", minute:"2-digit"};
+const timestamp = t => fmt(t,{...calendar,year:"numeric"})+" · "+fmt(t,clock)+" UTC";
+const [whole,cents] = price(market.price,2).split('.');
+el("stamp").textContent=timestamp(market.as_of);
+el("stamp").dateTime=market.as_of;
+el("price").innerHTML=whole+"<small>."+cents+"</small>";
+el("price").setAttribute("aria-label","Bitcoin "+price(market.price,2));
+el("move").textContent=(market.change_24h>=0?"↗ +":"↘ −")+pct(Math.abs(market.change_24h),2);
+el("move").className=market.change_24h>=0?"mint":"rose";
+el("timing").textContent="This example uses the hourly close of "+price(market.price,2)+" at "+timestamp(market.as_of)+". It does not refresh. USDT is shown at dollar parity.";
+
+function drawDial(side,probability){
+  const dial = el("dial");
+  const angle = p => -135 + 270*p;
+  const spokes = Array.from({length:91},(_,i)=>{
+    const p = i/90;
+    const major = i%9===0;
+    return `<path d="M100 9v${major?16:9}" stroke="${p<=probability?"#ff9147":"#464541"}" stroke-width="${major?2.3:1.6}" transform="rotate(${angle(p)} 100 100)"/>`;
+  }).join("");
+  dial.setAttribute("aria-label",pct(probability)+" chance of closing "+side.toLowerCase());
+  dial.innerHTML=`<defs>
+      <radialGradient id="ember"><stop stop-color="#ff6e14" stop-opacity=".11"/><stop offset="1" stop-color="#ff6e14" stop-opacity="0"/></radialGradient>
+      <linearGradient id="sweep" x2="1" y2="0"><stop stop-color="#ff6712"/><stop offset="1" stop-color="#ffc58c"/></linearGradient>
+    </defs>
+    <circle cx="100" cy="100" r="95" fill="url(#ember)"/>
+    <circle cx="100" cy="100" r="98" fill="none" stroke="#36332f" stroke-width="2" transform="rotate(135 100 100)" pathLength="100" stroke-dasharray="75 25"/>
+    <circle cx="100" cy="100" r="98" fill="none" stroke="url(#sweep)" stroke-width="2.5" stroke-linecap="round" transform="rotate(135 100 100)" pathLength="100" stroke-dasharray="${75*probability} 100"/>
+    ${spokes}
+    <g transform="rotate(${angle(probability)} 100 100)">
+      <circle cx="100" cy="2" r="11" fill="#ff6d00" opacity=".3"/>
+      <circle cx="100" cy="2" r="4" fill="#ffe1c2"/>
+    </g>
+    <text class="dial-value" text-anchor="middle" x="99" y="109">${pct(probability)}</text>
+    <text class="dial-side" text-anchor="middle" x="100" y="135">${side.toUpperCase()}</text>
+    <path d="M87 173l13 -13 13 13M100 160v24" fill="none" stroke="#ff9c56" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" ${side==="Higher"?"":'transform="rotate(180 100 172)"'}/>`;
+}
+function select(hours) {
+  for (const button of document.querySelectorAll("[data-hours]")) button.setAttribute("aria-pressed", Number(button.dataset.hours)===hours);
+  const d = direction.horizons.find(item=>item.hours===hours);
+  const risk = intraday.horizons.find(item=>item.hours===hours);
+  const higher = d.prob_up > .5;
+  const move = pct(Math.abs(market["change_"+hours+"h"]),2);
+  drawDial(higher?"Higher":"At or below",Math.max(d.prob_up,1-d.prob_up));
+  el("end").textContent="To "+fmt(d.target_time,clock)+" UTC";
+  el("lean").textContent=higher?"Slight upward lean":"Slight downward lean";
+  const buyer = pct(market.buyer_share_4h);
+  const why = {
+    1:`Price rose ${move} this hour. Buyers initiated ${buyer} of four-hour volume. The odds are nearly even.`,
+    4:`After a ${move} dip, the model slightly favors a rebound. Buyers initiated ${buyer} of volume over four hours.`,
+    24:`After a ${move} gain, the model gives a slight edge to a reversal over the next day.`
+  };
+  el("reason").textContent=why[hours];
+  el("window").textContent="· "+hours+"h";
+  const warn=risk.warn_pump||risk.warn_dump;
+  el("threshold").textContent=(warn?"Above ":"Below ")+pct(risk.warning_cutoff,0)+" alert threshold";
+  el("threshold").classList.toggle("warn",warn);
+  const replay=risk.backtest.warnings;
+  el("odds").innerHTML=["pump","dump"].map(key=>{
+    const up=key==="pump", score=replay[key];
+    const probability=risk["prob_"+key];
+    return `<tr class="${key}">
+      <td><div class="event"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tone)" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 20L20 3M6 3H20V17" ${up?"":'transform="translate(0 24) scale(1 -1)"'}/></svg>
+        ${up?"Pump":"Dump"} <span>${up?"+":"−"}${pct(risk.threshold,0)}</span></div></td>
+      <td>${price(risk[key+"_price"])}</td>
+      <td><div class="chance"><b>${pct(probability)}</b><div class="meter" aria-hidden="true" style="--chance:${pct(probability)}"></div></div></td>
+      <td><span class="count">${score.hits.toLocaleString("en-US")}</span>${pct(score.hit_rate)}</td>
+      <td><span class="count">${score.false_alarms.toLocaleString("en-US")}</span>${pct(score.false_share)}</td>
+    </tr>`;
+  }).join("");
+  const test=d.backtest;
+  el("replay").textContent=`Hits and false alarms are shares of past alerts since 2021. Both moves can occur in one window.`;
+  el("model").innerHTML="<b>"+hours+"h outlook</b> "+({
+    1:"The model combines recent price changes, volatility, volume and buyer activity.",
+    4:`The model averages a price and volume estimate (${pct(d.previous_prob_up)} higher) with a historical reversal estimate (${pct(2*d.prob_up-d.previous_prob_up)} higher).`,
+    24:"The model estimates how often the previous day's direction reversed over a rolling training window."
+  })[hours]+` The 80% closing range is ${price(d.lo_80)} to ${price(d.hi_80)} at ${timestamp(d.target_time)}.`;
+  el("quality").innerHTML=`<b>Past direction</b> was correct ${pct(test.hit_rate)} of the time in ${test.n_direction.toLocaleString("en-US")} nonflat windows. Always choosing up scored ${pct(test.always_up_hit_rate)}.`;
+  el("warnings").textContent=`At a ${pct(risk.warning_cutoff,0)} trigger, ${replay.pump.hits} of ${replay.pump.alerts} pump alerts and ${replay.dump.hits} of ${replay.dump.alerts} dump alerts were correct. The other alerts were false alarms. These tests cover ${replay.pump.n.toLocaleString("en-US")} non-overlapping ${hours}h windows since 2021.`;
+}
+document.querySelectorAll("[data-hours]").forEach(b=>b.addEventListener("click",()=>select(Number(b.dataset.hours))));
+select(4);
+
+
+const chart=el("mountains"),tip=el("readout");
+const samples=market.history["7D"];
+const high=Math.max(...samples.map(s=>s[1])),low=Math.min(...samples.map(s=>s[1]));
+const start=samples[0][0],end=samples.at(-1)[0];
+let points=[],selected=-1;
+function redraw(){
+  const w=chart.clientWidth, h=chart.clientHeight, mobile=w<590;
+  const top=mobile?30:43, base=h-30, bottom=base-(mobile?27:38),right=w-(mobile?22:Math.max(94,w*.073));
+  const x=t=>(t-start)/(end-start)*right, y=p=>top+(high-p)/(high-low)*(bottom-top);
+  const path=xy=>xy.map(([a,b],i)=>(i?"L":"M")+a.toFixed(1)+" "+b.toFixed(1)).join("");
+  points=samples.map(([t,p])=>[x(t),y(p)]);
+  const line=path(points), last=points.at(-1)[1], peak=points.find(p=>p[1]===top)[0];
+  const terrain=line+`V${base}H0Z`;
+  let s=`<defs>
+    <linearGradient id="fill" x2="0" y2="1"><stop stop-color="#ffb14c" stop-opacity=".34"/><stop offset=".38" stop-color="#ff7411" stop-opacity=".27"/><stop offset="1" stop-color="#ff4a00" stop-opacity="0"/></linearGradient>
+    <linearGradient id="hot" x2="0" y2="1"><stop stop-color="#ffcc89"/><stop offset=".7" stop-color="#ff730d"/><stop offset="1" stop-color="#ff9833"/></linearGradient>
+    <radialGradient id="sun"><stop stop-color="#ffcd81" stop-opacity=".85"/><stop offset=".07" stop-color="#ff8121" stop-opacity=".55"/><stop offset=".32" stop-color="#ff5d00" stop-opacity=".18"/><stop offset="1" stop-color="#f45400" stop-opacity="0"/></radialGradient>
+    <clipPath id="ground"><path d="${terrain}"/></clipPath>
+    <clipPath id="sky"><rect width="${w}" height="${base}"/></clipPath>
+  </defs>
+  <g clip-path="url(#sky)">
+    <ellipse cx="${peak}" cy="${top+40}" rx="${w*.42}" ry="${h}" fill="url(#sun)" opacity=".24"/>
+    <ellipse cx="${right}" cy="${last}" rx="${w*.37}" ry="${h*.8}" fill="url(#sun)" opacity=".55"/>`;
+  if(!mobile){
+    for(let p=Math.ceil(low/1000)*1000;p<=high;p+=1000){
+      if(Math.abs(y(p)-last)>15) s+=`<path d="M0 ${y(p)}H${right+12}" stroke="#ffb278" stroke-opacity=".14" stroke-dasharray="2 7"/><text x="${right+22}" y="${y(p)+4}">${price(p)}</text>`;
+    }
+  }
+  for(let i=0;i<=168;i+=mobile?3:1){
+    const tx=x(start+i*3600);
+    if(i%24===0){
+      s+=`<path d="M${tx} 12V${base}" stroke="#ffbf84" stroke-opacity=".15" stroke-dasharray="2 6"/>`;
+    }
+    s+=`<path d="M${tx} ${base}v${i%24===0?-9:-3}" stroke="#ffddbc" stroke-opacity="${i%24===0?.45:.23}"/>`;
+  }
+  // Perspective contours are clipped beneath the actual hourly price trace.
+  s+=`<path d="${terrain}" fill="url(#fill)"/><g clip-path="url(#ground)" fill="none" stroke="#ff8627" stroke-width=".72">`;
+  const count=mobile?21:40;
+  for(let i=1;i<=count;i++){
+    const z=(i/count)**1.19;
+    const ridge=points.map(([a,b])=>[a+(a-peak)*z*.15,b+(base-b)*z]);
+    s+=`<path d="${path(ridge)}" stroke-opacity="${.5*(1-z)**1.5}"/>`;
+  }
+  const mesh=points.map(([a,b])=>`M${a.toFixed(1)} ${b.toFixed(1)}L${(a+(a-peak)*.15).toFixed(1)} ${base}`).join("");
+  s+=`<path d="${mesh}" stroke-opacity=".14"/></g>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="${line}" stroke="#ff5600" stroke-width="${mobile?8:15}" opacity=".42" style="filter:blur(${mobile?8:15}px)"/>
+      <path d="${line}" stroke="#ff7100" stroke-width="${mobile?3:5}" opacity=".86" style="filter:blur(3px)"/>
+      <path d="${line}" stroke="url(#hot)" stroke-width="${mobile?1.8:2.6}"/>
+    </g>
+    <g transform="translate(${right} ${last})">
+      <ellipse fill="url(#sun)" rx="${mobile?43:140}" ry="${mobile?43:120}"/>
+      <g stroke="#ff9147" fill="none" stroke-width=".9">
+        <circle r="${mobile?13:22}" opacity=".65"/>
+        <circle r="${mobile?26:49}" stroke-dasharray="2 4" opacity=".68" class="orbit"/>
+        <circle r="${mobile?50:80}" stroke-dasharray="68 19 18 31" opacity=".4" class="orbit"/>
+        <circle r="${mobile?72:118}" opacity=".2"/>
+      </g>
+      <circle r="${mobile?8:12}" fill="#ff892a" class="wave"/>
+      <circle r="${mobile?4:6}" fill="#fff9e6"/>
+      ${mobile?"":`<path d="M8 0H${w-right}" stroke="#ff9138" stroke-opacity=".6" stroke-dasharray="3 4"/><rect x="13" y="-13" width="78" height="26" rx="4" fill="#3c210f"/><text class="point latest" x="52" y="4" text-anchor="middle">${price(market.price)}</text>`}
+    </g>`;
+  for(const [value,sign] of [[high,-1],[low,1]]){
+    const [a,b]=points[samples.findIndex(s=>s[1]===value)];
+    s+=`<g transform="translate(${a} ${b})"><circle r="3" fill="#ffe4c4"/><path d="M0 ${5*sign}v${sign*8}" stroke="#ffaa63"/><text class="point" y="${sign*20+3.5}" text-anchor="middle">${price(value)}</text></g>`;
+  }
+  s+="</g>";
+  // Label actual UTC sample times; the hours are available through the crosshair.
+  for(let i=1;i<=7;i++){
+    if(mobile&&i%2===0)continue;
+    const t=start+86400*i;
+    s+=`<text x="${x(t)}" y="${h-8}" text-anchor="middle" class="${i===7?"latest":""}">${fmt(t*1000,calendar).toUpperCase()}</text>`;
+  }
+  s+=`<g id="cursor" visibility="hidden" pointer-events="none"><line y1="4" y2="${base}" stroke="#ffce96" stroke-dasharray="3 3"/><circle r="5" fill="#fff4ce" stroke="#fa8220" stroke-width="2"/></g>`;
+  chart.innerHTML=s;
+  chart.setAttribute("aria-label",`Seven days of hourly Bitcoin closes from ${price(low)} to ${price(high)}. Use the arrow keys to explore.`);
+  hide();
+}
+function hide(){
+  el("cursor").setAttribute("visibility","hidden");
+  tip.hidden=true;
+  selected=-1;
+}
+function show(i){
+  selected=Math.max(0,Math.min(i,points.length-1));
+  const [x,y]=points[selected], [t,p]=samples[selected];
+  const cursor=el("cursor");
+  cursor.setAttribute("visibility","visible");
+  cursor.setAttribute("transform",`translate(${x} 0)`);
+  cursor.querySelector("circle").setAttribute("cy",y);
+  tip.innerHTML=`${fmt(t*1000,calendar)} · ${fmt(t*1000,clock)} UTC<b>${price(p,2)}</b>`;
+  tip.hidden=false;
+  tip.style.left=(x<chart.clientWidth*.5?x+12:x-tip.offsetWidth-12)+"px";
+}
+function probe(e){
+  const x=e.clientX-chart.getBoundingClientRect().left;
+  show(Math.round(x/points.at(-1)[0]*(points.length-1)));
+}
+chart.addEventListener("pointermove",probe);
+chart.addEventListener("pointerdown",probe);
+chart.addEventListener("pointerleave",e=>{if(e.pointerType!=="touch")hide()});
+chart.addEventListener("pointercancel",hide);
+chart.addEventListener("blur",hide);
+chart.addEventListener("focus",()=>{if(chart.matches(":focus-visible"))show(samples.length-1)});
+chart.addEventListener("keydown",e=>{
+  if(e.key==="Escape")return hide();
+  const keys={Home:0,End:samples.length-1,ArrowLeft:selected<0?samples.length-1:selected-1,ArrowRight:selected+1};
+  if(Object.hasOwn(keys,e.key)){e.preventDefault();show(keys[e.key]);}
+});
+document.addEventListener("pointerdown",e=>{if(!chart.contains(e.target))hide()});
+redraw();
+new ResizeObserver(redraw).observe(chart);
+</script>
+</body>
+</html>

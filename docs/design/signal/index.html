@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f30ed">
+<title>Candle — Bitcoin scoreboard</title>
+<style>
+:root{--blue:#2031ec;--lime:#ceff2b;--ink:#0a0b14;--paper:#f7f8f2;--muted:#adb0c4;--gutter:clamp(28px,5.3vw,104px);--text:"Helvetica Neue",Arial,sans-serif;--block:"Arial Black","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+body,h1,h2,p,figure{margin:0}
+body{font-family:var(--text);color:var(--ink);background:var(--ink);text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+button,summary{font:inherit;cursor:pointer}
+button{appearance:none;background:none;color:inherit;padding:0;border:none}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+.rail{width:100%;max-width:1740px;padding-inline:var(--gutter);margin:auto}
+.row{display:flex;align-items:center}
+.between{justify-content:space-between}
+.kicker{font:750 clamp(11px,.88vw,15px)/1.3 var(--text);letter-spacing:.078em;text-transform:uppercase}
+.mono{font:600 clamp(12px,.93vw,15px)/1.35 Menlo,Consolas,monospace;letter-spacing:-.025em;text-transform:uppercase}
+.heavy{font-family:var(--block);font-weight:900;letter-spacing:-.055em;line-height:1;text-transform:uppercase}
+.lean{display:inline-block;transform:skew(-11deg)}
+.nobr{white-space:nowrap}
+.sym{display:inline-block;width:1em;height:1em;vertical-align:middle;flex-shrink:0}
+.defs{position:absolute;left:-100vw;width:0;height:0}
+.mast{position:relative;overflow:hidden;background:var(--blue);color:white;isolation:isolate}
+.racetrack{position:absolute;pointer-events:none;top:0;left:50%;height:100%;transform:translateX(-50%);width:100%;z-index:-1}
+header{min-height:clamp(64px,5vw,84px);border-bottom:1px solid #ffffff51}
+.brand{gap:9px;font-size:clamp(28px,2.35vw,40px);letter-spacing:-.064em;transform:skew(-12deg);line-height:1;padding-left:4px}
+.brand svg{width:1.38em;height:.93em;fill:var(--lime)}
+.snapshot{gap:17px}
+.snapshot .kicker{gap:7px}
+.snapshot .sym{font-size:1.3em;color:var(--lime)}
+.snapshot time{padding-left:17px;border-left:1px solid #ffffff75}
+.hero{display:grid;grid-template-columns:1.06fr 1fr;gap:6%;align-items:center;padding-block:clamp(25px,2vw,40px) clamp(27px,2.2vw,44px)}
+.quote{container-type:inline-size}
+.quote h1{font-size:clamp(18px,1.6vw,26px);gap:11px;letter-spacing:-.04em}
+.coin{width:1.32em;height:1.32em;color:var(--lime);transform:rotate(14deg)}
+.quote .venue{letter-spacing:.055em;color:#e0e4ff;padding-left:13px;margin-left:3px;border-left:1px solid #ffffff68}
+.price{white-space:nowrap;font-weight:800;font-family:var(--text);letter-spacing:-.043em;font-size:22cqw;line-height:1.07;margin:.04em 0 .09em -.04em;font-variant-numeric:proportional-nums}
+.price small{font-size:.6em;letter-spacing:-.045em;vertical-align:.45em;margin-left:.05em}
+.last{gap:clamp(13px,1.6vw,26px)}
+.last .delta{font-weight:800;font-size:clamp(22px,1.8vw,32px);line-height:1;color:var(--lime);letter-spacing:-.05em;display:flex;align-items:center;gap:5px}
+.last .delta svg{width:.79em;height:.79em}
+.last .kicker{color:#e0e4ff}
+.last>span:last-child{border-left:1px solid #ffffff75;padding-left:clamp(13px,1.6vw,26px)}
+.chartTop{min-height:33px;gap:10px;align-items:center}
+.chartTop .kicker{letter-spacing:.065em}
+#performance{margin-left:10px;color:var(--lime);font-weight:700}
+.periods{gap:2px}
+.periods button{font:700 13px/1 var(--text);min-width:50px;padding:9px 9px;transform:skew(-13deg);transition:background .15s}
+.periods button span{display:block;transform:skew(13deg)}
+.periods button:hover{background:#ffffff2d}
+.periods button[aria-pressed=true]{background:white;color:var(--blue)}
+#plot{position:relative;display:block;margin:15px 62px 8px 0;height:clamp(124px,10.3vw,173px);cursor:crosshair;touch-action:pan-y}
+#plot svg{width:100%;height:100%;display:block;overflow:visible}
+#plot line,#trace{vector-effect:non-scaling-stroke}
+#trace{fill:none;stroke:var(--lime);stroke-width:3.3;stroke-linejoin:round;stroke-linecap:round}
+#endpoint{position:absolute;right:0;width:12px;height:12px;transform:translate(50%,-50%);background:var(--lime);border:2px solid var(--blue);border-radius:50%;box-shadow:0 0 0 4px #ceff2b55}
+#scale{position:absolute;left:calc(100% + 13px);top:5.8%;bottom:5.8%;display:flex;flex-direction:column;justify-content:space-between;color:#e7e9ff;font:500 11px/1 Menlo,Consolas,monospace}
+#scale span:first-child{transform:translateY(-50%)}
+#scale span:last-child{transform:translateY(50%)}
+#axis{margin-right:62px;display:flex;justify-content:space-between;color:#e7e9ff;font:500 11px/1.3 Menlo,Consolas,monospace}
+#cursor{position:absolute;bottom:0;top:0;border-left:1px dashed white;pointer-events:none}
+#cursor:before{content:"";position:absolute;top:var(--y);left:-1px;transform:translate(-50%,-50%);height:10px;width:10px;border-radius:50%;background:white}
+#tooltip{position:absolute;font-size:12px;bottom:100%;padding:7px 9px;white-space:nowrap;color:white;background:var(--ink)}
+.band{position:relative;background:var(--lime);overflow:hidden;isolation:isolate}
+.band:before,.band:after{content:"";position:absolute;top:0;bottom:0;z-index:-1;transform:skew(-18deg)}
+.band:before{left:-2%;width:calc(50vw - 15px);background:var(--ink)}
+.band:after{width:86px;left:calc(48% - 19px);background:repeating-linear-gradient(90deg,var(--ink) 0 7px,transparent 7px 14px)}
+.band .rail{min-height:clamp(62px,4.9vw,78px)}
+.band h2{font-size:clamp(21px,1.85vw,30px);color:white;letter-spacing:-.05em}
+.choose{gap:clamp(20px,2.5vw,42px)}
+.hours{gap:3px;color:white}
+.hours button{min-width:clamp(60px,5.3vw,85px);padding:10px 11px;transform:skew(-18deg);font:900 clamp(17px,1.35vw,21px)/1 var(--block);letter-spacing:-.05em;background:#262833;transition:background .12s}
+.hours span{display:block;transform:skew(7deg)}
+.hours button:hover{background:#393d50}
+.hours button[aria-pressed=true]{background:var(--lime);color:var(--ink)}
+.hours button:focus-visible{outline-color:white}
+.due{gap:12px}
+.due svg{font-size:22px}
+.due time{font-weight:750;font-size:clamp(14px,1.2vw,20px);letter-spacing:-.03em;text-transform:uppercase}
+.direction{background:var(--paper)}
+.direction .rail{display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:7.5%;padding-block:clamp(27px,2.1vw,40px)}
+.odds{container-type:inline-size}
+.pair{align-items:flex-end}
+.side{display:flex;flex-direction:column;gap:7px}
+.side:last-child{align-items:end}
+.side:first-child{color:var(--blue)}
+.side .kicker{gap:6px;letter-spacing:.065em;font-size:clamp(12px,1vw,16px);font-weight:800}
+.side svg{font-size:1.4em}
+.side strong{font:800 16cqw/.99 var(--text);letter-spacing:-.045em;margin-inline:-.04em .01em}
+.side strong small{font-size:.6em;vertical-align:.44em;letter-spacing:-.05em;margin-left:.07em}
+.balance{height:13px;margin:17px 3px 15px;display:flex;gap:5px;transform:skew(-20deg)}
+.balance:before,.balance:after{content:"";display:block}
+.balance:before{flex:var(--up);background:var(--blue)}
+.balance:after{flex:var(--other);background:var(--ink)}
+.range{gap:4px;line-height:1.3;color:#51525e}
+.range .kicker{font-size:clamp(11px,.84vw,14px)}
+.range b{font-size:clamp(15px,1.12vw,19px);letter-spacing:-.03em;color:var(--ink)}
+.reason{padding-left:clamp(25px,3.8vw,70px);border-left:1px solid #c1c4cf}
+.reason h2{gap:13px;font-size:clamp(26px,2.63vw,47px);letter-spacing:-.055em}
+.dashes{display:inline-block;width:.86em;height:.69em;background:linear-gradient(90deg,var(--blue) 0 24%,transparent 24% 38%,var(--blue) 38% 62%,transparent 62% 76%,var(--blue) 76%);transform:skew(-24deg);margin-left:4px}
+.reason p{margin:14px 0 18px;font-size:clamp(16px,1.29vw,22px);line-height:1.39;letter-spacing:-.021em;max-width:42em;text-wrap:pretty}
+.signals{display:flex;gap:clamp(12px,2.4vw,42px);border-top:1px solid #c1c4cf;padding-top:14px}
+.signals div{display:flex;gap:3px;flex-direction:column}
+.signals .kicker{color:#545566;font-size:clamp(10px,.79vw,14px);letter-spacing:.058em}
+.signals b{font-size:clamp(20px,1.7vw,30px);line-height:1.1;letter-spacing:-.045em}
+.board{padding-block:clamp(21px,1.6vw,26px) 15px;color:white}
+.board h2{font-size:clamp(27px,2.15vw,37px);gap:9px}
+.board h2 .sym{color:var(--lime);font-size:1.12em;width:.8em}
+.status{gap:12px;color:var(--muted);font-size:clamp(13px,1vw,16px)}
+.status b{color:var(--lime)}
+.status b:before{content:"";display:inline-block;margin-right:.6em;width:.65em;height:.65em;border:2px solid currentColor;border-radius:50%}
+.status span{padding-left:12px;border-left:1px solid #454654}
+.board-grid{display:grid;align-items:center;grid-template-columns:26% 28% 14% 15% 17%}
+.heading{color:var(--muted);margin:18px 0 9px;font-size:clamp(10px,.82vw,14px);letter-spacing:.06em}
+.statline{padding:11px 0;border-top:1px solid #393b49;--accent:var(--lime)}
+.statline.fall{--accent:#ff887b}
+.move{gap:clamp(13px,1.15vw,19px)}
+.move>svg{color:var(--accent);font-size:clamp(24px,2.4vw,45px)}
+.move .heavy{font-size:clamp(19px,1.56vw,29px);letter-spacing:-.04em}
+.move .heavy span{color:var(--accent)}
+.target{font-size:clamp(13px,1vw,17px);color:#c9cbd9;margin-top:4px;font-weight:500;letter-spacing:.003em}
+.pred{gap:12px}
+.pred b{font-size:clamp(30px,2.54vw,48px);letter-spacing:-.065em;line-height:1}
+.meter{display:block;height:12px;width:40%;min-width:60px;position:relative;transform:skew(-16deg);background:#373948}
+.meter:before{content:"";position:absolute;inset:0 auto 0 0;width:var(--prob);background:var(--accent)}
+.meter:after{content:"";position:absolute;top:-4px;bottom:-4px;left:20%;width:2px;background:white}
+.history,.hits,.false{font-size:clamp(18px,1.45vw,25px);font-weight:700;letter-spacing:-.034em}
+.hits small,.false small{color:#bcc0cf;letter-spacing:0;display:inline-block;font:500 clamp(12px,.96vw,16px)/1.25 var(--text);margin-left:.6em}
+.false,.heading span:last-child{text-align:right}
+.subtitle{padding:12px 0 0;border-top:1px solid #393b49;color:#b9bdcd;font-size:clamp(13px,.97vw,16px);line-height:1.45;gap:14px}
+details{color:#d9dbe7;padding-bottom:24px;font-size:15px;line-height:1.5}
+summary{list-style:none;display:flex;gap:8px;align-items:center;padding-block:8px;color:white;width:fit-content}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font-size:20px;color:var(--lime);line-height:.7}
+details[open] summary::before{content:"−"}
+details p{max-width:83ch;margin-block:9px}
+#warningLive{white-space:nowrap}
+@media(min-width:1600px){.band:before{left:0;width:calc(50% - 52px)}.band:after{left:calc(50% - 52px)}}
+@media(max-width:990px){
+ .hero{gap:5%;grid-template-columns:1.03fr 1fr}
+ .last>span:last-child{display:none}
+ .hours button{min-width:47px}
+ .band:after{width:42px;left:calc(48% - 15px)}
+ .periods button{min-width:38px;font-size:12px}
+ .chartTop .kicker{font-size:10px}
+ #plot{height:105px}
+ .direction .rail{grid-template-columns:1fr 1fr;gap:5%}
+ .signals{justify-content:space-between;gap:10px}
+ .signals .kicker{font-size:9px}
+ .signals b{font-size:18px}
+ .range{flex-wrap:wrap}
+ .board-grid{grid-template-columns:25% 25% 13% 18% 19%}
+ .reason h2{font-size:24px}
+ .subtitle{align-items:start}
+}
+@media(max-width:760px){
+ :root{--gutter:5.25vw}
+ .kicker{font-size:10px}
+ header{min-height:49px}
+ .brand{font-size:22px;gap:5px;padding-left:2px}
+ .snapshot{gap:3px;flex-direction:column;align-items:end}
+ .snapshot .kicker{font-size:9px;letter-spacing:.1em;color:var(--lime)}
+ .snapshot .sym{display:none}
+ .snapshot time{border:0;padding:0;line-height:1.12;font-size:10px;letter-spacing:-.02em}
+ .racetrack{width:165%;height:75%;top:-8%;left:74%}
+ .hero{display:block;padding-block:16px 15px}
+ .quote{position:relative}
+ .quote h1{font-size:16px;gap:6px}
+ .quote .venue{font-size:9px;margin-left:2px;padding-left:8px}
+ .last{position:absolute;top:0;right:0;height:20px;gap:6px}
+ .last .delta{font-size:16px;gap:2px}
+ .last .kicker{font-size:9px}
+ .price{font-size:min(21.5cqw,95px);line-height:1;margin:.075em 0 .14em -.035em}
+ .chart{display:flex;flex-direction:column}
+ #plot{height:clamp(62px,17vw,114px);margin:5px 46px 12px 0;order:-1}
+ #scale{left:calc(100% + 10px);font-size:9px}
+ #endpoint{width:9px;height:9px;box-shadow:0 0 0 3px #ceff2b55}
+ #trace{stroke-width:2.1}
+ #axis{display:none}
+ .chartTop{min-height:26px}
+ .chartTop .kicker{letter-spacing:.055em;font-size:9px}
+ #performance{margin-left:6px}
+ .periods button{min-width:39px;padding:8px;font-size:11px}
+ #tooltip{font-size:10px}
+ .band .rail{min-height:52px}
+ .band:before{width:57%}
+ .band:after{left:54%;width:30px;background-size:9px 100%;background-image:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}
+ .choose h2{display:none}
+ .hours{gap:2px}
+ .hours button{min-width:13.6vw;padding:9px 7px;font-size:15px}
+ .due{gap:1px;flex-direction:column;align-items:end}
+ .due .kicker{font-size:9px}
+ .due svg{display:none}
+ .due time{font-size:13px;line-height:1.15}
+ .direction .rail{display:block;padding-block:19px}
+ .side .kicker{font-size:10px;gap:4px}
+ .side strong{font-size:min(15.4cqw,72px)}
+ .side{gap:5px}
+ .balance{height:8px;margin:9px 2px}
+ .range .kicker{font-size:10px}
+ .range b{font-size:13px}
+ .reason{border-left:none;border-top:1px solid #c1c4cf;margin-top:14px;padding:13px 0 0}
+ .reason h2{font-size:22px;gap:9px}
+ .reason p{font-size:14px;margin:6px 0 0;line-height:1.3}
+ .signals{padding-top:0;border-top:0;margin-top:12px}
+ .signals b{font-size:18px}
+ .signals .kicker{letter-spacing:.04em}
+ .board{padding:18px 0 9px}
+ .board h2{font-size:21px;gap:6px}
+ .status{flex-direction:column;align-items:end;gap:2px;font-size:10px}
+ .status span{padding:0;border:none}
+ .status b{font-size:10px}
+ .status b:before{border-width:1px}
+ .board-grid{grid-template-columns:30% 22% 20% 28%}
+ .heading{margin:16px 0 7px;font-size:9px;letter-spacing:.025em}
+ .history,.heading span:nth-child(3),.meter{display:none}
+ .statline{padding-block:10px}
+ .move{gap:5px}
+ .move>svg{font-size:15px}
+ .move .heavy{font-size:clamp(11px,3.25vw,17px);letter-spacing:-.04em}
+ .target{font-size:11px;margin-top:3px}
+ .pred b{font-size:clamp(19px,5.9vw,32px)}
+ .hits,.false{font-size:17px;line-height:1.15}
+ .hits small,.false small{display:block;margin:1px 0 0;font-size:11px}
+ .subtitle{display:block;padding-top:10px;font-size:12px;line-height:1.35}
+ #warningLive{display:block;margin-top:5px}
+ details{font-size:13px}
+}
+@media(max-width:360px){
+ .quote .venue{font-size:8px;padding-left:5px}
+ .last .delta{font-size:14px}
+ .brand{font-size:19px}
+ .chartTop .kicker{font-size:8px}
+ .periods button{min-width:32px;padding:7px}
+ .due time{font-size:11px}
+ .signals .kicker{font-size:8px}
+ .move>svg{display:none}
+ .heading{font-size:8px}
+ .board h2{font-size:19px}
+ .status b{font-size:9px}
+}
+@media(prefers-reduced-motion:no-preference){.changed{animation:reveal .25s ease-out}@keyframes reveal{from{transform:translateY(4px);opacity:.55}}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+ <symbol id="up" viewBox="0 0 32 32"><path fill="currentColor" d="M5 3H29V27H22V15L6 31 1 26 17 10H5Z"/></symbol>
+ <symbol id="down" viewBox="0 0 32 32"><path fill="currentColor" d="M5 29H29V5H22V17L6 1 1 6 17 22H5Z"/></symbol>
+</svg>
+<div class="mast">
+ <svg class="racetrack" viewBox="0 0 1440 344" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+   <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="3.2" cy="3.2" r="1.55" fill="#7183ff"/></pattern>
+   <linearGradient id="cut"><stop stop-color="white" stop-opacity="0"/><stop offset=".6" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+   <mask id="fade"><path fill="url(#cut)" d="M0 0h1440v344H0z"/></mask>
+  </defs>
+  <path fill="#1422cc" d="M149 -2H690L400 345H-150ZM804 -2H979L689 345H514ZM1020 -2H1080L790 345H730Z" opacity=".56"/>
+  <path fill="#0a18c1" opacity=".52" d="M-40 295 411 -10H64L-40 60ZM662 345 957 -4h-47L615 345ZM950 345l520-285v285Z"/>
+  <path fill="url(#dots)" mask="url(#fade)" opacity=".66" d="M251 345 822 0h180L428 345ZM976 0h180l-582 345H450Z"/>
+  <g fill="none" stroke="#6575ff" stroke-width="1" opacity=".48">
+   <path d="M-30 81C761 200 449 333 1140-12M-30 83C671 181 539 348 1170-12M-30 85C621 166 601 369 1200-12M-30 87C571 151 663 390 1230-12M-30 89C521 136 725 411 1260-12"/>
+  </g>
+ </svg>
+ <div class="rail">
+  <header class="row between">
+   <div class="brand heavy row"><svg viewBox="0 0 52 34" aria-hidden="true"><path d="M15 0H52L45 9H18L11 17 18 25H45L52 34H15L0 17Z"/><path d="M22 13H49L43 21H16Z"/></svg>Candle</div>
+   <div class="row snapshot"><span class="row kicker"><svg class="sym" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="9"/><path d="M11 5v6l4 2"/></svg>Snapshot</span><time class="mono" datetime="2026-12-13T14:00:00Z">13 Dec 2026 · 14:00 UTC</time></div>
+  </header>
+  <section class="hero" aria-label="Bitcoin market">
+   <div class="quote">
+    <h1 class="row heavy"><svg viewBox="0 0 40 40" class="coin" aria-hidden="true"><circle fill="currentColor" cx="20" cy="20" r="20"/><path stroke="#2031ec" stroke-width="2.25" d="M17.5 6.5v27M22.5 6.5v27"/><path fill="#2031ec" fill-rule="evenodd" d="M10 10H22Q29 10 29 15.5Q29 18.5 26 19.5Q31 20.5 30 25Q29 30 22 30H10V27H13V13H10ZM18 13.5V18H21Q24 18 24 15.8T21 13.5ZM18 21.5V26.5H22Q25 26.5 25 24T22 21.5Z"/></svg>Bitcoin<span class="venue kicker">BTC/USDT</span></h1>
+    <div class="price">$47,883<small>.74</small></div>
+    <p class="row last"><span class="delta"><svg class="sym" aria-hidden="true"><use href="#up"/></svg>0.07%</span><span class="kicker">Last 24h</span><span class="kicker">Binance · Hourly close</span></p>
+   </div>
+   <figure class="chart">
+    <div class="row between chartTop">
+     <figcaption class="kicker">Price history<span class="mono" id="performance"></span></figcaption>
+     <div class="periods row" role="group" aria-label="Price history span">
+      <button data-period="24H"><span>24H</span></button><button data-period="7D"><span>7D</span></button><button data-period="30D"><span>30D</span></button><button data-period="1Y"><span>1Y</span></button>
+     </div>
+    </div>
+    <div id="plot" role="slider" aria-label="Explore Bitcoin closing prices" aria-valuemin="0" tabindex="0">
+     <svg viewBox="0 0 600 155" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ceff2b" stop-opacity=".26"/><stop offset="1" stop-color="#ceff2b" stop-opacity="0"/></linearGradient></defs>
+      <g stroke="white" stroke-opacity=".32" stroke-dasharray="2 4"><line x2="600" y1="15" y2="15"/><line x2="600" y1="76" y2="76"/><line x2="600" y1="138" y2="138"/></g>
+      <path id="fill" fill="url(#shade)"/><path id="trace"/>
+     </svg>
+     <div id="scale" aria-hidden="true"><span id="peak"></span><span id="floor"></span></div>
+     <div id="endpoint"></div><div hidden id="cursor"><span class="mono" id="tooltip"></span></div>
+    </div>
+    <div aria-hidden="true" id="axis"></div>
+   </figure>
+  </section>
+ </div>
+</div>
+<main>
+ <div class="band">
+  <div class="rail row between">
+   <div class="row choose">
+    <h2 class="heavy lean">Forecast</h2>
+    <div class="row hours" role="group" aria-label="Forecast horizon"><button data-hours="1"><span>1H</span></button><button data-hours="4"><span>4H</span></button><button data-hours="24"><span>24H</span></button></div>
+   </div>
+   <div class="row due">
+    <svg class="sym" viewBox="0 0 21 20" aria-hidden="true"><path fill="currentColor" d="M3 1h2L2 19H0zm3 0h15l-2 11H4z"/><path fill="var(--lime)" d="m6 1-.7 3.7h5L11 1Zm9.3 3.7h5L21 1h-5Zm-5 0-.7 3.6h5l.7-3.6Zm-5.6 3.6L4 12h5l.6-3.7Zm10 0L14 12h5l.7-3.7Z"/></svg>
+    <span class="kicker">Target close</span><time id="close"></time>
+   </div>
+  </div>
+ </div>
+ <section class="direction" aria-label="Closing direction" aria-live="polite">
+  <div class="rail">
+   <div class="odds">
+    <div class="pair row between">
+     <div class="side"><span class="kicker row"><svg class="sym" aria-hidden="true"><use href="#up"/></svg>Higher close</span><strong id="higher"></strong></div>
+     <div class="side"><span class="kicker row">Flat or lower<svg class="sym" aria-hidden="true"><use href="#down"/></svg></span><strong id="lower"></strong></div>
+    </div>
+    <div class="balance" aria-hidden="true"></div>
+    <div class="range row between"><span class="kicker">80% closing range</span><b id="range"></b></div>
+   </div>
+   <div class="reason">
+    <h2 class="heavy row"><span aria-hidden="true" class="dashes"></span><span class="lean">No clear signal</span></h2>
+    <p id="reason"></p>
+    <div class="signals"><div><span class="kicker">Last hour</span><b>+0.25%</b></div><div><span class="kicker">Last 4 hours</span><b>−0.68%</b></div><div><span class="kicker">4h buyer share</span><b>48.9%</b></div></div>
+   </div>
+  </div>
+ </section>
+ <section class="board" aria-label="Sharp move probabilities and historical warnings">
+  <div class="rail">
+   <div class="row between">
+    <h2 class="row heavy"><svg class="sym" viewBox="0 0 22 30" aria-hidden="true"><path fill="currentColor" d="M9 0H21L12 11H22L1 30 8 16H0Z"/></svg><span class="lean">Sharp moves</span></h2>
+    <div class="status row"><b class="kicker" id="alert"></b><span>Warnings start at 20%</span></div>
+   </div>
+   <div role="table" aria-label="Forecast touch probabilities and historical warning outcomes">
+    <div class="heading board-grid kicker" role="row"><span role="columnheader">Price level</span><span role="columnheader">Odds</span><span role="columnheader">Warnings</span><span role="columnheader">Hits</span><span role="columnheader">False alarms</span></div>
+    <div id="results" role="rowgroup"></div>
+   </div>
+   <p class="subtitle row between"><span id="history"></span><span id="warningLive">Both levels can be touched.</span></p>
+  </div>
+ </section>
+ <details class="rail">
+  <summary class="kicker">How to read the scores</summary>
+  <p>This snapshot uses the Binance BTC/USDT close at 14:00 UTC. The chart shows historical closes. Dollar signs denote USDT. The clock and prices stay fixed while you explore the forecast.</p>
+  <p id="method"></p>
+  <p id="counts"></p>
+  <p>A hit means the price touched the indicated level after a warning. A false alarm means it did not. The percentages use all warnings for that side as the denominator. The 20% threshold applies to each side separately.</p>
+  <p>These experimental estimates can be wrong. Past results come from a historical replay. They do not establish future accuracy or provide financial advice.</p>
+ </details>
+</main>
+<script type="application/json" id="snapshot">{"series":{"24H":[[1797084000,47849.65],[1797087600,48018.18],[1797091200,48098.46],[1797094800,47987.65],[1797098400,47893.87],[1797102000,47673.33],[1797105600,47781.7],[1797109200,47813.29],[1797112800,48007.11],[1797116400,48045.62],[1797120000,47625.38],[1797123600,47740.48],[1797127200,47885.56],[1797130800,47949.89],[1797134400,47964.49],[1797138000,48104.95],[1797141600,48437.21],[1797145200,48364.11],[1797148800,48656.86],[1797152400,48241.74],[1797156000,48210.84],[1797159600,47690.01],[1797163200,47682.11],[1797166800,47766.68],[1797170400,47883.74]],"7D":[[1796565600,46057.31],[1796569200,45990.79],[1796572800,46416.87],[1796576400,46689.86],[1796580000,46458.28],[1796583600,46072.24],[1796587200,46689.63],[1796590800,46786.2],[1796594400,46526.47],[1796598000,45808.4],[1796601600,46428.74],[1796605200,46201.72],[1796608800,46600.0],[1796612400,47248.42],[1796616000,47201.6],[1796619600,47517.21],[1796623200,47833.78],[1796626800,48118.4],[1796630400,47879.16],[1796634000,48578.07],[1796637600,48091.56],[1796641200,47611.46],[1796644800,47599.32],[1796648400,46883.28],[1796652000,46619.14],[1796655600,46528.33],[1796659200,47614.25],[1796662800,47466.1],[1796666400,47316.73],[1796670000,47469.88],[1796673600,47653.34],[1796677200,47672.08],[1796680800,47688.08],[1796684400,47696.31],[1796688000,47428.06],[1796691600,46956.55],[1796695200,46882.99],[1796698800,46831.35],[1796702400,47060.99],[1796706000,47311.64],[1796709600,47556.2],[1796713200,47606.1],[1796716800,47614.38],[1796720400,47803.28],[1796724000,47528.21],[1796727600,47568.59],[1796731200,47874.96],[1796734800,47632.37],[1796738400,47633.11],[1796742000,46694.41],[1796745600,46371.88],[1796749200,46286.42],[1796752800,46924.12],[1796756400,47629.88],[1796760000,47684.17],[1796763600,47505.28],[1796767200,47447.59],[1796770800,47564.25],[1796774400,47328.08],[1796778000,47370.88],[1796781600,47724.78],[1796785200,47035.1],[1796788800,47441.34],[1796792400,47557.98],[1796796000,47566.76],[1796799600,47618.66],[1796803200,48267.71],[1796806800,48533.82],[1796810400,48180.72],[1796814000,48575.02],[1796817600,48582.57],[1796821200,49619.82],[1796824800,49609.62],[1796828400,50576.48],[1796832000,50577.87],[1796835600,50686.7],[1796839200,50794.9],[1796842800,50919.22],[1796846400,49916.86],[1796850000,50153.78],[1796853600,50013.64],[1796857200,50366.9],[1796860800,50433.05],[1796864400,49729.13],[1796868000,48863.8],[1796871600,48930.19],[1796875200,48896.06],[1796878800,48816.04],[1796882400,48662.41],[1796886000,48840.14],[1796889600,48477.46],[1796893200,47625.01],[1796896800,47785.85],[1796900400,47917.95],[1796904000,48240.18],[1796907600,48242.28],[1796911200,48149.79],[1796914800,47881.34],[1796918400,47240.03],[1796922000,47585.71],[1796925600,47506.5],[1796929200,47430.58],[1796932800,47495.26],[1796936400,47336.85],[1796940000,47358.46],[1796943600,46972.14],[1796947200,46920.25],[1796950800,47352.51],[1796954400,47252.37],[1796958000,46755.6],[1796961600,46646.38],[1796965200,46692.68],[1796968800,46614.82],[1796972400,46849.13],[1796976000,46304.68],[1796979600,46515.2],[1796983200,46865.01],[1796986800,46843.1],[1796990400,46946.51],[1796994000,46755.92],[1796997600,46583.18],[1797001200,45721.52],[1797004800,46707.93],[1797008400,46743.4],[1797012000,46988.05],[1797015600,46811.36],[1797019200,46649.71],[1797022800,46523.07],[1797026400,46733.65],[1797030000,46778.48],[1797033600,46962.88],[1797037200,47184.01],[1797040800,47473.68],[1797044400,47406.06],[1797048000,47467.89],[1797051600,47581.56],[1797055200,47476.56],[1797058800,47582.67],[1797062400,47491.45],[1797066000,47571.04],[1797069600,47645.78],[1797073200,47717.0],[1797076800,47667.97],[1797080400,47749.01],[1797084000,47849.65],[1797087600,48018.18],[1797091200,48098.46],[1797094800,47987.65],[1797098400,47893.87],[1797102000,47673.33],[1797105600,47781.7],[1797109200,47813.29],[1797112800,48007.11],[1797116400,48045.62],[1797120000,47625.38],[1797123600,47740.48],[1797127200,47885.56],[1797130800,47949.89],[1797134400,47964.49],[1797138000,48104.95],[1797141600,48437.21],[1797145200,48364.11],[1797148800,48656.86],[1797152400,48241.74],[1797156000,48210.84],[1797159600,47690.01],[1797163200,47682.11],[1797166800,47766.68],[1797170400,47883.74]],"30D":[[1794578400,69558.99],[1794582000,69013.1],[1794585600,68899.65],[1794589200,68693.94],[1794592800,68944.17],[1794596400,68989.31],[1794600000,69060.5],[1794603600,68914.01],[1794607200,68398.0],[1794610800,68254.01],[1794614400,68314.0],[1794618000,68345.01],[1794621600,68290.01],[1794625200,67682.01],[1794628800,66755.66],[1794632400,67088.25],[1794636000,67241.29],[1794639600,67376.01],[1794643200,67165.42],[1794646800,66998.22],[1794650400,67412.01],[1794654000,67292.0],[1794657600,67272.79],[1794661200,66998.18],[1794664800,66839.18],[1794668400,65914.01],[1794672000,65742.01],[1794675600,65349.01],[1794679200,65901.6],[1794682800,65565.84],[1794686400,65727.61],[1794690000,64768.39],[1794693600,64455.78],[1794697200,63545.03],[1794700800,64150.0],[1794704400,63425.31],[1794708000,62625.0],[1794711600,64900.0],[1794715200,64825.99],[1794718800,64934.2],[1794722400,64515.67],[1794726000,64463.38],[1794729600,64012.6],[1794733200,65216.0],[1794736800,65350.51],[1794740400,65599.48],[1794744000,65351.0],[1794747600,65509.24],[1794751200,65442.01],[1794754800,64766.08],[1794758400,64748.3],[1794762000,64706.01],[1794765600,64556.99],[1794769200,64729.1],[1794772800,64947.43],[1794776400,65134.01],[1794780000,65016.0],[1794783600,65224.87],[1794787200,65351.05],[1794790800,64924.01],[1794794400,64570.73],[1794798000,65188.01],[1794801600,65113.92],[1794805200,64821.73],[1794808800,64474.7],[1794812400,64709.81],[1794816000,64995.12],[1794819600,64464.95],[1794823200,64327.77],[1794826800,64574.83],[1794830400,64448.32],[1794834000,64169.58],[1794837600,64186.27],[1794841200,65166.33],[1794844800,64467.0],[1794848400,64927.22],[1794852000,64912.62],[1794855600,65052.0],[1794859200,65068.01],[1794862800,65068.57],[1794866400,65302.46],[1794870000,65319.65],[1794873600,64882.87],[1794877200,64632.25],[1794880800,64746.72],[1794884400,64503.63],[1794888000,65056.52],[1794891600,65046.17],[1794895200,64814.01],[1794898800,64555.58],[1794902400,64740.14],[1794906000,64339.2],[1794909600,64365.48],[1794913200,64116.52],[1794916800,64995.54],[1794920400,65064.0],[1794924000,65144.87],[1794927600,65018.01],[1794931200,64115.09],[1794934800,63747.09],[1794938400,63827.64],[1794942000,63774.53],[1794945600,63753.75],[1794949200,63997.13],[1794952800,64358.42],[1794956400,64731.92],[1794960000,64947.35],[1794963600,64790.78],[1794967200,64303.68],[1794970800,64325.49],[1794974400,64457.96],[1794978000,64425.17],[1794981600,64680.15],[1794985200,64608.01],[1794988800,64884.01],[1794992400,64685.33],[1794996000,64650.84],[1794999600,64373.18],[1795003200,64231.52],[1795006800,64088.45],[1795010400,63944.13],[1795014000,63675.47],[1795017600,63122.53],[1795021200,62760.01],[1795024800,63109.73],[1795028400,63168.31],[1795032000,62747.22],[1795035600,62628.01],[1795039200,62352.3],[1795042800,62254.71],[1795046400,63068.22],[1795050000,63188.0],[1795053600,62854.01],[1795057200,62596.11],[1795060800,63205.64],[1795064400,63584.71],[1795068000,63359.28],[1795071600,63752.34],[1795075200,63737.63],[1795078800,63735.83],[1795082400,63857.89],[1795086000,63794.14],[1795089600,63947.59],[1795093200,63878.21],[1795096800,64038.01],[1795100400,63558.01],[1795104000,63103.3],[1795107600,62778.08],[1795111200,62748.96],[1795114800,62885.68],[1795118400,62372.01],[1795122000,62128.57],[1795125600,61542.01],[1795129200,62173.55],[1795132800,61986.73],[1795136400,62149.99],[1795140000,61579.09],[1795143600,62271.03],[1795147200,62156.32],[1795150800,61517.72],[1795154400,61916.01],[1795158000,62056.01],[1795161600,61858.96],[1795165200,61833.19],[1795168800,61643.1],[1795172400,62050.01],[1795176000,61808.0],[1795179600,61565.58],[1795183200,61882.0],[1795186800,61770.01],[1795190400,59475.47],[1795194000,59546.51],[1795197600,59164.35],[1795201200,58418.01],[1795204800,58558.66],[1795208400,58467.51],[1795212000,59012.81],[1795215600,59170.56],[1795219200,58951.51],[1795222800,59036.76],[1795226400,59030.85],[1795230000,58589.22],[1795233600,56740.43],[1795237200,56300.89],[1795240800,55792.83],[1795244400,58066.71],[1795248000,57997.0],[1795251600,57805.52],[1795255200,58029.6],[1795258800,57932.98],[1795262400,58206.1],[1795266000,58865.52],[1795269600,60558.41],[1795273200,60339.99],[1795276800,59943.7],[1795280400,60057.11],[1795284000,60083.0],[1795287600,60165.07],[1795291200,60364.02],[1795294800,60460.16],[1795298400,60479.08],[1795302000,60149.57],[1795305600,60215.77],[1795309200,60210.06],[1795312800,60112.92],[1795316400,59498.58],[1795320000,59359.98],[1795323600,59313.42],[1795327200,58924.26],[1795330800,59160.01],[1795334400,59170.02],[1795338000,59800.04],[1795341600,61119.99],[1795345200,60876.22],[1795348800,61062.74],[1795352400,60852.29],[1795356000,60739.82],[1795359600,60934.91],[1795363200,60894.91],[1795366800,61252.48],[1795370400,60827.15],[1795374000,60763.83],[1795377600,60737.12],[1795381200,60916.85],[1795384800,60953.87],[1795388400,61115.08],[1795392000,61271.08],[1795395600,61351.33],[1795399200,60873.2],[1795402800,60615.78],[1795406400,61285.93],[1795410000,61240.01],[1795413600,61685.44],[1795417200,61474.0],[1795420800,61459.5],[1795424400,61518.13],[1795428000,61442.16],[1795431600,61430.91],[1795435200,61426.01],[1795438800,61328.67],[1795442400,63840.95],[1795446000,62895.36],[1795449600,62897.79],[1795453200,62250.41],[1795456800,61674.18],[1795460400,61375.96],[1795464000,61257.77],[1795467600,61239.0],[1795471200,61334.59],[1795474800,61251.7],[1795478400,61270.93],[1795482000,61333.77],[1795485600,61090.84],[1795489200,60074.9],[1795492800,60338.34],[1795496400,60379.66],[1795500000,60628.99],[1795503600,60476.23],[1795507200,60436.01],[1795510800,60252.26],[1795514400,59990.01],[1795518000,59787.37],[1795521600,60424.37],[1795525200,60484.95],[1795528800,60014.6],[1795532400,60440.0],[1795536000,59721.61],[1795539600,59417.25],[1795543200,60108.01],[1795546800,59875.01],[1795550400,59679.18],[1795554000,59781.39],[1795557600,59893.62],[1795561200,59986.01],[1795564800,59832.0],[1795568400,59661.76],[1795572000,59272.01],[1795575600,59239.64],[1795579200,59421.85],[1795582800,59222.54],[1795586400,59157.43],[1795590000,59236.0],[1795593600,58738.33],[1795597200,59432.28],[1795600800,59086.0],[1795604400,58900.0],[1795608000,58640.34],[1795611600,58749.22],[1795615200,58080.77],[1795618800,58237.93],[1795622400,58344.01],[1795626000,58604.64],[1795629600,59603.25],[1795633200,59728.01],[1795636800,59879.23],[1795640400,60267.5],[1795644000,60237.86],[1795647600,60116.75],[1795651200,60458.01],[1795654800,60519.52],[1795658400,60873.72],[1795662000,60716.01],[1795665600,60779.98],[1795669200,60971.47],[1795672800,60819.55],[1795676400,60556.88],[1795680000,60521.78],[1795683600,60900.92],[1795687200,60936.26],[1795690800,60518.01],[1795694400,60714.01],[1795698000,60825.37],[1795701600,60876.81],[1795705200,60734.89],[1795708800,60618.79],[1795712400,60522.91],[1795716000,60529.99],[1795719600,60480.01],[1795723200,60718.59],[1795726800,60766.0],[1795730400,60820.77],[1795734000,60548.01],[1795737600,60577.18],[1795741200,60696.01],[1795744800,60733.31],[1795748400,61319.44],[1795752000,61411.0],[1795755600,61419.47],[1795759200,61777.36],[1795762800,61711.47],[1795766400,61673.45],[1795770000,61729.65],[1795773600,61630.0],[1795777200,61666.22],[1795780800,61662.57],[1795784400,61636.01],[1795788000,61460.1],[1795791600,59217.01],[1795795200,60116.98],[1795798800,59958.0],[1795802400,59928.0],[1795806000,59913.06],[1795809600,59910.33],[1795813200,59799.09],[1795816800,59798.41],[1795820400,59737.25],[1795824000,59923.1],[1795827600,59897.25],[1795831200,60186.64],[1795834800,59968.19],[1795838400,60029.2],[1795842000,59997.06],[1795845600,59738.41],[1795849200,59749.23],[1795852800,59832.0],[1795856400,59572.34],[1795860000,59588.29],[1795863600,59250.59],[1795867200,59238.3],[1795870800,59204.37],[1795874400,59102.18],[1795878000,59320.29],[1795881600,59496.72],[1795885200,59588.28],[1795888800,59405.18],[1795892400,59483.91],[1795896000,59342.67],[1795899600,59312.02],[1795903200,59299.69],[1795906800,59417.5],[1795910400,59373.34],[1795914000,59242.14],[1795917600,59247.65],[1795921200,59352.01],[1795924800,59293.03],[1795928400,59332.37],[1795932000,59576.82],[1795935600,59470.09],[1795939200,59381.12],[1795942800,58728.64],[1795946400,58644.56],[1795950000,58513.88],[1795953600,59092.23],[1795957200,58962.7],[1795960800,59678.33],[1795964400,59929.05],[1795968000,59984.3],[1795971600,60114.94],[1795975200,60066.54],[1795978800,60635.26],[1795982400,60459.82],[1795986000,60239.98],[1795989600,59505.86],[1795993200,59400.0],[1795996800,60013.02],[1796000400,60189.24],[1796004000,59922.01],[1796007600,60419.49],[1796011200,60437.61],[1796014800,60337.46],[1796018400,60106.86],[1796022000,60078.31],[1796025600,59702.45],[1796029200,59558.21],[1796032800,59271.31],[1796036400,59700.0],[1796040000,59384.77],[1796043600,59613.99],[1796047200,59170.56],[1796050800,59101.95],[1796054400,58894.67],[1796058000,58946.7],[1796061600,58918.01],[1796065200,58290.62],[1796068800,58104.01],[1796072400,58315.52],[1796076000,59011.62],[1796079600,59329.89],[1796083200,59612.76],[1796086800,59529.63],[1796090400,59397.46],[1796094000,60229.07],[1796097600,60567.19],[1796101200,60551.45],[1796104800,60451.33],[1796108400,60585.4],[1796112000,60697.85],[1796115600,60901.61],[1796119200,60953.91],[1796122800,61300.59],[1796126400,61222.53],[1796130000,61210.64],[1796133600,60650.0],[1796137200,61091.39],[1796140800,61035.67],[1796144400,60716.98],[1796148000,60511.83],[1796151600,60768.47],[1796155200,60660.9],[1796158800,60490.0],[1796162400,60396.37],[1796166000,59870.81],[1796169600,59696.32],[1796173200,59864.79],[1796176800,59711.38],[1796180400,59792.58],[1796184000,59860.18],[1796187600,60152.9],[1796191200,59921.15],[1796194800,59891.86],[1796198400,60190.0],[1796202000,60082.3],[1796205600,59709.73],[1796209200,59639.8],[1796212800,60026.04],[1796216400,60023.54],[1796220000,59846.77],[1796223600,59607.53],[1796227200,59707.26],[1796230800,59756.72],[1796234400,59565.89],[1796238000,59406.87],[1796241600,59804.01],[1796245200,59657.89],[1796248800,59171.35],[1796252400,59208.87],[1796256000,58934.83],[1796259600,59261.05],[1796263200,59526.1],[1796266800,59312.85],[1796270400,59379.71],[1796274000,58704.01],[1796277600,56836.31],[1796281200,56997.31],[1796284800,56173.55],[1796288400,55902.53],[1796292000,53039.4],[1796295600,52929.2],[1796299200,52510.76],[1796302800,51433.95],[1796306400,52483.3],[1796310000,52815.02],[1796313600,54682.14],[1796317200,54060.16],[1796320800,52810.87],[1796324400,51855.73],[1796328000,51356.43],[1796331600,52554.01],[1796335200,53746.4],[1796338800,53725.57],[1796342400,52853.16],[1796346000,52879.8],[1796349600,52542.89],[1796353200,52014.36],[1796356800,52050.0],[1796360400,51668.59],[1796364000,51530.32],[1796367600,51482.08],[1796371200,50624.86],[1796374800,51176.17],[1796378400,50492.42],[1796382000,51259.23],[1796385600,51118.59],[1796389200,51984.19],[1796392800,51889.41],[1796396400,51492.97],[1796400000,51145.5],[1796403600,50698.72],[1796407200,50184.04],[1796410800,49005.2],[1796414400,48786.33],[1796418000,48791.59],[1796421600,48077.12],[1796425200,46018.56],[1796428800,45500.0],[1796432400,44009.06],[1796436000,43370.26],[1796439600,44018.02],[1796443200,44132.06],[1796446800,44568.6],[1796450400,44308.35],[1796454000,44961.03],[1796457600,44838.61],[1796461200,45195.67],[1796464800,44347.66],[1796468400,44121.71],[1796472000,43469.83],[1796475600,41328.11],[1796479200,42256.06],[1796482800,42951.21],[1796486400,42266.05],[1796490000,43361.3],[1796493600,44411.25],[1796497200,43581.07],[1796500800,43205.8],[1796504400,43229.5],[1796508000,43668.17],[1796511600,42900.0],[1796515200,43078.71],[1796518800,43122.42],[1796522400,43533.46],[1796526000,43744.9],[1796529600,44147.3],[1796533200,44037.75],[1796536800,43976.57],[1796540400,43629.03],[1796544000,44012.56],[1796547600,43966.81],[1796551200,44623.43],[1796554800,44956.83],[1796558400,44983.76],[1796562000,46494.4],[1796565600,46057.31],[1796569200,45990.79],[1796572800,46416.87],[1796576400,46689.86],[1796580000,46458.28],[1796583600,46072.24],[1796587200,46689.63],[1796590800,46786.2],[1796594400,46526.47],[1796598000,45808.4],[1796601600,46428.74],[1796605200,46201.72],[1796608800,46600.0],[1796612400,47248.42],[1796616000,47201.6],[1796619600,47517.21],[1796623200,47833.78],[1796626800,48118.4],[1796630400,47879.16],[1796634000,48578.07],[1796637600,48091.56],[1796641200,47611.46],[1796644800,47599.32],[1796648400,46883.28],[1796652000,46619.14],[1796655600,46528.33],[1796659200,47614.25],[1796662800,47466.1],[1796666400,47316.73],[1796670000,47469.88],[1796673600,47653.34],[1796677200,47672.08],[1796680800,47688.08],[1796684400,47696.31],[1796688000,47428.06],[1796691600,46956.55],[1796695200,46882.99],[1796698800,46831.35],[1796702400,47060.99],[1796706000,47311.64],[1796709600,47556.2],[1796713200,47606.1],[1796716800,47614.38],[1796720400,47803.28],[1796724000,47528.21],[1796727600,47568.59],[1796731200,47874.96],[1796734800,47632.37],[1796738400,47633.11],[1796742000,46694.41],[1796745600,46371.88],[1796749200,46286.42],[1796752800,46924.12],[1796756400,47629.88],[1796760000,47684.17],[1796763600,47505.28],[1796767200,47447.59],[1796770800,47564.25],[1796774400,47328.08],[1796778000,47370.88],[1796781600,47724.78],[1796785200,47035.1],[1796788800,47441.34],[1796792400,47557.98],[1796796000,47566.76],[1796799600,47618.66],[1796803200,48267.71],[1796806800,48533.82],[1796810400,48180.72],[1796814000,48575.02],[1796817600,48582.57],[1796821200,49619.82],[1796824800,49609.62],[1796828400,50576.48],[1796832000,50577.87],[1796835600,50686.7],[1796839200,50794.9],[1796842800,50919.22],[1796846400,49916.86],[1796850000,50153.78],[1796853600,50013.64],[1796857200,50366.9],[1796860800,50433.05],[1796864400,49729.13],[1796868000,48863.8],[1796871600,48930.19],[1796875200,48896.06],[1796878800,48816.04],[1796882400,48662.41],[1796886000,48840.14],[1796889600,48477.46],[1796893200,47625.01],[1796896800,47785.85],[1796900400,47917.95],[1796904000,48240.18],[1796907600,48242.28],[1796911200,48149.79],[1796914800,47881.34],[1796918400,47240.03],[1796922000,47585.71],[1796925600,47506.5],[1796929200,47430.58],[1796932800,47495.26],[1796936400,47336.85],[1796940000,47358.46],[1796943600,46972.14],[1796947200,46920.25],[1796950800,47352.51],[1796954400,47252.37],[1796958000,46755.6],[1796961600,46646.38],[1796965200,46692.68],[1796968800,46614.82],[1796972400,46849.13],[1796976000,46304.68],[1796979600,46515.2],[1796983200,46865.01],[1796986800,46843.1],[1796990400,46946.51],[1796994000,46755.92],[1796997600,46583.18],[1797001200,45721.52],[1797004800,46707.93],[1797008400,46743.4],[1797012000,46988.05],[1797015600,46811.36],[1797019200,46649.71],[1797022800,46523.07],[1797026400,46733.65],[1797030000,46778.48],[1797033600,46962.88],[1797037200,47184.01],[1797040800,47473.68],[1797044400,47406.06],[1797048000,47467.89],[1797051600,47581.56],[1797055200,47476.56],[1797058800,47582.67],[1797062400,47491.45],[1797066000,47571.04],[1797069600,47645.78],[1797073200,47717.0],[1797076800,47667.97],[1797080400,47749.01],[1797084000,47849.65],[1797087600,48018.18],[1797091200,48098.46],[1797094800,47987.65],[1797098400,47893.87],[1797102000,47673.33],[1797105600,47781.7],[1797109200,47813.29],[1797112800,48007.11],[1797116400,48045.62],[1797120000,47625.38],[1797123600,47740.48],[1797127200,47885.56],[1797130800,47949.89],[1797134400,47964.49],[1797138000,48104.95],[1797141600,48437.21],[1797145200,48364.11],[1797148800,48656.86],[1797152400,48241.74],[1797156000,48210.84],[1797159600,47690.01],[1797163200,47682.11],[1797166800,47766.68],[1797170400,47883.74]],"1Y":[[1765634400,90245.87],[1765720800,89489.5],[1765807200,89432.0],[1765893600,86443.02],[1765980000,87631.37],[1766066400,88851.7],[1766152800,87997.14],[1766239200,88270.39],[1766325600,87670.1],[1766412000,89912.37],[1766498400,87616.67],[1766584800,87286.9],[1766671200,87638.25],[1766757600,88992.88],[1766844000,87452.78],[1766930400,87896.59],[1767016800,87387.71],[1767103200,88110.02],[1767189600,88991.88],[1767276000,87922.64],[1767362400,89348.68],[1767448800,90004.96],[1767535200,91264.0],[1767621600,92742.74],[1767708000,93716.53],[1767794400,92044.67],[1767880800,89962.14],[1767967200,90607.66],[1768053600,90656.51],[1768140000,90849.45],[1768226400,90636.01],[1768312800,92076.12],[1768399200,94998.19],[1768485600,96846.75],[1768572000,95448.87],[1768658400,95438.32],[1768744800,95146.82],[1768831200,93031.86],[1768917600,90958.88],[1769004000,88672.64],[1769090400,89619.81],[1769176800,89350.81],[1769263200,89368.22],[1769349600,88921.0],[1769436000,87960.01],[1769522400,87982.15],[1769608800,90257.91],[1769695200,88052.88],[1769781600,82740.92],[1769868000,82767.99],[1769954400,78317.51],[1770040800,78224.79],[1770127200,78307.65],[1770213600,74867.0],[1770300000,69688.94],[1770386400,67316.82],[1770472800,69093.98],[1770559200,71514.77],[1770645600,68594.57],[1770732000,69027.95],[1770818400,67454.49],[1770904800,68376.58],[1770991200,67274.15],[1771077600,69460.0],[1771164000,68930.0],[1771250400,68395.1],[1771336800,68136.34],[1771423200,67236.88],[1771509600,65913.37],[1771596000,66801.62],[1771682400,68259.99],[1771768800,67652.38],[1771855200,66132.66],[1771941600,62900.0],[1772028000,66248.62],[1772114400,67905.35],[1772200800,66270.55],[1772287200,65106.44],[1772373600,66934.79],[1772460000,65440.01],[1772546400,66931.31],[1772632800,71477.17],[1772719200,72467.79],[1772805600,69208.0],[1772892000,67931.06],[1772978400,67234.86],[1773064800,68976.0],[1773151200,69921.12],[1773237600,70186.09],[1773324000,69972.15],[1773410400,73379.18],[1773496800,70847.35],[1773583200,71607.54],[1773669600,74109.55],[1773756000,73615.48],[1773842400,72133.49],[1773928800,69905.65],[1774015200,69863.84],[1774101600,70740.18],[1774188000,68700.02],[1774274400,71481.13],[1774360800,70100.46],[1774447200,71581.42],[1774533600,69646.59],[1774620000,66188.32],[1774706400,66835.1],[1774792800,66580.36],[1774879200,67529.52],[1774965600,67302.29],[1775052000,68116.07],[1775138400,66270.87],[1775224800,66672.0],[1775311200,67193.44],[1775397600,66890.7],[1775484000,69428.23],[1775570400,68231.99],[1775656800,71600.01],[1775743200,70801.98],[1775829600,72321.4],[1775916000,72658.07],[1776002400,70889.42],[1776088800,71662.65],[1776175200,75525.94],[1776261600,74063.92],[1776348000,73788.03],[1776434400,77340.12],[1776520800,76122.87],[1776607200,75921.75],[1776693600,75269.38],[1776780000,75899.98],[1776866400,78840.94],[1776952800,77532.23],[1777039200,78093.79],[1777125600,77691.69],[1777212000,77977.79],[1777298400,77746.74],[1777384800,76189.84],[1777471200,76783.43],[1777557600,76420.44],[1777644000,78737.25],[1777730400,78367.06],[1777816800,78670.01],[1777903200,78790.0],[1777989600,81330.0],[1778076000,81670.89],[1778162400,80503.68],[1778248800,79647.8],[1778335200,80391.18],[1778421600,80971.67],[1778508000,81072.0],[1778594400,80466.91],[1778680800,79656.01],[1778767200,79701.73],[1778853600,78758.59],[1778940000,78014.6],[1779026400,78202.91],[1779112800,76937.7],[1779199200,76872.75],[1779285600,77204.61],[1779372000,77122.68],[1779458400,77290.01],[1779544800,75213.9],[1779631200,76802.23],[1779717600,77341.05],[1779804000,77231.56],[1779890400,75073.4],[1779976800,73022.02],[1780063200,73135.7],[1780149600,73829.31],[1780236000,73872.8],[1780322400,71711.89],[1780408800,68811.91],[1780495200,66906.01],[1780581600,64230.0],[1780668000,60732.36],[1780754400,60801.2],[1780840800,61700.13],[1780927200,63758.0],[1781013600,62273.61],[1781100000,62146.42],[1781186400,63077.57],[1781272800,63229.1],[1781359200,64102.69],[1781445600,64317.99],[1781532000,66447.05],[1781618400,66052.0],[1781704800,65278.0],[1781791200,63984.0],[1781877600,63210.0],[1781964000,63397.78],[1782050400,64146.0],[1782136800,65578.0],[1782223200,62475.99],[1782309600,61338.01],[1782396000,58290.17],[1782482400,60175.43],[1782568800,60588.35],[1782655200,60071.88],[1782741600,59580.0],[1782828000,58737.18],[1782914400,59498.03],[1783000800,61939.04],[1783087200,62116.01],[1783173600,62588.84],[1783260000,62792.0],[1783346400,61768.21],[1783432800,63056.0],[1783519200,61945.49],[1783605600,63028.35],[1783692000,64484.0],[1783778400,64235.66],[1783864800,64023.14],[1783951200,62318.0],[1784037600,63840.01],[1784124000,65117.99],[1784210400,64376.0],[1784296800,63153.99],[1784383200,64106.0],[1784469600,64483.31],[1784556000,64344.01],[1784642400,66786.0],[1784728800,65951.39],[1784815200,64880.0],[1784901600,64155.46],[1784988000,64172.0],[1785074400,64518.0],[1785160800,65217.37],[1785247200,63104.0],[1785333600,64664.7],[1785420000,65022.01],[1785506400,63270.73],[1785592800,63069.32],[1785679200,63126.92],[1785765600,63351.09],[1785852000,63683.94],[1785938400,64407.99],[1786024800,64434.01],[1786111200,65009.24],[1786197600,65015.27],[1786284000,65219.78],[1786370400,64561.98],[1786456800,64200.28],[1786543200,63840.0],[1786629600,63724.0],[1786716000,62668.0],[1786802400,63060.35],[1786888800,63060.01],[1786975200,63672.36],[1787061600,64219.99],[1787148000,65012.12],[1787234400,71691.99],[1787320800,77266.87],[1787407200,77288.62],[1787493600,77487.62],[1787580000,78597.99],[1787666400,78647.99],[1787752800,78448.66],[1787839200,79533.15],[1787925600,79330.75],[1788012000,77704.32],[1788098400,78860.0],[1788184800,77867.39],[1788271200,78071.99],[1788357600,77146.0],[1788444000,78840.52],[1788530400,79378.67],[1788616800,79613.67],[1788703200,79829.98],[1788789600,79352.01],[1788876000,77961.66],[1788962400,79140.69],[1789048800,77174.44],[1789135200,79242.56],[1789221600,77366.52],[1789308000,76853.02],[1789394400,78168.01],[1789480800,76618.77],[1789567200,75646.01],[1789653600,76694.07],[1789740000,80073.09],[1789826400,81364.01],[1789912800,80564.57],[1789999200,85466.34],[1790085600,86346.01],[1790172000,85792.01],[1790258400,84258.43],[1790344800,83923.71],[1790431200,83939.1],[1790517600,85030.41],[1790604000,83641.99],[1790690400,84200.01],[1790776800,84637.74],[1790863200,83939.67],[1790949600,86565.05],[1791036000,84870.04],[1791122400,85241.14],[1791208800,86432.01],[1791295200,86324.01],[1791381600,83192.01],[1791468000,82182.01],[1791554400,82627.6],[1791640800,82830.26],[1791727200,83083.1],[1791813600,82968.61],[1791900000,83278.01],[1791986400,82324.16],[1792072800,80208.89],[1792159200,82032.0],[1792245600,81500.0],[1792332000,81540.15],[1792418400,82125.85],[1792504800,82149.2],[1792591200,83826.01],[1792677600,81700.01],[1792764000,82008.95],[1792850400,80691.86],[1792936800,80386.09],[1793023200,79702.63],[1793109600,80045.0],[1793196000,80740.01],[1793282400,80305.21],[1793368800,77174.0],[1793455200,77543.02],[1793541600,78035.45],[1793628000,77944.01],[1793714400,77400.01],[1793800800,78364.01],[1793887200,79662.01],[1793973600,75894.0],[1794060000,75936.02],[1794146400,75930.02],[1794232800,74726.01],[1794319200,73748.88],[1794405600,73802.01],[1794492000,72503.34],[1794578400,69558.99],[1794664800,66839.18],[1794751200,65442.01],[1794837600,64186.27],[1794924000,65144.87],[1795010400,63944.13],[1795096800,64038.01],[1795183200,61882.0],[1795269600,60558.41],[1795356000,60739.82],[1795442400,63840.95],[1795528800,60014.6],[1795615200,58080.77],[1795701600,60876.81],[1795788000,61460.1],[1795874400,59102.18],[1795960800,59678.33],[1796047200,59170.56],[1796133600,60650.0],[1796220000,59846.77],[1796306400,52483.3],[1796392800,51889.41],[1796479200,42256.06],[1796565600,46057.31],[1796652000,46619.14],[1796738400,47633.11],[1796824800,49609.62],[1796911200,48149.79],[1796997600,46583.18],[1797084000,47849.65],[1797170400,47883.74]]},"windows":{"1":{"target_time":"2026-12-13T15:00:00Z","prob_up":0.502606771638664,"lo_80":47583.181915517845,"hi_80":48161.602432630905,"threshold":0.01,"pump_price":48362.5774,"dump_price":47404.902599999994,"prob_pump":0.08882753546568342,"prob_dump":0.09886265953196866,"record":{"start":"2021-01-01T03:00:00Z","end":"2026-12-13T13:00:00Z","pump":{"n":50994,"events":4249,"alerts":4779,"hits":1688,"false_alarms":3091,"missed":2561,"hit_rate":0.3532119690311781,"false_share":0.646788030968822,"false_alarm_rate":0.0661247192213071,"recall":0.3972699458696164,"event_rate":0.08332352825822646,"brier":0.06552325424555379},"dump":{"n":50994,"events":4561,"alerts":5660,"hits":1909,"false_alarms":3751,"missed":2652,"hit_rate":0.3372791519434629,"false_share":0.6627208480565371,"false_alarm_rate":0.080783063769302,"recall":0.4185485639114229,"event_rate":0.08944189512491665,"brier":0.06986295735029802}}},"4":{"target_time":"2026-12-13T18:00:00Z","prob_up":0.509968710257493,"lo_80":47212.52756778044,"hi_80":48476.28733290829,"threshold":0.02,"pump_price":48841.4148,"dump_price":46926.0652,"prob_pump":0.09629195904625136,"prob_dump":0.11484171327105523,"record":{"start":"2021-01-01T04:00:00Z","end":"2026-12-13T08:00:00Z","pump":{"n":12742,"events":1116,"alerts":1257,"hits":423,"false_alarms":834,"missed":693,"hit_rate":0.33651551312649164,"false_share":0.6634844868735084,"false_alarm_rate":0.07173576466540513,"recall":0.3790322580645161,"event_rate":0.08758436666143463,"brier":0.07040373559340096},"dump":{"n":12742,"events":1229,"alerts":1469,"hits":477,"false_alarms":992,"missed":752,"hit_rate":0.32471068754254595,"false_share":0.675289312457454,"false_alarm_rate":0.08616346738469556,"recall":0.38812042310821804,"event_rate":0.09645267618898132,"brier":0.07665709094255628}}},"24":{"target_time":"2026-12-14T14:00:00Z","prob_up":0.48837009943993603,"lo_80":45673.68424764564,"hi_80":49252.776319098695,"threshold":0.05,"pump_price":50277.927,"dump_price":45489.55299999999,"prob_pump":0.040592521438172206,"prob_dump":0.09550271122340066,"record":{"start":"2021-01-02T00:00:00Z","end":"2026-12-12T00:00:00Z","pump":{"n":2118,"events":192,"alerts":198,"hits":55,"false_alarms":143,"missed":137,"hit_rate":0.2777777777777778,"false_share":0.7222222222222222,"false_alarm_rate":0.07424714434060228,"recall":0.2864583333333333,"event_rate":0.0906515580736544,"brier":0.07684984416185127},"dump":{"n":2118,"events":205,"alerts":209,"hits":64,"false_alarms":145,"missed":141,"hit_rate":0.3062200956937799,"false_share":0.69377990430622,"false_alarm_rate":0.07579717720857292,"recall":0.3121951219512195,"event_rate":0.0967894239848914,"brier":0.07882168719881517}}}}}</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const {series, windows} = JSON.parse(el("snapshot").textContent);
+const cash = (price, digits = 2) => "$" + price.toLocaleString("en-US", {maximumFractionDigits:digits,minimumFractionDigits:digits});
+const pct = fraction => (100*fraction).toFixed(1) + "%";
+const count = n => n.toLocaleString("en-US");
+const date = t => new Date(t).toLocaleDateString("en-GB",{month:"short", day:"numeric",timeZone:"UTC"});
+const clock = t => new Date(t).toISOString().slice(11,16);
+const reasons = {
+  1:"Bitcoin bounced in the last hour but is still down over four hours. Buyers drove just under half of traded volume.",
+  4:"The four-hour drop favors a rebound in the reversal model. The other model gives each side nearly even odds.",
+  24:"Bitcoin gained just 0.07% in a day. After a gain, the daily reversal model gives a small edge to a flat or lower close."
+};
+const methods = {
+  1:"The hourly model combines recent returns, buyer activity, volume and the position of the close within the hour’s range.",
+  4:"The four-hour estimate gives equal weight to the hourly model’s four-hour projection and a reversal model.",
+  24:"The 24-hour estimate uses the sign of the previous day’s return and the historical reversal rate. The shorter-term figures give context."
+};
+function chooseHours(hours) {
+  const w=windows[hours];
+  document.querySelectorAll("[data-hours]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.hours==hours));
+  el("close").dateTime=w.target_time;
+  el("close").textContent=date(w.target_time)+" · "+clock(w.target_time)+" UTC";
+  el("higher").innerHTML=(w.prob_up*100).toFixed(1)+"<small>%</small>";
+  el("lower").innerHTML=((1-w.prob_up)*100).toFixed(1)+"<small>%</small>";
+  const bar=document.querySelector(".balance");
+  bar.style.setProperty("--up",w.prob_up);
+  bar.style.setProperty("--other",1-w.prob_up);
+  el("range").textContent=cash(w.lo_80,0)+" – "+cash(w.hi_80,0);
+  el("reason").textContent=reasons[hours];
+  el("method").textContent=methods[hours]+" A direction signal needs at least 60% odds. The 80% interval is the estimated range for the closing price.";
+  el("alert").textContent=Math.max(w.prob_pump,w.prob_dump)>=.2?"Warning":"No warning";
+  el("results").innerHTML=["pump","dump"].map((side,i)=>{
+    const odds=pct(w["prob_"+side]), r=w.record[side], level=cash(w[side+"_price"]);
+    return '<div class="statline board-grid '+(i?"fall":"")+'" role="row">'+
+      '<div class="move row" role="rowheader"><svg class="sym" aria-hidden="true"><use href="#'+(i?"down":"up")+'"/></svg><div><div class="heavy lean">'+side+' <span>'+(i?"−":"+")+(100*w.threshold)+'%</span></div><div class="target">'+level+'</div></div></div>'+
+      '<div class="pred row" role="cell"><b>'+odds+'</b><span class="meter" aria-hidden="true" style="--prob:'+odds+'"></span></div>'+
+      '<div class="history" role="cell">'+count(r.alerts)+'</div>'+
+      '<div class="hits" role="cell">'+pct(r.hit_rate)+'<small>'+count(r.hits)+'</small></div>'+
+      '<div class="false" role="cell">'+pct(r.false_share)+'<small>'+count(r.false_alarms)+'</small></div></div>';
+  }).join("");
+  const {pump,dump}=w.record;
+  el("history").textContent="Hits and false alarms are shares of past warnings across "+count(pump.n)+" non-overlapping "+hours+"h windows since 2021.";
+  el("counts").textContent="Of "+count(pump.events)+" upward touches, "+count(pump.hits)+" had a warning ("+pct(pump.recall)+"). Of "+count(dump.events)+" downward touches, "+count(dump.hits)+" had a warning ("+pct(dump.recall)+").";
+}
+const plot=el("plot");
+let points=[], position=0;
+function inspect(i, visible=true) {
+  position=Math.max(0,Math.min(points.length-1,i));
+  const {x,y,t,value}=points[position];
+  const content=date(t)+" · "+clock(t)+" UTC  "+cash(value);
+  plot.setAttribute("aria-valuenow",position);
+  plot.setAttribute("aria-valuetext",content);
+  const guide=el("cursor");
+  guide.hidden=!visible;
+  if(!visible) return;
+  guide.style.left=x/6+"%";
+  guide.style.setProperty("--y",100*y/155+"%");
+  const tip=el("tooltip");
+  tip.textContent=content;
+  const px=plot.clientWidth*x/600;
+  tip.style.left=Math.min(plot.clientWidth-px-tip.offsetWidth,Math.max(-px,-tip.offsetWidth/2))+"px";
+}
+function period(span){
+  document.querySelectorAll("[data-period]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.period===span));
+  const seq=series[span],start=seq[0][0],end=seq.at(-1)[0],prices=seq.map(r=>r[1]);
+  const max=Math.max(...prices),min=Math.min(...prices);
+  el("peak").textContent=cash(max/1000,1)+"k";
+  el("floor").textContent=cash(min/1000,1)+"k";
+  const change=100*(prices.at(-1)/prices[0]-1);
+  el("performance").textContent=(change>=0?"+":"−")+Math.abs(change).toFixed(2)+"%";
+  points=seq.map(([t,value])=>({t:t*1000,value,x:600*(t-start)/(end-start),y:9+134*(max-value)/(max-min)}));
+  const d="M"+points.map(p=>p.x.toFixed(2)+","+p.y.toFixed(2)).join("L");
+  el("trace").setAttribute("d",d);
+  el("fill").setAttribute("d",d+"V155H0Z");
+  el("endpoint").style.top=100*points.at(-1).y/155+"%";
+  el("axis").innerHTML=Array.from({length:5},(_,i)=>{
+    const t=(start+i*(end-start)/4)*1000;
+    return "<span>"+(span==="24H"?clock(t):date(t))+"</span>";
+  }).join("");
+  plot.setAttribute("aria-valuemax",points.length-1);
+  inspect(points.length-1,false);
+}
+for(const b of document.querySelectorAll("[data-period]")) b.addEventListener("click",()=>period(b.dataset.period));
+for(const b of document.querySelectorAll("[data-hours]")) b.addEventListener("click",()=>{
+  chooseHours(+b.dataset.hours);
+  const box=document.querySelector(".direction .rail");
+  box.classList.remove("changed");
+  requestAnimationFrame(()=>box.classList.add("changed"));
+});
+function point(event){
+  const bounds=plot.getBoundingClientRect();
+  const x=600*(event.clientX-bounds.left)/bounds.width;
+  inspect(points.reduce((best,p,i)=>Math.abs(p.x-x)<Math.abs(points[best].x-x)?i:best,0));
+}
+plot.addEventListener("pointermove",point);
+plot.addEventListener("pointerdown",point);
+plot.addEventListener("pointerleave",()=>inspect(points.length-1,false));
+plot.addEventListener("blur",()=>inspect(points.length-1,false));
+plot.addEventListener("focus",()=>inspect(position));
+plot.addEventListener("keydown",ev=>{
+  const to={ArrowRight:position+1,ArrowUp:position+1,ArrowLeft:position-1,ArrowDown:position-1,Home:0,End:points.length-1}[ev.key];
+  if(to!==undefined){ev.preventDefault();inspect(to)}
+});
+period("7D");
+chooseHours(1);
+</script>
+</body>
+</html>
