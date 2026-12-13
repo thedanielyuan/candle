@@ -1,0 +1,66 @@
+{% macro estimate(values, show=fmt.pct, digits=1) -%}
+{{ show(values[0], digits) }}
+{%- if values[1] is not none %}<br><small>({{ show(values[1], digits) }} to {{ show(values[2], digits) }})</small>{% endif %}
+{%- endmacro %}
+{% set windows = [("1", 1), ("4", 2), ("24", 5)] %}
+<details id="ensemble-record" class="test-detail hourly-record" open>
+<summary>Candle · Hourly model test</summary>
+<p><strong>January–November 2026.</strong> We chose the Candle ensemble before scoring this historical holdout. Earlier work on v2 had already used aggregate 2026 results. The first prospective check starts with closes from 14 December 2026.</p>
+<p>Direction beat 50% at 1h and 4h in this sample and fell below it at 24h. <strong>No trading edge is proven.</strong> Parentheses show individual 95% intervals from resampling whole UTC weeks. They do not adjust for multiple comparisons.</p>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Candle historical direction and range scores">
+<table class="scores">
+<thead><tr><th>Window</th><th>Moves / all</th><th>Direction hits</th><th>80% coverage</th><th>Brier</th><th>Log loss</th></tr></thead>
+<tbody>
+{% for h, threshold in windows %}
+{% set s = contest[h].models.ensemble %}
+<tr><th scope="row">{{ h }}h</th>
+<td>{{ fmt.count(contest[h].nonflat) }} / {{ fmt.count(s.n) }}</td>
+<td>{{ estimate(s.accuracy) }}</td><td>{{ estimate(s.coverage) }}</td>
+<td>{{ estimate(s.brier, fmt.number, 5) }}</td><td>{{ estimate(s.logloss, fmt.number, 5) }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<p>Each horizon uses non-overlapping windows. Direction excludes flat closes and gives half credit for even odds. Coverage counts all closes inside the predicted 80% range. Lower Brier and log loss scores mean more accurate probabilities. A coin flip scores 0.25000 Brier and 0.69315 log loss.</p>
+
+<details>
+<summary>Direction by confidence and costs</summary>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Candle hits by probability of the favored direction">
+<table class="scores">
+<thead><tr><th>Window</th><th>Favored side</th><th>Mean odds</th><th>Hits / moves</th><th>Hit rate</th></tr></thead>
+<tbody>
+{% for h, threshold in windows %}
+{% for b in contest[h].models.ensemble.bands %}
+<tr><th scope="row">{{ h }}h</th><td>{{ ["50% to <55%", "55% to <60%", "60–100%"][loop.index0] }}</td>
+<td>{{ fmt.pct(b.confidence) }}</td>
+<td>{% if b.n %}{% set hits = (b.n * b.accuracy[0]) | round(1) %}{{ fmt.number(hits, 1 if hits % 1 else 0) }} / {{ fmt.count(b.n) }}{% else %}0 moves{% endif %}</td>
+<td>{{ estimate(b.accuracy) }}</td></tr>
+{% endfor %}
+{% endfor %}
+</tbody></table></div>
+<p>A direction signal requires odds above 55%, at least 50 moves in its band and a lower bound above 50%. No band at 60% or higher qualified.</p>
+{% set stress = contest["1"].models.ensemble %}
+<p>Only 1h reached 60% odds. Across {{ fmt.count(stress.trades) }} such calls the mean signed return was <strong>{{ fmt.signed_pct(stress.net[0], 2) }}</strong> per call ({{ fmt.signed_pct(stress.net[1], 2) }} to {{ fmt.signed_pct(stress.net[2], 2) }}) after 0.20% round-trip fees and slippage. This simulation assumes immediate fills at the close and ignores funding.</p>
+</details>
+
+<details>
+<summary>Pump and dump warnings at 20% risk</summary>
+<p>Each side triggers independently at 20% forecast risk. A hit means the price touched the level during the window. Both levels can be hit.</p>
+<div class="score-wrap" tabindex="0" role="region" aria-label="Candle warning accuracy and false alarms">
+<table class="scores">
+<thead><tr><th>Event</th><th>Hits / alerts</th><th>Hit rate</th><th>False share</th><th>False positive rate</th><th>Recall</th></tr></thead>
+<tbody>
+{% for h, threshold in windows %}
+{% set s = contest[h].models.ensemble %}
+{% for side in ["pump", "dump"] %}
+{% set alerts = s[side ~ "_alerts"] %}
+<tr><th scope="row">{{ h }}h {{ side }} {{ "+" if side == "pump" else "−" }}{{ threshold }}%</th>
+<td>{% if alerts %}{{ fmt.count((alerts * s[side ~ "_hit"][0]) | round) }} / {{ fmt.count(alerts) }}{% else %}0 alerts{% endif %}</td>
+{% for metric in ["hit", "false", "fpr", "recall"] %}
+<td>{{ estimate(s[side ~ "_" ~ metric]) }}</td>
+{% endfor %}
+</tr>
+{% endfor %}
+{% endfor %}
+</tbody></table></div>
+<p>Hit rate and false share divide by alerts. False positive rate divides false alerts by windows without a touch. Recall divides hits by all windows with a touch. The 24h estimates rest on very few alerts.</p>
+</details>
+</details>

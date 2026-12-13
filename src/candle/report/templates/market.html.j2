@@ -14,6 +14,7 @@
 {% for name in market.history %}<button type="button" data-period="{{ name }}" aria-pressed="{{ 'true' if name == '7D' else 'false' }}">{{ name }}</button>{% endfor %}
 </div>
 </div>
+<p class="trade-flow"><span data-live-source>{{ price.source }}</span> · <span data-taker-flow></span></p>
 <figure class="plot history-plot" aria-label="Bitcoin price history">
 <svg id="price-history" tabindex="0" role="img" aria-label="Bitcoin close prices. Use the arrow keys to explore."></svg>
 <div class="tip" role="status" aria-live="polite" hidden></div>
@@ -27,7 +28,7 @@
 </dl>
 <details class="risk">
 <summary>Sharp move risk</summary>
-<p class="hint">Chance of touching each level after the {{ market.as_of[11:16] }} UTC close of {{ price.origin_price }}. This includes time already elapsed.</p>
+<p class="hint">{% if outlook %}Previous model for comparison. {% endif %}Chance of touching each level after the {{ market.as_of[11:16] }} UTC close of {{ price.origin_price }}. This includes time already elapsed.</p>
 {% if intraday %}
 <div class="segments" role="group" aria-label="Intraday forecast window">
 {% for h in intraday.horizons %}

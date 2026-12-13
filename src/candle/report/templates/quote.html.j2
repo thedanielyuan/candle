@@ -1,8 +1,15 @@
 {# The browser replaces the saved quote as soon as it gets a fresh trade. #}
 {% set whole, cents = ("{:,.2f}".format(config.spotPrice)).split(".") %}
-<div class="spot-hero">
+<div class="spot-hero" role="group" aria-label="Bitcoin price">
   <div class="spot-line">
-    <h1><span class="spot-coin" aria-hidden="true">₿</span>Bitcoin <span class="spot-pair">BTC-USD</span></h1>
+    <svg class="spot-token" viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="16" r="16" fill="#ff961b"/>
+      <g transform="rotate(14 16 16)" fill="white">
+        <path fill-rule="evenodd" d="M8.5 8H17c4 0 6 1.5 6 4.1 0 1.6-.9 2.8-2.3 3.4 2 .5 3.2 1.8 3.2 3.9 0 3.4-2.8 4.6-7 4.6H8.5v-2.4H11V10.4H8.5ZM15 10.4v4.2h1.4c1.9 0 3-.7 3-2.1s-1.1-2.1-3.1-2.1Zm0 6.5v4.7h1.6c2.3 0 3.5-.6 3.5-2.3 0-1.6-1.2-2.4-3.6-2.4Z"/>
+        <path d="M13 5h1.9v4H13zm4 0h1.9v4H17zm-4 18h1.9v4H13zm4 0h1.9v4H17z"/>
+      </g>
+    </svg>
+    <span class="spot-pair">BTC-USD</span>
     <span class="spot-status" data-live-status>As of <time datetime="{{ price.time.iso }}">{{ utc(price.time.iso).day }} {{ fmt.MONTHS[utc(price.time.iso).month - 1] }}, {{ price.time.iso[11:16] }} UTC</time></span>
   </div>
   <p class="spot-value" data-live-price{% if whole|length > 6 %} data-wide{% endif %}>${{ whole }}<span>.{{ cents }}</span></p>
@@ -10,7 +17,7 @@
     <span data-live-change{% if market.change_24h is none %} hidden{% endif %}>
       <span class="delta{% if market.change_24h and market.change_24h > 0 %} is-up{% elif market.change_24h and market.change_24h < 0 %} is-down{% endif %}">{{ fmt.signed_pct(market.change_24h, 2) }}</span> 24h close
     </span>
-    <span data-live-source>{{ price.source | replace(" live ticker", "") | replace(", last hourly close", "") }}</span>
+    <span class="spot-source" data-live-source>{{ price.source | replace(" live ticker", "") | replace(", last hourly close", "") }}</span>
+    <span class="spot-bars" data-trade-bars aria-hidden="true" title="Recent trade sizes in BTC, square root scale. Newest on the right."></span>
   </div>
-  <p class="spot-flow" data-taker-flow></p>
 </div>

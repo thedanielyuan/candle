@@ -1,69 +1,62 @@
-{# One forecast window. Older snapshots include the touch estimates but no classifier. #}
+{# h is one price-touch window. Saved path forecasts may predate the warning model. #}
 {% set cutoff = h.get("warning_cutoff") %}
 {% set warnings = (h.get("backtest") or {}).get("warnings") or {} %}
 {% set ready = cutoff is not none and h.get("warn_pump") is not none and h.get("warn_dump") is not none %}
 {% set active = ready and (h.warn_pump or h.warn_dump) %}
-<div class="move-watch">
+<div class="move-watch" role="group" aria-label="Sharp moves within {{ h.hours }}h">
   <div class="watch-head">
-    <h2>Sharp moves <span>· {{ h.hours }}h</span></h2>
+    <span>{% if h.get('target_time') %}By {{ h.target_time[11:16] }} UTC{% else %}Within {{ h.hours }}h{% endif %}</span>
+    <span class="watch-rule" aria-hidden="true"></span>
     <span class="watch-status{% if active %} watch-active{% endif %}">
       {% if not ready %}
       Warnings unavailable
-      {% elif active %}
-      {{ "Both warnings" if h.warn_pump and h.warn_dump else "Pump warning" if h.warn_pump else "Dump warning" }} · {{ fmt.pct(cutoff, 0) }} cutoff
       {% else %}
-      Below {{ fmt.pct(cutoff, 0) }} warning threshold
+      {% if active %}{{ "Both warnings" if h.warn_pump and h.warn_dump else "Pump warning" if h.warn_pump else "Dump warning" }}{% else %}No alert{% endif %} · {{ fmt.pct(cutoff, 0) }} trigger
       {% endif %}
     </span>
     <span class="watch-ended">Window ended</span>
   </div>
-  <table class="watch-table" aria-label="{{ h.hours }}h price touches and past warnings">
-    <thead><tr>
-      <th scope="col">Move</th><th scope="col" class="watch-level">Price touch</th>
-      <th scope="col">Chance<span class="watch-current"> at close</span></th><th scope="col">Past hits</th><th scope="col">False alarms</th>
-    </tr></thead>
-    <tbody>
+  <div class="watch-pair">
     {% for side in ("pump", "dump") %}
-      {% set up = side == "pump" %}
-      {% set chance = h.get("prob_" + side) %}
-      {% set level = fmt.usd(h.get(side + "_price")) %}
-      {% set score = warnings.get(side) or {} %}
-      <tr class="watch-{{ side }}{% if ready and h.get('warn_' + side) %} watch-triggered{% endif %}">
-        <th scope="row">
-          <span class="watch-move">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 20 3M6 3H20V17"/></svg>
-            {{ side|capitalize }} <span>{{ "+" if up else "−" }}{{ fmt.pct(h.get("threshold"), 0) }}</span>
-          </span>
-          <span class="watch-mobile-level">{{ level }}</span>
-        </th>
-        <td class="watch-level">{{ level }}</td>
-        <td>
-          <div class="watch-chance">
-            <b>{% if ready and chance is not none and chance < cutoff and fmt.pct(chance) == fmt.pct(cutoff) %}&lt;{{ fmt.pct(cutoff, 0) }}{% else %}{{ fmt.pct(chance) }}{% endif %}</b>
-            {% if chance is not none %}<span class="watch-meter" style="--chance:{{ fmt.pct(chance, 2) }}" aria-hidden="true"></span>{% endif %}
-          </div>
-        </td>
-        {% for count, rate in (("hits", "hit_rate"), ("false_alarms", "false_share")) %}
-        <td>{% if score.get(count) is not none %}<span class="watch-count">{{ fmt.count(score[count]) }}</span> {% endif %}{{ fmt.pct(score.get(rate)) }}</td>
-        {% endfor %}
-      </tr>
+    {% set chance = h.get("prob_" + side) %}
+    <div class="watch-{{ side }}{% if ready and h.get('warn_' + side) %} watch-triggered{% endif %}">
+      <div class="watch-level">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14 14 2M4 2h10v10"/></svg>
+        {{ side|capitalize }} {{ "+" if side == "pump" else "−" }}{{ fmt.pct(h.get("threshold"), 0) }} · {{ fmt.usd(h.get(side + "_price")) }}
+      </div>
+      <div class="watch-reading">
+        <strong class="watch-odds">{% if ready and chance is not none and chance < cutoff and fmt.pct(chance) == fmt.pct(cutoff) %}&lt;{{ fmt.pct(cutoff, 0) }}{% else %}{{ fmt.pct(chance) }}{% endif %}</strong>
+        {% if chance is not none %}
+        <span class="watch-meter{% if ready %} watch-threshold{% endif %}" aria-hidden="true" style="--chance:{{ fmt.pct(chance, 2) }}{% if ready %};--trigger:{{ fmt.pct(cutoff, 2) }}{% endif %}"></span>
+        {% endif %}
+      </div>
+    </div>
     {% endfor %}
-    </tbody>
-  </table>
+  </div>
   {% if warnings.get("pump") or warnings.get("dump") %}
   <details class="watch-history">
-    <summary>Hits and false alarms are shares of past warnings{% if warnings.get("start") %} since {{ warnings.start[:4] }}{% endif %}. Both levels can be touched.</summary>
-    <p>These tests use separate {{ h.hours }}h windows. A warning counts as a hit if the price reaches the level at any time in that window. A late forecast can arrive after a touch.</p>
+    <summary title="Past warning results">
+      {% for side in ("pump", "dump") %}
+      {% set score = warnings.get(side) or {} %}
+      <span class="watch-share">
+        <span class="watch-a11y">Past {{ side }} alerts</span>
+        {% if score.get("hit_rate") is not none and score.get("false_share") is not none %}
+        {{ fmt.pct(score.hit_rate) }} of alerts hit<span class="watch-break"> · </span><span class="watch-error">{{ fmt.pct(score.false_share) }} false alarms</span>
+        {% elif score.get("alerts") == 0 %}No past alerts{% else %}No warning history{% endif %}
+      </span>
+      {% endfor %}
+    </summary>
+    <p>Both levels can be touched in one window. A past warning counts as a hit if the price reached its level. All other warnings were false alarms.</p>
     {% for side in ("pump", "dump") %}
     {% set score = warnings.get(side) %}
     {% if score %}
-    <p><b>{{ side|capitalize }}</b> · Windows {{ fmt.count(score.get("n")) }} · Warnings {{ fmt.count(score.get("alerts")) }} · Hits {{ fmt.count(score.get("hits")) }} · False alarms {{ fmt.count(score.get("false_alarms")) }}</p>
-    <p>False positive rate {{ fmt.pct(score.get("false_alarm_rate")) }} · Recall {{ fmt.pct(score.get("recall")) }}{% if score.get("events") is not none %} ({{ fmt.count(score.get("hits")) }} of {{ fmt.count(score.events) }} move{{ "" if score.events == 1 else "s" }}){% endif %}</p>
+    <p><b>{{ side|capitalize }}</b> · {{ fmt.count(score.get("alerts")) }} alerts in {{ fmt.count(score.get("n")) }} windows<br>
+      False positive rate {{ fmt.pct(score.get("false_alarm_rate")) }} · Recall {{ fmt.pct(score.get("recall")) }}</p>
     {% endif %}
     {% endfor %}
-    <p>The false positive rate is the share of windows without that move that still triggered a warning. Recall is the share of actual moves the warnings caught. A dash means the rate could not be measured.</p>
+    <p>The false positive rate measures warnings in windows without the move. Recall measures the share of actual moves caught. A late forecast can arrive after a touch.</p>
   </details>
   {% else %}
-  <p class="watch-empty">No warning history available. Both levels can be touched in one window.</p>
+  <p class="watch-empty">No warning history available. Both levels can be touched.</p>
   {% endif %}
 </div>

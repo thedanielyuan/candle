@@ -1,73 +1,90 @@
-{# Spot and hourly closes are separate clocks. No external assets or script dependencies. #}
+{%- macro panel(w) -%}
+data-pair="{{ w.hours }}" data-until="{{ w.end }}" data-expired="{{ 'true' if w.expired else 'false' }}"{% if w.hours != hourly.selected %} hidden{% endif %}
+{%- endmacro %}
 <section id="price" aria-label="Bitcoin price and forecast">
-{% include "quote.html.j2" %}
-<div class="compass">
-{% if hourly.windows %}
-  <div class="horizon-switch" role="group" aria-label="Direction and warning horizon">
+<div class="universe" data-pressure="{{ market.get('buyer_share_4h') if market.get('buyer_share_4h') is not none else 0.5 }}"
+  data-range="{{ (market.high_24h-market.low_24h)/market.price if market.get('high_24h') and market.get('low_24h') and market.get('price') else 0 }}">
+  <canvas id="star-field" aria-hidden="true"></canvas>
+  <canvas id="planet" aria-hidden="true"></canvas>
+  <div class="observatory">
+    <div class="eyeline">
+      {% include "quote.html.j2" %}
+    </div>
+    <div class="window-bar">
+      <span>Outlook</span>
+      <div class="horizon-switch" role="group" aria-label="Direction and warning horizon">
+        {% for w in hourly.windows %}
+        <button type="button" data-call="{{ w.hours }}" data-until="{{ w.end }}" data-warning="{{ 'both' if w.alerts|length == 2 else w.alerts[0] if w.alerts else 'none' }}"
+          aria-pressed="{{ 'true' if hourly.selected == w.hours else 'false' }}"
+          aria-controls="call-{{ w.hours }} watch-{{ w.hours }}" data-expired="{{ 'true' if w.expired else 'false' }}">{{ w.hours }}h{% if w.alerts %}<span class="flare" title="{{ w.alerts|join(' and ')|capitalize }} warning">!</span>{% endif %}</button>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="direction-call" aria-live="polite">
+    {% if not outlook %}<p class="comparison-label">Local ensemble unavailable · comparison estimates only</p>{% endif %}
     {% for w in hourly.windows %}
-    <button type="button" data-call="{{ w.hours }}" data-until="{{ w.end }}"
-      aria-pressed="{{ 'true' if hourly.selected == w.hours else 'false' }}"
-      aria-controls="call-{{ w.hours }} watch-{{ w.hours }}" data-expired="{{ 'true' if w.expired else 'false' }}">{{ w.hours }}h{% if w.alerts %}<span class="flare" title="{{ w.alerts|join(' and ')|capitalize }} warning">!</span>{% endif %}</button>
-    {% endfor %}
-  </div>
-  {% for w in hourly.windows %}
-  {% set d = w.direction %}
-  <div class="prediction" id="call-{{ w.hours }}" data-pair="{{ w.hours }}" data-until="{{ w.end }}" data-expired="{{ 'true' if w.expired else 'false' }}"{% if w.hours != hourly.selected %} hidden{% endif %}>
-    {% if d %}
-    {% set up = d.prob_up >= 0.5 %}
-    {% set p = d.prob_up if up else 1 - d.prob_up %}
-    {% set side = 'Higher' if up else 'At or below' %}
-    <svg class="odds-dial" viewBox="-10 -10 220 210" role="img" aria-label="{{ fmt.pct(p) }} chance of closing {{ 'above' if up else 'at or below' }} {{ price.origin_price }}">
-      <defs>
-        <radialGradient id="ember-{{ w.hours }}"><stop stop-color="#ff6e14" stop-opacity=".12"/><stop offset="1" stop-color="#ff6e14" stop-opacity="0"/></radialGradient>
-        <linearGradient id="sweep-{{ w.hours }}"><stop stop-color="#ff6712"/><stop offset="1" stop-color="#ffc58c"/></linearGradient>
-      </defs>
-      <circle cx="100" cy="100" r="95" fill="url(#ember-{{ w.hours }})"/>
-      <g fill="none" transform="rotate(135 100 100)">
-        <circle cx="100" cy="100" r="98" stroke="#36332f" stroke-width="2" pathLength="100" stroke-dasharray="75 25"/>
-        <circle cx="100" cy="100" r="98" stroke="url(#sweep-{{ w.hours }})" stroke-width="2.5" pathLength="100" stroke-dasharray="{{ 75*p }} 100"/>
-      </g>
-      {% for i in range(91) %}<path d="M100 9v{{ 9 if i%9 else 16 }}" stroke="{{ '#ff9147' if i/90<=p else '#464541' }}" stroke-width="{{ 1.6 if i%9 else 2.3 }}" transform="rotate({{ 3*i-135 }} 100 100)"/>{% endfor %}
-      <g transform="rotate({{ 270*p-135 }} 100 100)">
-        <circle cx="100" cy="2" r="11" fill="#ff6d00" opacity=".3"/><circle cx="100" cy="2" r="4" fill="#ffe1c2"/>
-      </g>
-      <text class="dial-value" text-anchor="middle" x="99" y="93">{{ fmt.pct(p) }}</text>
-      <text class="dial-mobile" x="100" y="126" text-anchor="middle">{{ ">" if up else "≤" }} {{ price.origin_price }}</text>
-      <text class="dial-side" text-anchor="middle" x="100" y="118">{{ side|upper }}</text>
-      <text class="dial-base" text-anchor="middle" x="100" y="142">{{ price.origin_price }}</text>
-      {% if p > 0.5 %}<path d="M87 173l13 -13 13 13M100 160v24" fill="none" stroke="#ff9c56" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"{% if not up %} transform="rotate(180 100 172)"{% endif %}/>{% endif %}
-    </svg>
-    {% endif %}
-    <div class="outcome">
-      <div class="target-stamp"><span>Closes </span><time datetime="{{ w.end }}">{% if utc(w.end).day != utc(market.as_of).day %}{{ utc(w.end).day }} {{ fmt.MONTHS[utc(w.end).month-1] }} · {% endif %}{{ w.end[11:16] }} UTC</time></div>
-      <h2><span class="pending-call">{{ w.label }}</span><span class="past-call">Window ended</span></h2>
-      <p class="reason">{{ w.reason }}</p>
-      {% if d and d.backtest and d.backtest.hit_rate is not none %}
-      <a class="hit-link" href="#track-record"><b>{{ fmt.pct(d.backtest.hit_rate) }}</b> direction accuracy · {{ fmt.count(d.backtest.get("n_direction", d.backtest.n)) }} tests</a>
-      {% endif %}
+      {% set d = w.direction %}
+      <div class="prediction" id="call-{{ w.hours }}" {{ panel(w) }}>
+        <h2><span class="open-call">{{ w.label }}<i>.</i></span><span class="past-call">Window ended<i>.</i></span></h2>
+        {% if d and d.get("high_conviction") %}<strong class="conviction">High conviction</strong>{% endif %}
+        {% if d %}
+        <div class="odds"><span>↗ {{ fmt.pct(d.prob_up) }} higher</span> <span>↘ {{ fmt.pct(1-d.prob_up) }} at or below</span></div>
+        <p class="reference">vs {{ price.origin_price }} · {{ market.exchange }} · {{ utc(market.as_of).day }} {{ fmt.MONTHS[utc(market.as_of).month-1] }} {{ market.as_of[11:16] }} UTC</p>
+        {% endif %}
+      </div>
+    {% else %}<h2>Hourly forecast unavailable</h2>{% endfor %}
+    </div>
+    <div class="eclipse">
+      <div class="lunar-fallback"></div>
+      <canvas id="plasma" aria-hidden="true"></canvas>
+      <canvas id="diamond" aria-hidden="true"></canvas>
+      {% for w in hourly.windows %}
+        {% set d = w.direction %}
+        {% if d %}
+        <div class="orbit" {{ panel(w) }}>
+          <div aria-hidden="true" class="ring"></div>
+          <div class="focus" aria-live="polite">
+            <span class="orbital-label">{{ 'Expected close' if outlook else 'Reference close' }}</span>
+            <strong>{{ fmt.usd(d.expected_price) if outlook else price.origin_price }}</strong>
+            <span class="displacement">{% if outlook %}{{ fmt.signed_pct(d.expected_move, 2) }}{% endif %}</span>
+            <span class="vs">vs {{ price.origin_price }} at {{ market.as_of[11:16] }}</span>
+            <time datetime="{{ w.end }}">{{ w.hours }}h · {% if utc(w.end).day != utc(market.as_of).day %}{{ utc(w.end).day }} {{ fmt.MONTHS[utc(w.end).month-1] }} {% endif %}{{ w.end[11:16] }} UTC</time>
+          </div>
+          {% for side, amount in [('low', d.lo_80), ('high', d.hi_80)] %}
+          <button class="node {{ side }}" type="button" aria-pressed="false" data-price="{{ fmt.usd(amount) }}" data-shift="{{ fmt.signed_pct(amount/market.price-1, 2) }}" data-label="Range {{ side }}">
+            <span>Range {{ side }}</span><b>{{ fmt.usd(amount) }}</b><i aria-hidden="true"></i>
+          </button>
+          {% endfor %}
+          <button class="node middle" type="button" aria-pressed="true" data-label="{{ 'Expected close' if outlook else 'Reference close' }}" data-price="{{ fmt.usd(d.expected_price) if outlook else price.origin_price }}" data-shift="{{ fmt.signed_pct(d.expected_move, 2) if outlook else '' }}"><span>80% closing range</span></button>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <div class="drivers">
+      <p class="reason">{{ hourly.why }}{% if market.get("buyer_share_4h") is not none and market.get("volume_ratio") is not none %} Daily volume was {{ fmt.pct(market.volume_ratio,0) }} of its 30-day median.{% endif %}</p>
+      {% for w in hourly.windows %}
+        {% set d = w.direction %}
+        {% if d and d.backtest %}<a href="#track-record" class="accuracy" {{ panel(w) }}>{{ fmt.pct(d.backtest.hit_rate) }} direction accuracy · {{ fmt.count(d.backtest.get("n_direction", d.backtest.n)) }} historical tests ↗</a>{% endif %}
+      {% endfor %}
+    </div>
+    <div class="hazards">
+      {% for w in hourly.windows %}
+      <div id="watch-{{ w.hours }}" {{ panel(w) }}>
+        {% if w.watch %}{% set h = w.watch %}{% include "watch.html.j2" %}
+        {% else %}<p class="hint">Sharp move estimates unavailable.</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="sky-tools">
+      <button id="still" type="button" aria-pressed="false" aria-label="Pause sky motion" hidden>Ⅱ</button>
+      <a href="#about">How to read the eclipse ↗</a>
     </div>
   </div>
-  {% endfor %}
-{% else %}
-  <div><h2>Hourly outlook unavailable</h2><p class="reason">{{ hourly.why }}</p></div>
-{% endif %}
-</div>
-{% include "terrain.html.j2" %}
-<div class="front-watch" aria-live="polite">
-{% for w in hourly.windows %}
-  <div id="watch-{{ w.hours }}" data-pair="{{ w.hours }}" data-until="{{ w.end }}" data-expired="{{ 'true' if w.expired else 'false' }}"{% if w.hours != hourly.selected %} hidden{% endif %}>
-  {% if w.watch %}
-    {% set h = w.watch %}{% include "watch.html.j2" %}
-  {% else %}
-    <p class="hint">Sharp move estimates unavailable for this window.</p>
-  {% endif %}
-  </div>
-{% endfor %}
 </div>
 <div class="more-estimates">
-  <p class="model-origin">Hourly forecasts start at <b>{{ price.origin_price }}</b> · {{ utc(market.as_of).day }} {{ fmt.MONTHS[utc(market.as_of).month-1] }}, {{ market.as_of[11:16] }} UTC · {{ market.exchange }}. Windows include time already elapsed.</p>
   <details class="study">
-    <summary>Closing ranges &amp; daily forecasts</summary>
+    <summary>Price history &amp; daily forecasts</summary>
+    {% include "terrain.html.j2" %}
     {% include "estimates.html.j2" %}
   </details>
 </div>

@@ -153,7 +153,7 @@
     const last = points.at(-1);
     if (rows.length) {
       add(svg, "line", {x1:last.x, x2:last.x, y1:6, y2:bottom, class:"boundary"});
-      add(svg, "text", {x:last.x + 9, y:13, class:"forecast-label"}, days + "-day forecast →");
+      add(svg, "text", {x:Math.min(width-(compact?104:122),last.x + 9), y:13, class:"forecast-label"}, days + "-day forecast →");
       const endpoint = forecastBand(svg, rows, x, y);
       forecastLabels(svg, endpoint, labels, tagWidth, top, bottom, compact);
       rows.slice(1).forEach((range,i) => {
@@ -247,6 +247,8 @@
         highlight(targets[e.key]);
       }
     });
+    const disclosure = svg.closest?.("details");
+    if (disclosure) disclosure.addEventListener("toggle", () => disclosure.open ? redraw() : hide());
     if (window.ResizeObserver) new ResizeObserver(redraw).observe(svg);
     else {
       window.addEventListener("resize", redraw);

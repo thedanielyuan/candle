@@ -57,7 +57,7 @@
 {% if direction and direction.horizons %}
 <div class="hourly" role="region" aria-labelledby="hourly-title">
 <div class="row">
-<h2 id="hourly-title">Hourly outlook <small>Experimental</small></h2>
+<h2 id="hourly-title">Hourly outlook <small>Experimental{% if outlook %} · previous model{% endif %}</small></h2>
 <span class="regime">Market at close · <b>{{ direction.regime }}</b></span>
 </div>
 <p>Closing odds from <b>{{ fmt.usd(direction.origin_price) }}</b> on <time datetime="{{ direction.origin }}">{{ fmt.date(utc(direction.origin)) }}, {{ direction.origin[11:16] }} UTC</time>. This model runs separately from the daily forecast.</p>
@@ -81,6 +81,6 @@
 </div>
 <p>“No clear signal” means neither outcome reached 60% before rounding. <a href="#track-record">Check hourly accuracy</a>.</p>
 </div>
-{% elif shadow %}
+{% elif shadow and not outlook %}
 <p class="hint">Hourly outlook unavailable. The experiment needs a complete recent history of prices and buyer volume.</p>
 {% endif %}

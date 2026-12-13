@@ -13,6 +13,7 @@ import jinja2
 from markupsafe import Markup
 
 from . import fmt
+from ..lab.live import record
 from .outlook import hourly_view
 from .schema import normalize
 from .site import build_site_view
@@ -93,26 +94,33 @@ def render_site(data: Mapping, *, live: Mapping | None = None, news: Mapping | N
     intraday = live.get("intraday") if live else None
     direction = live.get("direction") if live else None
     shadow = live.get("shadow") if live else None
+    outlook = live.get("outlook") if live else None
     intelligence = live.get("intelligence") if live else None
     signals = intelligence["signals"] if intelligence else {}
     sentiment = signals.get("news_sentiment", {})
     tones = {r["url"]: r["label"] for r in sentiment.get("stories", [])} if sentiment.get("status") == "ok" else {}
     if market:
-        for snapshot, key in ((market, "as_of"), (intraday, "origin"), (direction, "origin")):
+        for snapshot, key in ((market, "as_of"), (intraday, "origin"), (direction, "origin"), (outlook, "origin")):
             if snapshot and snapshot[key] != view["config"]["origin"]:
                 raise ValueError("Dashboard and forecast must use the same closing time")
         view["tabs"] = (("price", "Forecast"), ("market", "Market"), ("news", "News"), ("track-record", "Track record"))
         assets = assets.copy()
-        view["hourly"] = hourly_view(market, direction, intraday, normalized["generated_at"])
+        view["hourly"] = hourly_view(market, outlook or direction, outlook or intraday, normalized["generated_at"])
         styles = ["intelligence"] if intelligence else []
-        styles.extend(("dashboard", "plot", "alerts", "horizon", "quote", "terrain", "watch"))
+        styles.extend(("dashboard", "plot", "alerts", "horizon", "quote", "terrain", "watch", "secondary"))
         for name in styles:
-            scripts = () if name in {"intelligence", "plot", "watch"} else (name + ".js",)
+            scripts = () if name in {"intelligence", "plot", "watch", "secondary"} else (name + ".js",)
             extra = _assets(name + ".css", scripts)
             for key in assets:
                 assets[key] += "\n" + extra[key]
+        for layer in ("sky", "limb", "corona", "diamond", "eclipse"):
+            source = _load_template(layer + ".js")
+            if source is None:
+                raise FileNotFoundError(f"Missing eclipse layer {layer}")
+            assets["js"] += "\n" + Markup(source.strip())
     html = _environment().get_template("site.html.j2").render(
         **view, **assets, market=market, intraday=intraday, direction=direction, shadow=shadow, news=news, fmt=fmt,
+        outlook=outlook, contest=record() if outlook else None,
         intelligence=intelligence, signals=signals, tones=tones,
         signal_scores=live.get("intelligence_evaluation") if live else None,
         utc=datetime.fromisoformat, generated_at=normalized["generated_at"]

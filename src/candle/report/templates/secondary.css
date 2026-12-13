@@ -1,0 +1,197 @@
+/* Inner pages share the forecast’s night sky, cool rules and amber highlights. */
+:is(#market, #news, #track-record, #about, .study, #price-alerts, #alerts-banner) {
+  --copy: system-ui, sans-serif;
+  --night: #060a13;
+  --rule: #badbff55;
+  --border: #adc7ff38;
+  --soft: #d6e2f4;
+  --ink-2: var(--dim);
+  --ink-3: var(--dim);
+  --accent-soft: var(--accent);
+  --caption: 600 11px/1.5 var(--mono);
+  min-width: 0;
+  font-family: var(--copy);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  text-underline-offset: .18em;
+}
+/* Keep the atmospheric light behind the page and clear of the text. */
+:is(#market, #news, #track-record, #about) { isolation: isolate; }
+html:not(.no-js) :is(#market, #news, #track-record, #about)::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+  background: radial-gradient(ellipse at 77% 9%, #22447766, transparent 54%),
+              radial-gradient(ellipse at 8% 70%, #142b524d, transparent 60%);
+}
+.dashboard #news[aria-label], .dashboard #about.sec { max-width: 820px; }
+#market .chart-tools h2, #news > .row h2, #track-record .fade > h2, #about .fade > h2 {
+  font: 560 clamp(35px, 4.3vw, 60px)/1.08 var(--copy);
+  letter-spacing: -.055em;
+}
+:is(#about, #track-record) .fade > .lede {
+  font: 400 clamp(16px, 1.45vw, 20px)/1.5 var(--copy);
+  color: var(--soft); letter-spacing: -.015em;
+  max-width: 66ch;
+  margin: 14px 0 28px;
+}
+:is(#market, #news, #track-record) details, .dashboard details.study {
+  border-top: 1px solid var(--rule);
+}
+:is(#market, #news, #track-record, .study) summary {
+  font: 500 clamp(18px, 1.75vw, 25px)/1.25 var(--copy);
+  letter-spacing: -.035em;
+  color: var(--ink);
+  gap: 14px;
+}
+:is(#market, #news, #track-record, .study) summary:hover { color: var(--accent); }
+:is(#market, #news, #track-record, .study) summary::after {
+  flex: none; border-color: var(--accent);
+}
+#track-record details details { border-color: var(--border); }
+#track-record details details summary { font-size: 18px; }
+#track-record details:not([open]) > summary::after { transform: rotate(45deg); }
+
+/* Horizon controls must fit five price periods across a small phone. */
+:is(#market, .study) .segments {
+  padding: 0; border: 0; background: transparent;
+  gap: 4px; max-width: min(100%, 370px); flex-wrap: wrap;
+}
+:is(#market, .study) .segments button {
+  min-height: 38px; padding: 7px clamp(6px, 1.3vw, 18px);
+  font: 550 11px/1.3 var(--mono); letter-spacing: .085em; text-transform: uppercase;
+  color: var(--ink); border: 1px solid var(--border); border-radius: 24px;
+}
+:is(#market, .study) .segments button:hover { background: #89bbff38; border-color: var(--rule); }
+:is(#market, .study) .segments button[aria-pressed=true] {
+  background: #f2f6ff; color: #101a33; box-shadow: none;
+}
+
+/* Market and news */
+#market .market-stats, #track-record .stats, .study .hourly-grid, .study .outlook {
+  background: transparent; border: 0; border-block: 1px solid var(--rule); border-radius: 0;
+}
+#market .market-stats { padding-block: 18px; margin-bottom: 0; }
+#market .market-stats + details { border-top: 0; }
+#market .market-stats dt, #market .ob-grid h3, #news .story small,
+#track-record .stat .lbl, .study .estimate span {
+  font: var(--caption); letter-spacing: .07em; text-transform: uppercase; color: var(--dim);
+}
+#market .market-stats dd, #market .ob-value, #market .move strong, #market .pulse dd {
+  font: 475 clamp(21px, 2.3vw, 34px)/1.15 var(--copy); letter-spacing: -.04em;
+}
+#market .market-stats dd { margin-top: 5px; }
+#market .meter { background: var(--border); }
+#market .meter, #market .ob-book, .study .split-odds { border-radius: 4px; height: 5px; }
+#market .pulse .row, #news > .row { flex-wrap: wrap; gap: 4px 14px; }
+#market .observations { margin-top: 0; border-color: var(--rule); }
+#market .ob-heading h2, .study .detail-head h2, .study .hourly h2 {
+  font: 525 clamp(24px, 2.6vw, 37px)/1.15 var(--copy); letter-spacing: -.045em;
+}
+#market .ob-grid {
+  background: transparent; gap: 0 clamp(20px, 3vw, 44px);
+  border: 0; border-radius: 0; overflow: visible;
+}
+#market .ob-grid article {
+  background: transparent; padding: 20px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere;
+}
+#market .ob-calendar h3, #news .ob-tone b, #track-record h3, #about .guide dt, .study .hourly h3 {
+  font: 525 20px/1.25 var(--copy); letter-spacing: -.03em; color: var(--ink);
+}
+#news .ob-tone { padding: 16px 0; border-top: 1px solid var(--rule); }
+#news .story {
+  font: 485 clamp(19px, 1.8vw, 26px)/1.28 var(--copy);
+  letter-spacing: -.025em; overflow-wrap: anywhere; text-wrap: pretty;
+}
+#news .story small { margin-bottom: 8px; }
+#news .story svg, #news .story small b { color: var(--accent); }
+
+/* Test results and methodology */
+#track-record .stats { gap: 0 clamp(20px, 3vw, 44px); }
+#track-record .stat { padding: 20px 0; border: 0; background: transparent; }
+#track-record .stat .big {
+  font: 475 clamp(33px, 3.2vw, 46px)/1.1 var(--copy); letter-spacing: -.05em;
+}
+#track-record .stat .lbl { color: var(--accent); margin-top: 8px; }
+#track-record .test-detail { margin-top: 0; }
+#track-record .live-record { margin-bottom: 24px; }
+#track-record :is(.fade, details) { min-width: 0; }
+#track-record .score-wrap {
+  max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
+  scrollbar-color: var(--dim) transparent;
+}
+#track-record .scores {
+  border-collapse: separate; border-spacing: 0; font: 13px/1.45 var(--mono);
+}
+#track-record .scores :is(th, td) { padding: 11px 12px; }
+#track-record .scores thead th {
+  font: var(--caption); text-transform: uppercase; letter-spacing: .04em;
+  color: var(--dim); border-bottom: 1px solid var(--rule);
+}
+#track-record .scores th:first-child {
+  position: sticky; left: 0; background: var(--night); padding-left: 0;
+  border-right: 1px solid var(--border); color: var(--ink);
+}
+#track-record .scores tbody tr:hover > * { box-shadow: inset 0 0 0 50px #91c3ff14; }
+#about .guide > div {
+  display: grid; grid-template-columns: 1fr 2.6fr; gap: 24px; padding-block: 24px;
+}
+#about .guide > div:first-child, #about .fine { border-top: 1px solid var(--rule); }
+#about .guide dd { font-size: 16px; margin: 0; }
+#about .fine { font-size: 14px; margin: 0; padding-top: 18px; max-width: none; }
+
+/* Daily and hourly details */
+.study .detail-head { display: flex; flex-wrap: wrap; margin-top: 12px; }
+.study .outlook { padding: 20px 0; }
+.study .outlook h2 { font: 525 22px/1.2 var(--copy); letter-spacing: -.035em; }
+.study .outlook p { font-size: 14px; }
+.study .reading .direction-icon { background: transparent; padding: 4px; }
+.study .direction-icon.flat { color: var(--dim); }
+.study .estimates, .study .hourly-grid article + article { border-color: var(--border); }
+.study .estimate strong {
+  font: 475 clamp(18px, 2.1vw, 30px)/1.15 var(--copy); letter-spacing: -.04em;
+}
+.study .estimate.median strong { color: var(--accent); }
+.study .hourly h2 { flex-wrap: wrap; }
+.study .hourly h2 small {
+  font: var(--caption); color: var(--accent); background: transparent; padding: 0;
+  letter-spacing: .07em; text-transform: uppercase;
+}
+.study .hourly-grid article:first-child { padding-left: 0; }
+.study .hourly-grid article:last-child { padding-right: 0; }
+
+/* Alerts */
+#price-alerts, #alerts-banner {
+  background: radial-gradient(ellipse at top right, #182e50, transparent 63%), #0b1424;
+  border-radius: 20px; color-scheme: dark;
+  box-shadow: 0 18px 74px #0009;
+}
+#price-alerts { border: 1px solid var(--rule); overscroll-behavior: contain; }
+#price-alerts::backdrop { background: #020612bd; }
+#alerts-heading { font: 525 clamp(22px, 5vw, 30px)/1.15 var(--copy); letter-spacing: -.04em; }
+#alerts-form { grid-template-columns: minmax(0, 1fr); }
+#alerts-form .alerts-heading { border-bottom: 1px solid var(--rule); padding-bottom: 12px; }
+#alerts-form #alerts-quote { font: 600 13px/1.5 var(--mono); }
+#alerts-form input[type=number] {
+  font: 450 17px/1.4 var(--mono); border: 1px solid var(--rule); border-radius: 10px; background: var(--night);
+}
+#alerts-form button, #alerts-dismiss { background: transparent; border-radius: 24px; border-color: var(--rule); }
+#alerts-form #alerts-save { color: #101a33; background: #f2f6ff; border-color: transparent; }
+#alerts-form #alerts-save:enabled:hover { background: var(--accent); }
+
+@media (max-width: 840px) {
+  #track-record .stat + .stat { border-top: 1px solid var(--border); }
+  .study .hourly-grid article { padding-inline: 0; }
+  .study .estimate:first-child { justify-self: start; }
+  .study .estimate:last-child { justify-self: end; text-align: right; }
+  .study .estimate.median { text-align: center; }
+  .study .estimate strong { font-size: clamp(17px, 5.4vw, 26px); }
+}
+@media (max-width: 650px) {
+  #about .guide > div { grid-template-columns: 1fr; gap: 9px; padding-block: 18px; }
+  #news > .row small { text-align: left; }
+  #track-record .scores :is(th, td) { padding: 10px 8px; }
+  #track-record .scores th:first-child { max-width: 42vw; white-space: normal; overflow-wrap: anywhere; }
+  #market .market-stats dd { font-size: clamp(19px, 5.6vw, 25px); }
+  #market .market-stats dt, .study .estimate span { font-size: 10px; }
+  .study .estimate strong { font-size: clamp(15px, 4.85vw, 25px); }
+  .study .hourly h2 { gap: 6px 10px; }
+}

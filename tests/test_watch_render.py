@@ -1,9 +1,8 @@
-"""The front-page warning table must separate the price odds from alert reliability."""
+"""Price odds and the historical performance of warnings use different denominators."""
 
-import numpy as np
 import pytest
 
-from candle.move_watch import TRIGGER, score
+from candle.move_watch import TRIGGER
 from candle.report import fmt
 from candle.report.render import _environment
 from tests.helpers_report import parse_html
@@ -21,18 +20,15 @@ def _render(**overrides):
 
 def test_legacy_paths_show_levels_and_odds_without_inventing_a_warning():
     html, text = _render()
-    assert "Sharp moves · 4h" in text and "Sharp move risk" not in text
-    assert "Pump +2%" in text and "Dump −2%" in text
+    assert "Within 4h" in text and "Sharp move risk" not in html
+    assert "Pump +2% · $48,841" in text and "Dump −2% · $46,926" in text
     assert "9.6%" in text and "11.5%" in text
-    for price in ("$48,841", "$46,926"):
-        assert f'class="watch-level">{price}' in html
-        assert f'class="watch-mobile-level">{price}' in html
     assert "Warnings unavailable" in text and "No warning history" in text
-    assert "Below" not in text and "None" not in text and "nan" not in text
+    assert "No alert" not in text and "None" not in text and "nan" not in text
 
 
 @pytest.mark.parametrize(("up", "down", "status"), [
-    (.19999, .10, "Below 20% warning threshold"),
+    (.19999, .10, "No alert"),
     (TRIGGER, .11, "Pump warning"),
     (.19, .21, "Dump warning"),
     (.32, .35, "Both warnings"),
@@ -40,22 +36,35 @@ def test_legacy_paths_show_levels_and_odds_without_inventing_a_warning():
 def test_active_side_and_threshold_are_determined_before_rounding(up, down, status):
     html, text = _render(prob_pump=up, prob_dump=down, warn_pump=up >= TRIGGER,
                          warn_dump=down >= TRIGGER, warning_cutoff=TRIGGER, backtest=None)
-    assert status in text
+    assert status + " · 20% trigger" in text
     assert html.count("watch-triggered") == (up >= TRIGGER) + (down >= TRIGGER)
     assert ("watch-active" in html) == (max(up, down) >= TRIGGER)
     if up == .19999:
         assert "<20%" in text and "20.0%" not in text
 
 
-def test_past_warnings_do_not_use_the_false_positive_denominator_for_false_share():
-    pump = score(np.array([.20, .25, .29, .12, .04, .05]), np.array([True, False, False, True, False, False]))
-    dump = score(np.zeros(6), np.zeros(6, dtype=bool))
+def test_holdout_rates_need_no_raw_hit_counts_and_preserve_denominators():
+    pump = dict(n=6, alerts=3, hit_rate=1 / 3, false_share=2 / 3, false_alarm_rate=.5, recall=.5)
+    dump = dict(n=6, alerts=0, hit_rate=None, false_share=None, false_alarm_rate=0, recall=None)
     html, text = _render(warning_cutoff=TRIGGER, warn_pump=False, warn_dump=False,
-                         backtest={"warnings": {"start": "2023-08-01T00:00:00Z", "pump": pump, "dump": dump}})
-    table = html.split("</table>")[0]
-    assert "33.3%" in table and "66.7%" in table
-    assert "50.0%" not in table and "False positive rate 50.0%" in text
-    assert "Recall 50.0% (1 of 2 moves)" in text
-    assert "Warnings 3 · Hits 1 · False alarms 2" in text
-    assert "since 2023" in text
-    assert "Recall —" in text and "None" not in text and "nan" not in text
+                         backtest={"warnings": {"pump": pump, "dump": dump}})
+    visible = html.split("</summary>")[0]
+    assert "33.3% of alerts hit" in visible and "66.7% false" in visible
+    assert "50.0%" not in visible and "False positive rate 50.0%" in text
+    assert "Recall 50.0%" in text and "3 alerts in 6 windows" in text
+    assert "No past alerts" in visible and "Recall —" in text
+    assert "None" not in text and "nan" not in text
+
+
+def test_touch_gauges_mark_each_probability_and_the_unrounded_shared_trigger():
+    html, _ = _render(warning_cutoff=TRIGGER, warn_pump=False, warn_dump=False)
+    assert '--chance:9.63%;--trigger:20.00%' in html
+    assert '--chance:11.48%;--trigger:20.00%' in html
+    assert '<table' not in html
+    old, _ = _render()
+    assert '--chance:' in old and '--trigger:' not in old
+
+
+def test_alert_deadline_is_fixed_to_the_forecast_close():
+    _, text = _render(target_time="2026-12-13T19:00:00+00:00")
+    assert "By 19:00 UTC" in text and "Within 4h" not in text

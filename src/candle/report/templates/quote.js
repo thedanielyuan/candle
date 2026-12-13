@@ -5,9 +5,29 @@
   if (!hero) return;
   const price = hero.querySelector("[data-live-price]");
   const status = hero.querySelector("[data-live-status]");
-  const flow = hero.querySelector("[data-taker-flow]");
-  const trades = [];
-  let previous = null, tintTimer;
+  const flow = document.querySelector("[data-taker-flow]");
+  const bars = hero.querySelector("[data-trade-bars]");
+  const trades = [], volumes = [];
+  let previous = null, tintTimer, frame;
+
+  // The quote and alerts still process every trade. Coalesce visual updates
+  // in a burst into one paint and leave unsampled bars completely empty.
+  function paintVolumes() {
+    frame = null;
+    const peak = Math.max(...volumes.map(q => q.size));
+    volumes.forEach((q, i) => {
+      const bar = bars.children[i] || bars.appendChild(document.createElement("i"));
+      bar.dataset.side = q.takerSide || "";
+      bar.style.transform = "scaleY(" + Math.sqrt(q.size / peak) + ")";
+    });
+  }
+
+  function clearVolumes() {
+    volumes.length = 0;
+    if (frame != null) window.cancelAnimationFrame(frame);
+    frame = null;
+    if (bars && bars.childElementCount) bars.replaceChildren();
+  }
 
   // site.js writes plain text for both streaming and REST prices. Preserve
   // its exact textContent so repeat trades at the same price cost no redraw.
@@ -23,8 +43,9 @@
 
   function reset() {
     previous = null;
+    clearVolumes();
     trades.length = 0;
-    flow.textContent = "";
+    if (flow) flow.textContent = "";
     clearTimeout(tintTimer);
     delete price.dataset.tick;
   }
@@ -47,8 +68,15 @@
       tintTimer = setTimeout(() => { delete price.dataset.tick; }, 260);
     }
     previous = q;
+    const measured = Number.isFinite(q.size) && q.size > 0;
+    if (bars && measured) {
+      volumes.push(q);
+      if (volumes.length > 14) volumes.shift();
+      if (frame == null) frame = window.requestAnimationFrame(paintVolumes);
+    } else if (!measured) clearVolumes();
+    if (!flow) return;
 
-    if (!Number.isFinite(q.size) || q.size <= 0 || !["buy", "sell"].includes(q.takerSide)) {
+    if (!measured || !["buy", "sell"].includes(q.takerSide)) {
       trades.length = 0;
       flow.textContent = "";
       return;

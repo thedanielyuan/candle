@@ -90,6 +90,8 @@ def hourly_view(market: Mapping, direction: Mapping | None, intraday: Mapping | 
                 label = "Nearly even odds"
             else:
                 label = "Slight upward lean" if p > .5 else "Slight downward lean"
+        if estimate:
+            label = estimate.get("verdict", label)
         active = [side for side in ("pump", "dump") if watch and watch.get("warn_" + side)]
         windows.append({
             "hours": hours, "end": target, "expired": datetime.fromisoformat(target) <= now,
