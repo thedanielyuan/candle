@@ -1,74 +1,108 @@
-/* Forecast and Market share the same SVG coordinate system and cursor. */
-.plot { --forecast: #cdb7ff; }
-.plot figcaption { color: var(--dim); font: 13px/1.45 system-ui, sans-serif; }
+/* Forecast and Market share a UTC scale, price trace and keyboard/touch cursor.
+   Marks stay at their true prices when the end labels are separated. */
+.plot {
+  position: relative;
+  margin: clamp(18px, 3vh, 32px) 0 0;
+  --forecast: #cbb8ff;
+  font-variant-numeric: tabular-nums;
+}
+.no-js .plot, .legend.history-only span:not(:first-child), .legend.history-only + .issued { display: none; }
 .plot svg {
+  width: 100%;
+  height: clamp(260px, 35vh, 390px);
+  display: block;
   cursor: crosshair;
   touch-action: pan-y pinch-zoom;
+  overflow: visible;
   user-select: none;
 }
+.plot svg:focus-visible { outline-offset: 4px; }
 .plot text {
-  font-family: var(--mono, ui-monospace, "SFMono-Regular", Menlo, monospace);
+  font-family: var(--mono);
   font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
   fill: var(--dim);
 }
-.plot .grid { stroke: rgba(173,199,255,.18); stroke-dasharray: none; shape-rendering: crispEdges; }
-.plot .date-grid { stroke-dasharray: 2 4; opacity: .7; }
+.plot .grid { stroke: #b9cdee30; stroke-width: 1; stroke-dasharray: none; shape-rendering: crispEdges; }
+.plot .date-grid { stroke: #b9cdee24; stroke-dasharray: 2 5; }
 .plot :is(.trace, .bounds, .projected) {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.plot .trace {
-  stroke: var(--accent);
-  stroke-width: 2.4;
-  filter: drop-shadow(0 1px 3px #ffaf5955);
-}
-.plot .close-halo { fill: var(--accent); fill-opacity: .2; stroke: var(--accent); stroke-opacity: .45; }
-.plot .last-close { fill: var(--accent); stroke: #071126; stroke-width: 1.75; }
-.plot .boundary { stroke: var(--forecast); stroke-opacity: .65; stroke-dasharray: 4 4; }
-.plot .forecast-label { font-family: inherit; fill: var(--forecast); font-size: 12px; font-weight: 550; }
-.plot .bounds { stroke: var(--forecast); opacity: .78; stroke-width: 1.35; }
-.plot .projected { stroke: var(--forecast); stroke-width: 2.4; stroke-dasharray: 6 5; }
-.plot .connector { stroke: var(--forecast); opacity: .6; }
+.plot .trace { stroke: var(--accent); stroke-width: 2.25; }
+.plot .close-halo { fill: var(--accent); fill-opacity: .18; }
+.plot .last-close { fill: var(--accent); stroke: var(--bg); stroke-width: 1.75; }
+.plot .close-tag rect { fill: var(--accent); fill-opacity: .12; }
+.plot .close-tag text { fill: var(--accent); font-size: 12px; font-weight: 620; }
+.plot .boundary { stroke: var(--forecast); stroke-opacity: .68; stroke-dasharray: 4 4; }
+.plot .forecast-label { font-family: var(--copy); fill: var(--forecast); font-size: 13px; font-weight: 550; }
+.plot .bounds { stroke: var(--forecast); opacity: .8; stroke-width: 1.3; }
+.plot .projected { stroke: var(--forecast); stroke-width: 2.2; stroke-dasharray: 6 5; }
+.plot pattern circle { opacity: .34; }
+.plot .connector { stroke: var(--forecast); opacity: .64; }
 .plot .tag-bg {
   fill: var(--forecast);
-  fill-opacity: .1;
+  fill-opacity: .12;
   stroke: var(--forecast);
   stroke-opacity: .34;
 }
 .plot .tag { fill: var(--forecast); font-size: 12.5px; font-weight: 550; }
 .plot .central .tag-bg { fill: var(--forecast); fill-opacity: 1; stroke: none; }
-.plot .central .tag { fill: #1b1431; font-weight: 700; }
+.plot .central .tag { fill: #18122b; font-weight: 700; }
 .plot [data-compact="true"] text { font-size: 10.5px; }
-.plot [data-compact="true"] :is(.tag, .forecast-label) { font-size: 11px; }
-.plot [data-compact="true"] :is(.trace, .projected) { stroke-width: 2; }
-.plot [data-dense="true"] .trace { stroke-width: 1.6; }
+.plot [data-compact="true"] :is(.tag, .forecast-label, .close-tag text) { font-size: 11px; }
+.plot [data-compact="true"] :is(.trace, .projected) { stroke-width: 1.9; }
+.plot [data-dense="true"] .trace { stroke-width: 1.5; }
+
+.plot figcaption {
+  flex-wrap: wrap;
+  color: var(--dim);
+  margin-top: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.plot .legend { display: inline-flex; flex-wrap: wrap; gap: 8px 22px; }
+.plot .legend span { display: inline-flex; gap: 7px; align-items: center; }
+.plot .legend span::before { content: ""; width: 18px; border-top: 2px solid var(--accent); }
+.plot .legend span:nth-child(2)::before { border-top: 2px dashed var(--forecast); }
+.plot .legend span:nth-child(3)::before {
+  width: 14px; height: 10px;
+  border: 1px solid #cbb8ff88; border-radius: 2px; background: #cbb8ff40;
+}
 
 .plot .crosshair { pointer-events: none; }
 .plot .crosshair line { stroke: var(--ink); stroke-opacity: .62; stroke-dasharray: 3 4; }
 .plot .crosshair circle { stroke: var(--ink); stroke-width: 1.75; }
 .plot .tip {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
   width: max-content;
   min-width: 0;
   max-width: min(100%, 245px);
+  padding: 9px 12px;
   color: var(--dim);
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
   border: 1px solid #adc7ff4d; border-radius: 9px;
-  background: #0e1b32fa;
+  background: var(--raise);
   box-shadow: 0 5px 18px #0005;
 }
 .plot .tip :is(strong, span) { display: block; color: var(--ink); }
-.plot .tip strong { font-size: 14px; margin-top: 2px; }
+.plot .tip strong { font-size: 15px; font-weight: 580; margin-top: 2px; }
 .plot .tip strong:not(:last-child) { margin-bottom: 4px; }
-.plot .tip span { color: var(--forecast); font-size: 13px; font-weight: 550; }
-.plot [data-compact="true"] + .tip { padding: 6px 9px; font-size: 11px; }
-.plot [data-compact="true"] + .tip strong { font-size: 12.5px; }
-
+.plot .tip span { color: var(--forecast); font-size: 14px; font-weight: 550; }
+.plot [data-compact="true"] + .tip { padding: 6px 9px; font-size: 11.5px; }
+.plot [data-compact="true"] + .tip :is(strong, span) { font-size: 13px; }
+@media (max-width: 700px) {
+  .plot { margin-top: 20px; }
+  .plot svg { height: clamp(210px, 27svh, 270px); }
+  .plot figcaption { margin-top: 13px; font-size: 12px; }
+  .plot .legend { column-gap: 14px; }
+}
 @media (forced-colors: active) {
-  .plot :is(.trace, .projected, .bounds, .crosshair line) { stroke: CanvasText; filter: none; }
+  .plot :is(.trace, .projected, .bounds, .crosshair line) { stroke: CanvasText; }
   .plot .tag-bg { fill: Canvas; stroke: CanvasText; }
-  .plot text, .plot .tag, .plot .central .tag { fill: CanvasText; }
+  .plot text, .plot .tag, .plot .central .tag, .plot .close-tag text { fill: CanvasText; }
 }

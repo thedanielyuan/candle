@@ -315,8 +315,27 @@
     }
   }
 
+  // An offline tab can keep the same retired trade or REST snapshot across
+  // midnight. Date that label without polling or touching the price stream.
+  let quietQuote, midnightTimer;
+  const quoteDay = new Intl.DateTimeFormat("en-GB", {timeZone:"UTC", day:"numeric", month:"short"});
+  function refreshQuoteDate() {
+    if (quietQuote) status(quietQuote.label, quietQuote.time, false);
+  }
+
   function status(label, time, live) {
-    var text = label + " " + new Date(time).toISOString().slice(11, 19) + " UTC";
+    clearTimeout(midnightTimer);
+    quietQuote = live ? null : {label, time};
+    const stamp = new Date(time);
+    let day = "";
+    if (!live) {
+      const remaining = Math.floor(time / 86400000) * 86400000 + 86400000 - Date.now();
+      if (remaining <= 0) day = quoteDay.format(stamp) + ", ";
+      else if (!paused && document.visibilityState !== "hidden") {
+        midnightTimer = setTimeout(refreshQuoteDate, remaining);
+      }
+    }
+    const text = label + " " + day + stamp.toISOString().slice(11, 19) + " UTC";
     if (statusEl.textContent !== text) statusEl.textContent = text;
     statusEl.classList.toggle("is-live", live);
   }
@@ -526,6 +545,7 @@
   }
 
   function sync() {
+    refreshQuoteDate();
     if (!wanted()) {
       streams.forEach(disconnect);
       clearTimeout(expiryTimer);

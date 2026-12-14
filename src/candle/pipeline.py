@@ -1,15 +1,18 @@
-"""The candle pipeline: raw data -> datasets -> walk-forward tournament -> ensemble -> scores ->
-live forecast -> ledger -> report.
+"""Candle's public forecast, verification and reporting entry points.
 
-Everything the command line does goes through the functions here:
+The default workflow is Tide. No registry, historical competition, ensemble state
+or legacy live ledger participates. The original research routines below remain
+available for explicit historical experiments and compatibility with saved runs.
 
-* :func:`run_backtest` builds the midnight dataset, runs every selected forecaster through
+Historical research workflow:
+
+* :func:`archived_backtest` builds the midnight dataset, runs every selected forecaster through
   :func:`candle.backtest.engine.walk_forward` (worker processes, block cache), combines the
   ensemble members with :func:`candle.backtest.ensemble.run`, fits the ensemble state as of the
   last midnight origin, scores everything with :func:`candle.backtest.metrics.evaluate`,
   publishes the result as one run directory and then removes cached blocks made with an older
   :func:`code_fingerprint` (:func:`prune_block_cache`).
-* :func:`run_forecast` refreshes the data, brings that run up to the latest midnight origin
+* :func:`archived_forecast` refreshes the data, brings that run up to the latest midnight origin
   (reusing it untouched when nothing changed), fits every forecaster once on the midnight
   dataset and predicts the live origin from a dataset anchored at the newest hourly close
   (:func:`candle.backtest.engine.fit_predict`), combines and calibrates with the saved state,
@@ -60,27 +63,13 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Callable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
 from scipy.special import ndtri
 
 from . import __version__, data
-from .backtest.engine import BlockFailure, WalkForwardConfig, WalkForwardResult, fit_predict, walk_forward
-from .backtest.ensemble import (
-    ENS_EQUAL,
-    ENS_WEIGHTED,
-    FINAL,
-    OUTPUTS,
-    EnsembleConfig,
-    EnsembleState,
-    apply_state,
-    fit_state,
-    member_weights,
-)
-from .backtest.ensemble import run as run_ensemble
-from .backtest.metrics import ROLLING_WINDOW, Evaluation, diebold_mariano, evaluate
 from .config import Settings
 from .core import (
     BASELINES,
@@ -94,18 +83,41 @@ from .core import (
     utc_timestamp,
 )
 from .data import DataMissing, SourceError, UpdateResult
-from .direction import forecast_direction
-from .lab.live import forecast as local_outlook
 from .features import build_dataset
 from .intelligence import get_intelligence
-from .intraday import forecast_intraday
-from .ledger import Ledger, make_record, score, summarize
 from .market import market_snapshot, price_history
-from .models import Factory, get_registry, member_names
 from .news import get_news
 from .report import SCHEMA_VERSION, render_report, render_site, validate_report_data
 from .report.takeaways import Edge, edge_verdict
-from .shadow import record_and_score, score as score_shadow
+from .tide import service as tide
+
+if TYPE_CHECKING:
+    from .backtest.engine import BlockFailure, WalkForwardResult
+    from .backtest.ensemble import EnsembleState
+    from .backtest.metrics import Evaluation
+    from .models import Factory
+
+
+# Keep the historical Python hooks available without loading their dependencies
+# in the current forecasting process.
+def walk_forward(*args, **kwargs):
+    from .backtest.engine import walk_forward as run
+    return run(*args, **kwargs)
+
+
+def fit_predict(*args, **kwargs):
+    from .backtest.engine import fit_predict as run
+    return run(*args, **kwargs)
+
+
+def forecast_direction(*args, **kwargs):
+    from .direction import forecast_direction as run
+    return run(*args, **kwargs)
+
+
+def record_and_score(*args, **kwargs):
+    from .shadow import record_and_score as run
+    return run(*args, **kwargs)
 
 __all__ = [
     "BacktestOptions",
@@ -389,6 +401,8 @@ def dataset_digest(ds: Dataset) -> str:
 
 def role_of(name: str) -> str:
     """The part a model plays: final, ensemble, member, challenger or benchmark."""
+    from .backtest.ensemble import ENS_EQUAL, ENS_WEIGHTED, FINAL
+
     if name == FINAL:
         return "final"
     if name in (ENS_EQUAL, ENS_WEIGHTED):
@@ -416,6 +430,8 @@ def select_factories(
     against them); ``tsfm=False`` leaves out the PyTorch-based forecasters.  Raises
     :class:`PipelineError` for an unknown name or a selection without any ensemble member.
     """
+    from .models import get_registry, member_names
+
     available = dict(registry if registry is not None else get_registry(include_optional=tsfm))
     if not tsfm:
         for name in TSFM_MODELS:
@@ -505,8 +521,7 @@ def check_hourly_data(
         elif result is not None and not result.ok:
             message += (
                 f" Updating it failed: {result.error}. If its exchange stays unreachable, run "
-                "`candle update --full --source btc_1h` to rebuild the hourly table (from Bitstamp "
-                "when Binance cannot be reached)."
+                "`candle update --full --source btc_1h` when Binance is available. Tide requires BTC/USDT."
             )
         else:
             message += " The exchange has not published newer hourly bars; try again later."
@@ -529,7 +544,7 @@ class SavedRun:
     evaluations: dict[str, dict[str, pd.DataFrame]]
     state: EnsembleState
 
-    def ensemble_forecast(self, name: str = FINAL) -> ForecastSet:
+    def ensemble_forecast(self, name: str = "final") -> ForecastSet:
         """One of ``ens_equal``, ``ens_weighted``, ``final`` over the whole backtest."""
         frame = pd.read_parquet(self.path / "ensemble_forecasts.parquet", filters=[("model", "==", name)])
         if frame.empty:
@@ -554,6 +569,8 @@ def _pointer(settings: Settings) -> Path:
 
 def load_run(settings: Settings, *, missing_ok: bool = False) -> SavedRun | None:
     """The current backtest run; :class:`PipelineError` (or None with ``missing_ok``) if none."""
+    from .backtest.ensemble import EnsembleState
+
     pointer = _pointer(settings)
     if not pointer.exists():
         if missing_ok:
@@ -636,6 +653,8 @@ def median_vs_no_change(fs: ForecastSet, ds: Dataset) -> dict[str, dict[str, Any
     scores are computed on), the Diebold-Mariano test of ``|y - median| - |y|``, with the two
     mean misses.  Keys are horizons as text; ``p_value`` is None when the test cannot be run.
     """
+    from .backtest.metrics import diebold_mariano
+
     out: dict[str, dict[str, Any]] = {}
     for h in fs.horizons:
         q = fs.hslice(h)
@@ -655,9 +674,7 @@ def median_vs_no_change(fs: ForecastSet, ds: Dataset) -> dict[str, dict[str, Any
 
 @dataclass(frozen=True)
 class BacktestOptions:
-    """``start``: first origin (default ``settings.backtest_start``); ``models``: subset of the
-    registry (benchmarks are always added); ``n_jobs``: worker processes (-1: all cores but two);
-    ``fresh``: ignore the block cache; ``tsfm``: include the PyTorch-based Chronos challenger."""
+    """Tide uses a fixed split. The worker options only apply to explicit archival tests."""
 
     start: str | None = None
     models: tuple[str, ...] | None = None
@@ -690,19 +707,39 @@ def run_backtest(
     settings: Settings,
     options: BacktestOptions = BacktestOptions(),
     *,
+    reporter: Reporter | None = None,
+) -> tide.Results:
+    """Verify the same fixed model that serves every current forecast."""
+    if options.models not in (None, (tide.MODEL,)):
+        raise PipelineError("Only tide_v1 is supported. Omit --models to verify Tide.")
+    try:
+        return tide.backtest(settings, options, reporter or Reporter())
+    except (ValueError, SourceError, OSError) as exc:
+        raise PipelineError(str(exc)) from exc
+
+
+def archived_backtest(
+    settings: Settings,
+    options: BacktestOptions = BacktestOptions(),
+    *,
     now: Any = None,
     raw: Mapping[str, pd.DataFrame] | None = None,
     ds: Dataset | None = None,
     reporter: Reporter | None = None,
     registry: Mapping[str, Factory] | None = None,
 ) -> BacktestOutcome:
-    """Walk-forward tournament, ensemble and scores; publishes and returns the run.
+    """Reproduce a historical research tournament in an explicitly chosen home.
 
     Incremental: completed blocks come from the engine's cache under ``artifacts/backtest``,
     keyed on :func:`code_fingerprint` (model, contract and engine code, library versions) and
     checked against the data they saw.  Once the run is published, cached blocks of an older
     fingerprint are removed.
     """
+    from .backtest.engine import WalkForwardConfig
+    from .backtest.ensemble import FINAL, OUTPUTS, fit_state, run as run_ensemble
+    from .backtest.metrics import evaluate
+    from .models import member_names
+
     reporter = reporter or Reporter()
     now = utc_now() if now is None else utc_timestamp(now)
     timings: dict[str, float] = {}
@@ -858,6 +895,8 @@ def ensure_backtest(
     models, start and refit interval on exactly this dataset; otherwise the backtest re-runs (incrementally, through the
     block cache).  Without ``models`` the current run's model selection and start are kept.
     """
+    from .models import get_registry, member_names
+
     current = load_run(settings, missing_ok=True)
     available = registry if registry is not None else get_registry(include_optional=tsfm)
     start = None
@@ -878,12 +917,14 @@ def ensure_backtest(
     else:
         reporter.info("Bringing the backtest up to the latest daily close (cached blocks are reused).")
     options = BacktestOptions(start=start, models=tuple(factories), n_jobs=n_jobs, tsfm=tsfm)
-    return run_backtest(settings, options, now=now, raw=raw, ds=ds, reporter=reporter, registry=available)
+    return archived_backtest(settings, options, now=now, raw=raw, ds=ds, reporter=reporter, registry=available)
 
 
 def _is_up_to_date(
     run: SavedRun, ds: Dataset, factories: Mapping[str, Factory], start: str | None, settings: Settings
 ) -> bool:
+    from .backtest.ensemble import EnsembleConfig
+
     cfg = run.meta["config"]
     return (
         run.meta["code_fingerprint"] == code_fingerprint()
@@ -902,8 +943,7 @@ def _is_up_to_date(
 
 @dataclass(frozen=True)
 class ForecastOptions:
-    """``update``: refresh the data first; ``models``: as for the backtest (default: the current
-    run's selection); ``n_jobs``: worker processes; ``tsfm``: include Chronos."""
+    """Set update=False for offline operation. The live model is always Tide."""
 
     update: bool = True
     models: tuple[str, ...] | None = None
@@ -935,7 +975,29 @@ def run_forecast(
     spot: Callable[[], data.LivePrice] | None = None,
     registry: Mapping[str, Factory] | None = None,
 ) -> ForecastOutcome:
-    """Issue today's forecast: update, backtest (incremental), live fit, ledger, report."""
+    """Publish Tide. A previous run's model list can never select the live model."""
+    if registry is not None or options.models not in (None, (tide.MODEL,)):
+        raise PipelineError("Only tide_v1 can issue a live forecast.")
+    try:
+        return tide.forecast(settings, options, now=now, reporter=reporter or Reporter(), spot=spot)
+    except (ValueError, SourceError, OSError) as exc:
+        raise PipelineError(f"Tide forecast unavailable. {exc}") from exc
+
+
+def archived_forecast(
+    settings: Settings,
+    options: ForecastOptions,
+    *,
+    now: Any = None,
+    reporter: Reporter | None = None,
+    spot: Callable[[], data.LivePrice] | None = None,
+    registry: Mapping[str, Factory] | None = None,
+) -> ForecastOutcome:
+    """Reproduce a legacy experiment only when explicitly requested in Python."""
+    from .backtest.ensemble import apply_state
+    from .intraday import forecast_intraday
+    from .ledger import Ledger
+
     reporter = reporter or Reporter()
     use_clock = now is None
     now = utc_now() if now is None else utc_timestamp(now)
@@ -1055,6 +1117,13 @@ def run_forecast(
     )
 
 
+def local_outlook(hourly, origin):
+    """Load the historical contest only for a legacy reproduction."""
+    from .lab.live import forecast
+
+    return forecast(hourly, origin)
+
+
 def _add_hourly_experiment(
     settings: Settings, live: dict[str, Any], hourly: pd.DataFrame, reporter: Reporter, *, now: Any = None,
 ) -> None:
@@ -1103,16 +1172,24 @@ def intelligence_review(settings: Settings, *, refresh: bool = False, evaluate: 
     news = get_news(settings, refresh=True) if refresh else None
     result = {"intelligence": get_intelligence(settings, refresh=refresh, news=news)}
     if evaluate:
-        from .intel_eval import evaluate_signals
+        from .tide.context import evaluate_context
 
-        result["evaluation"] = evaluate_signals(
-            settings.artifacts_dir / "intelligence.jsonl", data.load("btc_1h", settings), as_of=utc_now(),
-        )
+        result["evaluation"] = evaluate_context(settings, data.load("btc_1h", settings), as_of=utc_now())
     return result
 
 
 def hourly_review(settings: Settings, *, diagnostics: bool = False) -> dict[str, Any]:
+    """Read-only review of the same model used by forecast and dashboard."""
+    try:
+        return tide.review(settings, utc_now(), diagnostics=diagnostics)
+    except (ValueError, SourceError, OSError) as exc:
+        raise PipelineError(f"Tide review unavailable. {exc}") from exc
+
+
+def archived_hourly_review(settings: Settings, *, diagnostics: bool = False) -> dict[str, Any]:
     """Evaluate the hourly model and rescore its ledger without touching the published forecasts."""
+    from .shadow import score as score_shadow
+
     now = utc_now()
     hourly = data.load("btc_1h", settings)
     direction = forecast_direction(hourly, as_of=now)
@@ -1135,8 +1212,16 @@ def hourly_review(settings: Settings, *, diagnostics: bool = False) -> dict[str,
 def _live_for_site(settings: Settings, now: pd.Timestamp) -> dict[str, Any]:
     """Refresh matured scores on report-only runs without issuing any new predictions."""
     live = load_live(settings)
+    if live.get("model") == tide.MODEL:
+        try:
+            return tide.rescore(settings, live, now)
+        except (OSError, ValueError, DataMissing, SourceError) as exc:
+            log.warning("Could not update live Tide results, using saved scores: %s", exc)
+            return live
     path = settings.artifacts_dir / "shadow.jsonl"
     if path.is_file() and live.get("shadow") is not None:
+        from .shadow import score as score_shadow
+
         try:
             updated = score_shadow(
                 path, data.load("btc_1h", settings), as_of=now, model=(live.get("outlook") or live.get("direction") or {}).get("model"),
@@ -1207,6 +1292,8 @@ def _live_artifact(
     spot: dict[str, Any],
     timings: dict[str, float],
 ) -> dict[str, Any]:
+    from .backtest.ensemble import member_weights
+
     models = {}
     for name in sorted(forecasts, key=lambda n: (_role_rank(n), n)):
         fs = forecasts[name]
@@ -1255,6 +1342,9 @@ def _live_artifact(
 
 
 def _ledger_record(live: Mapping[str, Any]) -> dict[str, Any]:
+    from .backtest.ensemble import FINAL
+    from .ledger import make_record
+
     final = live["models"][FINAL]["horizons"]
     nan = np.full(len(QUANTILE_LEVELS), np.nan)
     record = make_record(
@@ -1315,6 +1405,12 @@ def _row(frame: pd.DataFrame, model: str, h: int) -> pd.Series | None:
 def build_report_data(settings: Settings, *, now: Any = None) -> dict[str, Any]:
     """The report input, assembled from saved artifacts only (no model runs), and validated."""
     now = utc_now() if now is None else utc_timestamp(now)
+    if _live_path(settings).is_file():
+        latest = load_live(settings)
+        if latest.get("model") == tide.MODEL:
+            return tide.report_data(latest, now)
+    from .ledger import Ledger, score
+
     run = load_run(settings)
     assert run is not None
     live = load_live(settings)
@@ -1360,10 +1456,10 @@ def render_latest_report(settings: Settings, *, now: Any = None) -> Path:
     """Re-render ``<reports_dir>/latest.html`` and the public page from saved artifacts without
     running a model.  Returns the report's path; the page is at :func:`site_path`."""
     report = build_report_data(settings, now=now)
-    html = render_report(report)
     generated = utc_timestamp(report["generated_at"])
     headlines = get_news(settings, now=generated.to_pydatetime())
     live = _live_for_site(settings, generated)
+    html = _report_html(report, live)
     live["intelligence"] = get_intelligence(settings, now=generated.to_pydatetime())
     page = render_site(report, live=live, news=headlines)
     path = settings.reports_dir / "latest.html"
@@ -1372,11 +1468,18 @@ def render_latest_report(settings: Settings, *, now: Any = None) -> Path:
     return path
 
 
+def _report_html(report: Mapping[str, Any], live: Mapping[str, Any]) -> str:
+    if live.get("model") == tide.MODEL:
+        from .report.tide import render_tide
+        return render_tide(live, generated_at=utc_timestamp(report["generated_at"]))
+    return render_report(report)
+
+
 def _write_reports(
     settings: Settings, report: Mapping[str, Any], now: pd.Timestamp, live: dict,
 ) -> tuple[Path, Path, Path]:
     """The stamped report, ``latest.html`` and the public page; returns their paths in that order."""
-    html = render_report(report)
+    html = _report_html(report, live)
     page = render_site(report, live=live, news=live["news"])
     stamped = settings.reports_dir / f"forecast-{_stamp(now)}.html"
     latest = settings.reports_dir / "latest.html"
@@ -1405,6 +1508,8 @@ def _notice(run: SavedRun, live: Mapping[str, Any]) -> str | None:
 
 
 def _report_forecast(live: Mapping[str, Any]) -> dict[str, Any]:
+    from .backtest.ensemble import FINAL
+
     final = live["models"][FINAL]["horizons"]
     horizons = []
     for h in HORIZONS:
@@ -1449,6 +1554,9 @@ def _leaderboard(common: pd.DataFrame, h: int, second: pd.DataFrame | None = Non
 
 
 def _report_backtest(run: SavedRun) -> dict[str, Any] | None:
+    from .backtest.ensemble import FINAL
+    from .backtest.metrics import ROLLING_WINDOW
+
     ev = run.evaluations[PRIMARY_BENCHMARK]
     scores, common, calibration, rolling = ev["scores"], ev["common_scores"], ev["calibration"], ev["rolling"]
     window = run.meta["window"]
@@ -1523,6 +1631,8 @@ def _report_backtest(run: SavedRun) -> dict[str, Any] | None:
 
 def _recent(run: SavedRun) -> list[dict[str, Any]]:
     """The newest matured one-day backtest forecasts of the final model, in prices."""
+    from .backtest.ensemble import FINAL
+
     fs, closes = run.ensemble_forecast(FINAL), run.closes()
     q = fs.hslice(1)
     pos = closes.index.get_indexer(fs.origins)
@@ -1551,6 +1661,8 @@ def _daily_vol(q: np.ndarray) -> np.ndarray:
 
 
 def _report_drivers(run: SavedRun, live: Mapping[str, Any]) -> dict[str, Any]:
+    from .backtest.ensemble import FINAL
+
     q1 = live["models"][FINAL]["horizons"]["1"]["quantiles"]
     volatility = None
     if q1 is not None:
@@ -1634,6 +1746,8 @@ def backtest_headline(run: SavedRun) -> list[dict[str, Any]]:
     """Per horizon: the final model's skill against both benchmarks (on the origins every model
     shares), its interval coverage, and its direction record against always-up (all its origins).
     Every p-value and interval is taken from :func:`~candle.backtest.metrics.evaluate`."""
+    from .backtest.ensemble import FINAL
+
     out = []
     scores = run.evaluations[PRIMARY_BENCHMARK]["scores"]
     for h in HORIZONS:
@@ -1781,6 +1895,9 @@ def forecast_summary(
     n_records: int,
 ) -> dict[str, Any]:
     """The ``candle forecast --json`` document (described in the README)."""
+    from .backtest.ensemble import FINAL
+    from .ledger import Ledger, score, summarize
+
     final = live["models"][FINAL]["horizons"]
     base_rate = {r["days"]: r["always_up_hit_rate"] for r in backtest_headline(run)}
     origin_price = live["origin_price"]
@@ -1839,6 +1956,13 @@ def forecast_summary(
 
 def artifact_status(settings: Settings, *, now: Any = None) -> dict[str, Any]:
     """What exists under the artifacts and reports folders, and how current it is."""
+    return tide.status(settings, utc_now() if now is None else utc_timestamp(now))
+
+
+def archived_artifact_status(settings: Settings, *, now: Any = None) -> dict[str, Any]:
+    """Inspect earlier tournament runs without changing the public forecast."""
+    from .ledger import Ledger, score, summarize
+
     now = utc_now() if now is None else utc_timestamp(now)
     out: dict[str, Any] = {"now": _iso(now), "run": None, "live": None, "ledger": None, "report": None}
     run = load_run(settings, missing_ok=True)

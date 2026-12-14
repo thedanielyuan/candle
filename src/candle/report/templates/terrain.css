@@ -1,61 +1,59 @@
-/* Hourly price history inside the market disclosure. */
-.terrain { margin: 14px 0 20px; min-width: 0; width: 100%; }
+/* Completed hourly closes, paired with the daily forecast below. */
+.terrain {
+  margin: 14px 0 32px;
+  min-width: 0;
+  width: 100%;
+}
 .no-js .terrain { display: none; }
 .terrain-tools {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  color: var(--dim); font: 14px/1.45 system-ui, sans-serif;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+  color: var(--dim);
+  font-size: 14px;
 }
-.terrain-source b { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.terrain-source { display: grid; gap: 3px; }
+.terrain-source > span:first-child { color: var(--ink); font-size: 18px; font-weight: 560; letter-spacing: -.025em; }
+.terrain-source b { color: var(--accent); font-weight: 600; white-space: nowrap; margin-left: .35em; }
 .terrain-source time { white-space: nowrap; }
-.terrain-hour { display: none; }
-.terrain-switch { display: flex; flex: none; gap: 5px; }
-.terrain .terrain-switch button {
-  min-width: 52px; padding: 10px 8px; font: 500 12px/1.35 var(--mono); letter-spacing: .07em; color: var(--ink);
-  border: 1px solid #adc7ff45; border-radius: 24px; background: none; cursor: pointer;
-}
-.terrain .terrain-switch button:hover { background: #89bbff38; }
-.terrain .terrain-switch button[aria-pressed="true"] { color: #101a33; background: #f2f6ff; }
+.terrain-tools .terrain-switch { width: auto; }
 .terrain-plot { position: relative; }
 #terrain-chart {
-  width: 100%; height: clamp(255px,32vh,355px); display: block;
-  cursor: crosshair; touch-action: pan-y pinch-zoom; user-select: none;
+  width: 100%;
+  height: clamp(255px, 32vh, 355px);
+  display: block;
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
 }
-#terrain-chart:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#terrain-chart:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #terrain-chart text { font: 12px var(--mono); fill: var(--dim); }
-#terrain-chart .extreme {
-  fill: var(--ink); font-weight: 600; stroke: #091329; stroke-width: 4; paint-order: stroke;
-}
-#terrain-chart .latest { fill: var(--accent); font-weight: 700; }
-#terrain-chart .orbit {
-  transform-box: fill-box; transform-origin: center;
-  animation: terrain-orbit 36s linear infinite;
-}
-@keyframes terrain-orbit { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce), print {
-  #terrain-chart .orbit { animation: none; }
-}
+#terrain-chart .extreme { fill: var(--ink); font-weight: 560; }
+#terrain-chart .latest { fill: var(--accent); font-weight: 620; }
+#terrain-chart .ridge { stroke: var(--accent); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#terrain-chart .rule { stroke: #b9cdee33; }
+#terrain-chart .interval { stroke: #b9cdee24; stroke-dasharray: 2 5; }
 #terrain-tip {
   position: absolute; z-index: 4; pointer-events: none; width: max-content; max-width: 100%;
-  padding: 9px 11px; color: var(--dim); font: 11px/1.4 var(--mono);
-  background: #0e1b32fa; border: 1px solid #adc7ff4d; border-radius: 9px;
+  padding: 9px 12px; color: var(--dim); font: 12px/1.45 var(--mono);
+  background: var(--raise); border: 1px solid #adc7ff4d; border-radius: 9px;
   box-shadow: 0 5px 18px #0005;
 }
-#terrain-tip b { display: block; color: var(--ink); font: 550 18px/1.2 system-ui, sans-serif; margin-top: 3px; }
+#terrain-tip b { display: block; color: var(--ink); font: 550 18px/1.2 var(--copy); margin-top: 4px; }
 @media (max-width: 760px) {
-  .terrain-tools { font-size: 12px; gap: 6px; }
-  .terrain-source time, .terrain-label, .terrain-source .terrain-sep { display: none; }
-  .terrain-source .terrain-hour { white-space: nowrap; display: inline; }
-  .terrain-switch { gap: 3px; }
-  .terrain .terrain-switch button { min-width: 42px; font-size: 11.5px; padding: 10px 4px; }
-  #terrain-chart { height: clamp(185px,23vh,240px); }
-  #terrain-chart text { font-size: 10.5px; }
-  #terrain-chart .extreme { font-size: 11px; }
+  .terrain-tools { font-size: 13px; gap: 12px; }
+  .terrain-source > span:first-child { font-size: 16px; }
+  #terrain-chart { height: clamp(208px, 27svh, 265px); }
+  #terrain-chart text, #terrain-tip { font-size: 11px; }
 }
-@media (max-width: 430px) {
-  .terrain-source .terrain-hour::before { content: "\a"; white-space: pre; }
+@media (max-width: 510px) {
+  .terrain-tools .terrain-switch { width: 100%; }
 }
 @media (forced-colors: active) {
   #terrain-chart .ridge { stroke: CanvasText; }
-  #terrain-chart .glow { display: none; }
-  .terrain-switch button[aria-pressed="true"] { outline: 1px solid Highlight; }
+  #terrain-chart text { fill: CanvasText; }
+  #terrain-chart .fill { display: none; }
 }

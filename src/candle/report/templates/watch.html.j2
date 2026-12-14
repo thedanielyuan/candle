@@ -3,15 +3,19 @@
 {% set warnings = (h.get("backtest") or {}).get("warnings") or {} %}
 {% set ready = cutoff is not none and h.get("warn_pump") is not none and h.get("warn_dump") is not none %}
 {% set active = ready and (h.warn_pump or h.warn_dump) %}
-<div class="move-watch" role="group" aria-label="Sharp moves within {{ h.hours }}h">
-  <div class="watch-head">
-    <span>{% if h.get('target_time') %}By {{ h.target_time[11:16] }} UTC{% else %}Within {{ h.hours }}h{% endif %}</span>
-    <span class="watch-rule" aria-hidden="true"></span>
+<div class="move-watch" role="group" aria-label="Chance of touching each level during the {{ h.hours }}h forecast">
+  <div class="watch-head" aria-live="polite" aria-atomic="true">
+    <span class="watch-window">
+      <b>Touch risk</b>
+      {% if h.get("target_time") %}
+      <time datetime="{{ h.target_time }}">By {{ h.target_time[11:16] }} UTC · {{ h.target_time[8:10] | int }} {{ fmt.MONTHS[h.target_time[5:7] | int - 1] }}</time>
+      {% else %}<span>Within {{ h.hours }}h</span>{% endif %}
+    </span>
     <span class="watch-status{% if active %} watch-active{% endif %}">
       {% if not ready %}
       Warnings unavailable
       {% else %}
-      {% if active %}{{ "Both warnings" if h.warn_pump and h.warn_dump else "Pump warning" if h.warn_pump else "Dump warning" }}{% else %}No alert{% endif %} · {{ fmt.pct(cutoff, 0) }} trigger
+      {% if active %}{{ "Both warnings" if h.warn_pump and h.warn_dump else "Pump warning" if h.warn_pump else "Dump warning" }}{% else %}No alert{% endif %}<span class="watch-break"> · </span><span class="watch-trigger">{{ fmt.pct(cutoff, 0) }} trigger</span>
       {% endif %}
     </span>
     <span class="watch-ended">Window ended</span>
@@ -22,7 +26,8 @@
     <div class="watch-{{ side }}{% if ready and h.get('warn_' + side) %} watch-triggered{% endif %}">
       <div class="watch-level">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14 14 2M4 2h10v10"/></svg>
-        {{ side|capitalize }} {{ "+" if side == "pump" else "−" }}{{ fmt.pct(h.get("threshold"), 0) }} · {{ fmt.usd(h.get(side + "_price")) }}
+        <b>{{ side|capitalize }} {{ "+" if side == "pump" else "−" }}{{ fmt.pct(h.get("threshold"), 0) }}</b>
+        <span>· {{ fmt.usd(h.get(side + "_price")) }}</span>
       </div>
       <div class="watch-reading">
         <strong class="watch-odds">{% if ready and chance is not none and chance < cutoff and fmt.pct(chance) == fmt.pct(cutoff) %}&lt;{{ fmt.pct(cutoff, 0) }}{% else %}{{ fmt.pct(chance) }}{% endif %}</strong>
@@ -46,7 +51,7 @@
       </span>
       {% endfor %}
     </summary>
-    <p>Both levels can be touched in one window. A past warning counts as a hit if the price reached its level. All other warnings were false alarms.</p>
+    <p>The odds cover the full window, including time already elapsed. Both levels can be touched. A past warning counts as a hit if the price reached its level. All other warnings were false alarms.</p>
     {% for side in ("pump", "dump") %}
     {% set score = warnings.get(side) %}
     {% if score %}

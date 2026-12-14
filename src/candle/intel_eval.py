@@ -15,7 +15,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from . import direction
 from .core import utc_timestamp
 from .intelligence import SIGNALS, _time, valid_feature
 
@@ -77,6 +76,8 @@ def _empty(h: int) -> dict:
 def _paired(
     times: pd.DatetimeIndex, control: np.ndarray, treatment: np.ndarray, move: np.ndarray, h: int,
 ) -> dict:
+    from . import direction
+
     base, _ = direction._walk_forward(times, control, move, h)
     extended, _ = direction._walk_forward(times, treatment, move, h)
     # UTC boundaries keep target windows disjoint. Only fully realised paths count.
@@ -101,6 +102,8 @@ def evaluate_signals(path: Path, hourly: pd.DataFrame, *, as_of: Any) -> dict:
     Eligible hours count paired feature rows before checking target maturity.
     Monthly fits need 2,160 valid, matured training labels in the preceding two years.
     """
+    from . import direction
+
     cutoff = utc_timestamp(as_of)
     snapshots = _history(path, cutoff)
     signals = {

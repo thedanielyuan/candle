@@ -1,108 +1,92 @@
-/* Render the horizon directly at the supplied backing resolution. */
+/* A curved atmospheric limb against the sky. earth.webp contains two planes
+   from NASA's Blue Marble / CPC cloud composite and 2016 Black Marble.
+   Each row is at a constant projected depth on the globe. */
 window.CandleLimb = function (canvas, state) {
   "use strict";
-  const { width, height } = canvas;
-  if (!width || !height) return;
+  const {width, height} = canvas;
+  const {earth, mobile, centerX, diameter, angle} = state;
   const ctx = canvas.getContext("2d");
-  const frame = ctx.createImageData(width, height);
-  const pixels = frame.data;
-  const span = state.mobile ? 480 : 1500;
-  const scale = height / (state.mobile ? 140 : 260);
-  const apex = state.mobile ? .5 : .68;
-  const radius = state.mobile ? 515 : 1950;
-  const horizon = new Float32Array(width);
-  let seed = 3051993;
-  function random() {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  }
-  const field = Float32Array.from({length: 65536}, () => random() - .5);
-  function noise(x, y) {
-    const a = Math.floor(x), b = Math.floor(y);
-    let u = x - a, v = y - b;
-    u *= u * (3 - 2 * u);
-    v *= v * (3 - 2 * v);
-    const i = (a + 256 * b) & 65535;
-    const low = field[i] * (1 - u) + field[(i + 1) & 65535] * u;
-    const high = field[(i + 256) & 65535] * (1 - u) + field[(i + 257) & 65535] * u;
-    return low + (high - low) * v;
-  }
-  const clamp = t => Math.min(1, Math.max(0, t));
-  const falloff = t => Math.exp(-t * t);
-  const unit = state.mobile ? .65 : 1;
-  for (let x = 0; x < width; x++) {
-    const u = (x + .5) / width;
-    const dx = (u - apex) * span;
-    const edge = height * .42 + scale * (radius - Math.sqrt(radius * radius - dx * dx));
-    horizon[x] = edge;
-    const sun = falloff((u - .61) / .108);
-    const glint = falloff((u - .61) / .026);
-    const visibility = state.mobile ? 1 : clamp((u - .19) * 4.3);
-    const daylight = (.58 + .42 * falloff((u - .72) / .34)) * (state.mobile ? 1 : clamp((u - .18) * 2.7));
-    const start = Math.max(0, Math.floor(edge - scale * unit * 105));
-    for (let y = start; y < height; y++) {
-      const i = 4 * (y * width + x);
-      const d = (y + .5 - edge) / (scale * unit);
-      const grain = (random() - .5) * 4;
-      const altitude = Math.abs(d);
-      const rim = Math.exp(-altitude / 2.3);
-      const flare = sun * Math.exp(-altitude / 9) + glint * Math.exp(-altitude / 4);
-      const blue = Math.exp(-altitude / (d < 0 ? 11 : 26));
-      const haze = Math.exp(-altitude / 38);
-      let illumination = daylight;
-      let cloud = 0;
-      if (d < 0) {
-        const alpha = Math.min(1, 1.6 * blue + .42 * haze) * clamp((105 + d) / 26);
-        pixels[i+3] = 255 * alpha * visibility;
-        illumination /= Math.max(.012, alpha);
-      } else {
-        pixels[i+3] = 255 * visibility;
-        const fade = clamp((height - y) / (height * .28));
-        illumination *= fade;
-        if (d < 112) {
-          // Squared distance to the tangent point compresses distant cloud banks.
-          const s = dx / (unit * 56), t = Math.sqrt(d + .1) * .97;
-          const a = s + .8 * noise(s, t), b = t + noise(s + 25, t);
-          const banks = noise(a, b) + .55 * noise(a*2.1, b*2.1)
-            + .36 * noise(a*5, b*5) + .23 * noise(a*12, b*12) + .15 * noise(a*24, b*24);
-          cloud = clamp(banks * 1.9 + .08) * clamp(d / 6) * Math.exp(-d / 32);
-        }
-      }
-      pixels[i]   = 2 + grain + illumination * (12*haze + 46*blue + 103*rim + 98*flare + 80*cloud);
-      pixels[i+1] = 5 + grain + illumination * (42*haze + 113*blue + 63*rim + 40*flare + 92*cloud);
-      pixels[i+2] = 13 + grain + illumination * (102*haze + 157*blue + 12*rim - 39*flare + 97*cloud);
-    }
+  const frame = ctx.createImageData(width, height), pixels = frame.data;
+  const {min, max, sqrt, abs, exp, floor} = Math;
+  const clamp = t => min(1, max(0, t));
+  const gaussian = t => exp(-t * t);
+  let seed = 129901;
+  const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+
+  const cx = (centerX + (mobile ? .045 : .082)) * width;
+  const cy = .4 * height;
+  const radius = max(width * (mobile ? .99 : 1.12), height * 4.2);
+  const sunrise = (centerX + Math.cos(angle) * diameter * .47) * width;
+  const unit = max(.65, height / 250);
+  const w = earth?.width || 0, h = (earth?.height || 0) / 2;
+  const lights = w * h * 4;
+  function sample(u, v, plane) {
+    if (!earth) return 0;
+    const a = floor(u), b = floor(v), tx = u - a, ty = v - b;
+    const i = plane + 4 * (a + b * w), j = i + 4 * w;
+    const data = earth.data;
+    return (data[i] * (1 - tx) + data[i+4] * tx) * (1 - ty)
+         + (data[j] * (1 - tx) + data[j+4] * tx) * ty;
   }
 
-  // Scatter lights along irregular coastlines, compressing each town vertically.
-  const sx = width / span, sy = scale * unit;
-  for (let region = 0; region < span / 85; region++) {
-    const centre = random() * width;
-    const distance = 31 + random() * 62;
-    const slope = noise(region, 43) * 1.05;
-    for (let town = 0; town < 14; town++) {
-      const offset = random() * 126 - 63;
-      const mid = centre + offset * sx;
-      const depth = Math.max(19, distance + offset * slope + noise(offset / 45, region) * 22);
-      for (let n = 0; n < 34; n++) {
-        const size = n / 3 + 1;
-        const x = mid + (random() - random()) * size * sx;
-        const col = Math.round(x);
-        if (col < 0 || col >= width) continue;
-        const y = horizon[col] + (depth + (random() - random()) * size * .36) * sy;
-        const light = (12 + random() ** 4 * 112) * clamp((height * .94 - y) / (height * .36));
-        if (!light) continue;
-        const r = Math.max(.62, sx * (.35 + random() * .62));
-        for (let row = Math.max(0, Math.floor(y - r*2)); row <= Math.min(height-1, y + r*2); row++) {
-          for (let k = Math.max(0, Math.floor(x - r*2)); k <= Math.min(width-1, x + r*2); k++) {
-            const i = 4 * (row * width + k);
-            const glow = light * falloff((k - x) / r) * falloff((row - y) / (.76*r));
-            pixels[i] += glow;
-            pixels[i+1] += glow * .73;
-            pixels[i+2] += glow * .4;
-          }
-        }
+  for (let x = 0; x < width; x++) {
+    const dx = x + .5 - cx;
+    const edge = cy + radius - sqrt(radius * radius - dx * dx);
+    const theta = Math.asin(dx / radius);
+    const azimuth = .5 + theta / 1.44;
+    const visible = clamp((.5 - abs(azimuth - .5)) * 7);
+    if (!visible) continue;
+    const distance = (x - sunrise) / width;
+    const hot = gaussian(distance / .045), gold = gaussian(distance / .116);
+    const blue = .55 + .45 * gaussian(distance / .36);
+    const illumination = blue * (.86 + .14 * gaussian((distance - .23) / .23));
+    const glint = hot * .62 + gold * .38;
+    const start = max(0, floor(edge - unit * 98));
+    for (let y = start; y < height; y++) {
+      const i = 4 * (y * width + x);
+      const dy = cy + radius - (y + .5);
+      const d = (radius - sqrt(dx * dx + dy * dy)) / unit;
+      const a = abs(d), grain = 2.6 * (random() - .5);
+      const rim = gaussian((d + 1.8) / 2.28);
+      const warm = glint * exp(-a / 7) + .41 * gold * exp(-a / 24);
+      let r, g, b;
+      if (d < 0) {
+        // Short wavelengths extend well above the thin, warm tangent.
+        const air = exp(d / 11), haze = exp(d / 35);
+        const alpha = min(1, 1.93 * air + .35 * haze) * clamp((d + 94) / 33);
+        const gain = illumination / max(alpha, .001);
+        r = gain * (22 * air + 5 * haze + 111 * rim + 221 * warm);
+        g = gain * (104 * air + 40 * haze + 91 * rim + 108 * warm);
+        b = gain * (203 * air + 112 * haze + 46 * rim - 60 * warm);
+        pixels[i+3] = 255 * alpha * visible;
+      } else {
+        const u = min(w-1.001, max(0, (.5 + Math.atan2(dx, dy) / 1.44) * w));
+        const v = min(h-1.001, d * unit * h / (.15 * radius));
+        const surface = sample(u, v, 0);
+        const clouds = clamp((surface - 82) / 157);
+        const field = clamp((surface - 37) / 131);
+        const relief = (surface - sample(u, max(0, v - 1.6), 0)) / 255;
+        const puff = clamp(.25 * field + .84 * clouds + .5 * relief) * clamp(d / 6);
+        const city = sample(u, v, lights) / 255;
+        // Light gets through the lower cloud decks and glows into nearby haze.
+        const fog = city > .015 ? sample(u, min(h - 1.001, v + 1.4), lights) / 255 : 0;
+        const settlement = max(0, (city - .015) * (.72 + .6 * random()) + .22 * fog);
+        const night = clamp((d - 16) / 38) * (1 - .72 * clouds) * settlement;
+
+        const water = exp(-d / 37), sky = exp(-d / 7.2);
+        const scatter = (1 - .61 * clouds) * sky;
+        const light = illumination * (.15 + .85 * exp(-d / 59));
+        r = 2 + illumination * (11 * water + 31 * scatter + 90 * rim + 176 * warm)
+          + light * (8 * field + 122 * puff) + 240 * night;
+        g = 5 + illumination * (59 * water + 86 * scatter + 64 * rim + 74 * warm)
+          + light * (16 * field + 148 * puff) + 169 * night;
+        b = 12 + illumination * (153 * water + 116 * scatter + 42 * rim - 45 * warm)
+          + light * (36 * field + 193 * puff) + 90 * night;
+        pixels[i+3] = 255 * visible;
       }
+      pixels[i] = r + grain;
+      pixels[i+1] = g + grain;
+      pixels[i+2] = b + grain;
     }
   }
   ctx.putImageData(frame, 0, 0);

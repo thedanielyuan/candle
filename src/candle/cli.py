@@ -1,7 +1,6 @@
-"""The ``candle`` command line: ``update``, ``backtest``, ``forecast``, ``dashboard``, ``hourly``, ``intelligence``, ``report``, ``status``.
+"""The ``candle`` command line, including the independent ``mirror`` forecaster.
 
-The daily forecasters are fitted and run in the backtest engine's
-worker processes, so the command line never imports PyTorch or LightGBM.  Expected problems
+Tide fits locally from public spot candles. Expected problems
 (no data yet, stale prices, unknown model names, ...) end with a one-line message saying what to
 do and exit code 1; usage errors exit with code 2.
 """
@@ -11,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import os
 import sys
 import webbrowser
 from contextlib import contextmanager
@@ -27,15 +27,16 @@ from rich.text import Text
 
 from . import __version__, data, pipeline
 from .config import Settings, get_settings
-from .core import HORIZONS
-from .lab.frame import BARRIERS
-from .move_watch import TRIGGER
+from .core import HORIZONS, utc_timestamp
+from .tide.feeds import update_market
+from .tide.frame import BARRIERS
+from .tide.law import MODEL as TIDE, WARNING as TRIGGER
 
 app = typer.Typer(
     name="candle",
     help=(
-        "Bitcoin price forecasts as calibrated ranges, with an honest walk-forward backtest. "
-        "Run `candle dashboard --open` for prices, move probabilities and Bitcoin news. Not financial advice."
+        "Tide forecasts Bitcoin and an eight-asset crypto basket using public market data. "
+        "Run `candle dashboard --open` for prices, risks and test scores. Not financial advice."
     ),
     no_args_is_help=True,
     add_completion=False,
@@ -79,6 +80,9 @@ def _console(stderr: bool = False) -> Console:
     console = Console(stderr=stderr)
     if not console.is_terminal:
         console = Console(stderr=stderr, width=140)
+    elif console.is_dumb_terminal and os.environ.get("COLUMNS", "").isdigit():
+        # Rich defaults to 80 in a dumb terminal even when the shell gives a narrower width.
+        console = Console(stderr=stderr, width=max(1, int(os.environ["COLUMNS"])), height=25)
     return console
 
 
@@ -314,14 +318,15 @@ def update(
     """Download new data from the free public sources and show the state of the cache."""
     settings = _settings()
     names = list(source) if source else None
-    unknown = [n for n in names or [] if n not in data.SOURCES]
+    unknown = [n for n in names or [] if n not in data.SOURCES and n != "tide"]
     if unknown:
         raise typer.BadParameter(
-            f"unknown source(s) {', '.join(unknown)}; choose from {', '.join(data.SOURCES)}", param_hint="--source"
+            f"unknown source(s) {', '.join(unknown)}; choose from {', '.join(data.SOURCES)}, tide", param_hint="--source"
         )
     out = _console()
     _say(out, f"Updating {', '.join(names) if names else 'every source'} ({'full rebuild' if full else 'new rows only'}) ...")
-    results = data.update(names, full=full, settings=settings)
+    sources = [n for n in names if n != "tide"] if names else None
+    results = data.update(sources, full=full, settings=settings) if sources != [] else {}
 
     rows = []
     for r in results.values():
@@ -360,32 +365,47 @@ def update(
         _say(out, f"{len(failed)} source(s) failed: {', '.join(r.name for r in failed)}.", "yellow")
     if required_failed:
         raise typer.Exit(1)
+    if not names or "tide" in names:
+        try:
+            basket = update_market(settings.raw_dir, pipeline.utc_now(), full=full)
+        except data.SourceError as exc:
+            _fail(str(exc))
+        _say(out, f"Tide · {len(basket)} basket histories refreshed.")
 
 
 @app.command()
 def backtest(
     start: Optional[str] = typer.Option(
-        None, help="First forecast origin, YYYY-MM-DD (default 2016-01-01, from the settings)."
+        None, help="Tide v1 uses a fixed first test origin of 2026-01-01."
     ),
     models: Optional[str] = typer.Option(
-        None, help="Comma-separated models to run; the benchmarks rw_hist and rw_ewma are always included."
+        None, hidden=True, help="Tide v1 is the sole supported model."
     ),
-    jobs: int = typer.Option(-1, "--jobs", "-j", help="Worker processes (-1: all cores but two)."),
-    fresh: bool = typer.Option(False, "--fresh", help="Ignore the block cache and recompute everything."),
-    no_tsfm: bool = typer.Option(False, "--no-tsfm", help="Leave out the Chronos foundation model (PyTorch)."),
+    jobs: int = typer.Option(-1, "--jobs", "-j", hidden=True),
+    fresh: bool = typer.Option(False, "--fresh", help="Fit again and regenerate every test forecast."),
+    no_tsfm: bool = typer.Option(False, "--no-tsfm", hidden=True),
+    as_json: bool = typer.Option(False, "--json", help="Print unrounded test scores and uncertainty intervals."),
 ) -> None:
-    """Walk-forward backtest of every model, the ensemble and the benchmarks, with a leaderboard."""
+    """Verify Tide against unseen Bitcoin and basket outcomes using the local cache."""
     settings = _settings()
     if start is not None:
         try:
             pd.Timestamp(start)
         except ValueError:
-            _fail(f"invalid --start {start!r}: use a date like 2016-01-01")
+            _fail(f"invalid --start {start!r}. Tide v1 starts on 2026-01-01.")
     chosen = tuple(m.strip() for m in models.split(",") if m.strip()) if models else None
     out = _console()
     options = pipeline.BacktestOptions(start=start, models=chosen, n_jobs=jobs, fresh=fresh, tsfm=not no_tsfm)
     with _expected_errors():
-        outcome = pipeline.run_backtest(settings, options, reporter=_CliReporter(out))
+        outcome = pipeline.run_backtest(settings, options, reporter=_CliReporter(_console(stderr=True) if as_json else out))
+    if isinstance(outcome, pipeline.tide.Results):
+        from .tide.terminal import results
+        if as_json:
+            typer.echo(json.dumps(outcome.report, indent=2, allow_nan=False))
+        else:
+            results(out, outcome.report)
+            _say(out, f"Scores and forecasts  {outcome.directory}")
+        return
     _print_backtest(out, outcome)
 
 
@@ -394,10 +414,10 @@ def forecast(
     no_update: bool = typer.Option(False, "--no-update", help="Use the cached data as it is (no download)."),
     as_json: bool = typer.Option(False, "--json", help="Print the forecast as JSON and nothing else."),
     open_report: bool = typer.Option(False, "--open", help="Open the HTML report when done."),
-    jobs: int = typer.Option(-1, "--jobs", "-j", help="Worker processes (-1: all cores but two)."),
-    no_tsfm: bool = typer.Option(False, "--no-tsfm", help="Leave out the Chronos foundation model (PyTorch)."),
+    jobs: int = typer.Option(-1, "--jobs", "-j", hidden=True),
+    no_tsfm: bool = typer.Option(False, "--no-tsfm", hidden=True),
 ) -> None:
-    """Issue today's forecast: update the data, bring the backtest up to date, forecast, report."""
+    """Issue Tide price ranges, directions and sharp-move risks for Bitcoin and the basket."""
     settings = _settings()
     out = _console()
     reporter = _CliReporter(_console(stderr=True) if as_json else out)
@@ -417,8 +437,8 @@ def dashboard(
     watch: bool = typer.Option(False, "--watch", help="Refresh forecasts hourly and check market context and news every 10 minutes."),
     open_site: bool = typer.Option(False, "--open", help="Open the local dashboard in your browser."),
     no_update: bool = typer.Option(False, "--no-update", help="Use cached data and headlines for this forecast."),
-    no_tsfm: bool = typer.Option(False, "--no-tsfm", help="Leave out the Chronos foundation model (PyTorch)."),
-    jobs: int = typer.Option(-1, "--jobs", "-j", help="Worker processes (-1: all cores but two)."),
+    no_tsfm: bool = typer.Option(False, "--no-tsfm", hidden=True),
+    jobs: int = typer.Option(-1, "--jobs", "-j", hidden=True),
     as_json: bool = typer.Option(False, "--json", help="Include the hourly outlook, live scores, comparisons, market and news in the forecast JSON."),
 ) -> None:
     """Forecast BTC prices, estimate pump and dump probabilities and show recent headlines."""
@@ -492,7 +512,7 @@ def _watch_dashboard(
 @app.command()
 def intelligence(
     refresh: bool = typer.Option(False, "--refresh", help="Check public feeds and record a new observation."),
-    evaluate: bool = typer.Option(False, "--evaluate", help="Compare inputs using observations available at each close."),
+    evaluate: bool = typer.Option(False, "--evaluate", help="Group live Tide scores by readings available at each close."),
     as_json: bool = typer.Option(False, "--json", help="Show source timestamps, indicators and optional test results."),
 ) -> None:
     """Inspect market signals. Reads local data only unless --refresh is set."""
@@ -507,7 +527,7 @@ def intelligence(
         scores = result["evaluation"]
         n = scores["observations"]
         _say(out, f"Research log · {n:,} observation{'s' if n != 1 else ''}. No automatic model changes.", "bold")
-        _say(out, "Change in Brier score with one additional input. Negative values favor the additional input.")
+        _say(out, scores["comparison"])
         rows = []
         for name, item in scores["signals"].items():
             windows = []
@@ -517,7 +537,7 @@ def intelligence(
             rows.append(_cells(name.replace("_", " "), f"{item['eligible_hours']:,}", *windows))
         _print_table(out, (("Input", "left"), ("Hours available", "right"), ("1h (n)", "right"),
                            ("4h (n)", "right"), ("24h (n)", "right")), rows)
-        _say(out, "Each comparison needs 2,160 completed training examples before the first monthly fit.")
+        _say(out, scores["eligibility"])
 
 
 def _print_intelligence(out: Console, snapshot: dict | None) -> None:
@@ -538,8 +558,8 @@ def _print_intelligence(out: Console, snapshot: dict | None) -> None:
 
 @app.command()
 def hourly(
-    as_json: bool = typer.Option(False, "--json", help="Print experimental results and live scores as JSON."),
-    diagnostics: bool = typer.Option(False, "--diagnostics", help="Retest direction v2 after removing each group of inputs."),
+    as_json: bool = typer.Option(False, "--json", help="Print Tide forecasts and live scores as JSON."),
+    diagnostics: bool = typer.Option(False, "--diagnostics", help="Include detailed out-of-time Tide scores."),
 ) -> None:
     """Evaluate hourly forecasts from the local cache without issuing or recording one."""
     settings = _settings()
@@ -550,6 +570,12 @@ def hourly(
         return
     out = _console()
     _say(out, "Read-only review of cached bars. No new forecast was recorded.", "dim")
+    if result.get("model") == TIDE:
+        from .tide.terminal import results, summary
+        summary(out, result, pipeline.utc_now())
+        if diagnostics:
+            results(out, result["evaluation"])
+        return
     _print_hourly(out, result, detail=True)
     diagnostic = result.get("diagnostics")
     if diagnostic:
@@ -562,6 +588,73 @@ def hourly(
                                    f"{h['brier']:.6f}", f"{g['brier_without']:.6f}", f"{g['delta_brier']:+.6f}"))
         _print_table(out, (("Window", "left"), ("Scored", "right"), ("Removed", "left"),
                            ("Full", "right"), ("Without", "right"), ("Change", "right")), rows)
+
+
+@app.command()
+def mirror(
+    no_update: bool = typer.Option(False, "--no-update", help="Use cached hourly data only."),
+    as_of: Optional[str] = typer.Option(None, "--as-of", help="Replay a past close offline, in UTC."),
+    backtest: Optional[str] = typer.Option(None, "--backtest", help="Also score past windows starting at this UTC date."),
+    as_json: bool = typer.Option(False, "--json", help="Print only the results as JSON."),
+) -> None:
+    """Predict BTC/USDT closes with Mirror alone, from 1 hour to 30 days."""
+    from .data.validate import iso
+    from .mirror import forecast as mirror_forecast
+
+    settings = _settings()
+    try:
+        cutoff = utc_timestamp(as_of) if as_of is not None else None
+        start = utc_timestamp(backtest) if backtest is not None else None
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise typer.BadParameter("Use a UTC date or ISO timestamp for --as-of and --backtest.") from exc
+    if cutoff is not None and (pd.isna(cutoff) or cutoff > pipeline.utc_now()):
+        raise typer.BadParameter("--as-of must be a valid time in the past.")
+    with _expected_errors():
+        if cutoff is None and not no_update:
+            update = data.update("btc_1h", settings=settings)["btc_1h"]
+            if not update.ok:
+                _fail(f"Could not refresh btc_1h ({update.error}). Try --no-update if the cache is current.")
+        bars = data.load("btc_1h", settings)
+        if data.load_meta("btc_1h", settings).get("source") != "binance":
+            _fail("Mirror requires Binance BTC/USDT bars with buyer-initiated volume.")
+        try:
+            result = mirror_forecast(bars, as_of=cutoff or pipeline.utc_now(), backtest_from=start)
+        except ValueError as exc:
+            _fail(str(exc))
+    result["replay"] = cutoff is not None
+    result["generated_at"] = iso(pipeline.utc_now())
+    if as_json:
+        typer.echo(json.dumps(result, indent=2, allow_nan=False))
+        return
+    out = _console()
+    mode = "Historical replay" if result["replay"] else "Experimental forecast"
+    _say(out, f"{mode} · {result['model']} · {result['market']}", "bold")
+    _say(out, f"Starting close {result['origin_price']:,.2f} USDT · {_when(result['origin'])}")
+    rows = []
+    scores = []
+    for row in result["horizons"]:
+        h = row["hours"]
+        window = f"{h}h" if h <= 24 else f"{h // 24}d"
+        rows.append(_cells(window, _when(row["target_time"]), f"{row['median']:,.2f}",
+                           f"{row['lo_80']:,.2f} – {row['hi_80']:,.2f}", _pct(row["prob_up"])))
+        if b := row.get("backtest"):
+            bounds = b.get("mae_skill_95")
+            interval = " to ".join(_pct(v, 2, signed=True) for v in bounds) if bounds else "—"
+            scores.append(_cells(window, b["n"], b["skipped"], _pct(b.get("mae"), 4),
+                                 _pct(b.get("unchanged_mae"), 4), _pct(b.get("mae_skill"), 2, signed=True),
+                                 interval, _pct(b.get("coverage_80")),
+                                 _pct(b.get("hit_rate")), _pct(b.get("always_up"))))
+    _print_table(out, (("Window", "left"), ("Closes", "left"), ("Median USDT", "right"),
+                       ("80% closing range", "right"), ("P(higher)", "right")), rows)
+    if scores:
+        _say(out, f"Walk-forward test · non-overlapping windows from {_when(result['backtest_from'])}", "bold")
+        _print_table(out, (("Window", "left"), ("Scored", "right"), ("Skipped", "right"),
+                           ("Mirror MAE", "right"), ("Unchanged MAE", "right"), ("Gain", "right"),
+                           ("95% gain interval", "right"), ("In range", "right"),
+                           ("Direction", "right"), ("Always up", "right")), scores)
+        _say(out, "MAE is mean absolute error as a percentage of the starting close. Direction excludes flat closes.")
+        _say(out, "Positive gain means smaller errors than an unchanged price. Intervals resample whole weeks.")
+    _say(out, "The ranges apply only at the deadlines. Historical results can differ from future performance.", "dim")
 
 
 @app.command()
@@ -585,6 +678,10 @@ def status() -> None:
     out = _console()
     _print_status(out, settings)
     info = pipeline.artifact_status(settings)
+    if info.get("model") == TIDE:
+        from .tide.terminal import status as tide_status
+        tide_status(out, info, settings)
+        return
     lines: list[str] = []
     hourly_missing = not (settings.raw_dir / "btc_1h.parquet").exists()
     if hourly_missing:
@@ -823,6 +920,11 @@ def _print_shadow(out: Console, shadow: dict | None, *, detail: bool) -> None:
 def _print_dashboard(out: Console, outcome: pipeline.ForecastOutcome) -> None:
     spot = outcome.summary["spot"]
     _say(out, f"Bitcoin {_usd(spot['price'])} at {_when(spot['time'])} ({spot['source']})", "bold")
+    if outcome.summary.get("model") == TIDE:
+        from .tide.terminal import summary
+        summary(out, outcome.summary, pipeline.utc_now())
+        _print_headlines(out, outcome.live["news"])
+        return
     outlook = outcome.live.get("outlook")
     if outlook or "direction" in outcome.live:
         _print_hourly(out, outcome.live)
@@ -859,6 +961,10 @@ def _print_dashboard(out: Console, outcome: pipeline.ForecastOutcome) -> None:
 
 
 def _print_forecast(out: Console, s: dict[str, Any]) -> None:
+    if s.get("model") == TIDE:
+        from .tide.terminal import summary
+        summary(out, s, pipeline.utc_now())
+        return
     spot = s["spot"]
     _say(out, f"Bitcoin: {_usd(spot['price'])} at {_when(spot['time'])} ({spot['source']})", "bold")
     _say(

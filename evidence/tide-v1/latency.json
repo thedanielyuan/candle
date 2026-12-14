@@ -1,0 +1,181 @@
+{
+  "model": "tide_v1",
+  "start": "2026-01-01T00:00:00Z",
+  "end": "2026-12-13T00:00:00Z",
+  "predictions_sha256": "d06e0e995aab3affd0d6920d23072775d70aca2bc2dd37f60e2820ead8a0a914",
+  "warning_cutoff": 0.2,
+  "either_cutoff": 0.5,
+  "purpose": "Post-hoc BTC alert timing diagnostic on the locked replay. No changes to primary outcomes.",
+  "timing": "Zero-based first touch from the UTC forecast origin to the exclusive deadline. Minute 0 covers [0, 1) minutes. Counts are cumulative among alert hits. Medians use the opening offset of the first touching minute among hits. Either uses the earliest touch on either side.",
+  "lead": "All original alerts remain in the denominator. Only first touches in minute 5 or later count as hits with five minutes of lead. This measures time from the scheduled origin. Actual publication, delivery and trade execution delays are unknown.",
+  "source": {
+    "symbol": "BTCUSDT",
+    "market": "Binance spot",
+    "interval": "1m",
+    "archives": "https://data.binance.vision/data/spot/monthly/klines/BTCUSDT/1m",
+    "verified_zip_sha256": {
+      "2026-01": "d28b369da32a6ea84ba0af517b1847ab67b2fcc1e0e111c1b24d56ae07240cb9",
+      "2026-02": "cee2e913ed07e02834e2387c65ca430fe3576f620588bad8a02229238f385407",
+      "2026-03": "a2c1e689d39aa7877e218f436f15162e9a4436778a377d32e9d9b81b081381cd",
+      "2026-04": "318afd4f5acfbcfbb40fbe727a77eee8e9e7b54d8941589c78a32283d90b4a01",
+      "2026-05": "62983d93c35e26ec6c29116c629e443b7ddfe3d301aca83331ff58112199d8d0",
+      "2026-06": "c8e1d5e70b766dd2312fc9cd7085785bb25708e27e75c21a5a5aaba61a6d07f5",
+      "2026-07": "3ef15c84353da48e1c7c5fd99b9751cb036bf8986ed47f7cd1be63359c0d4f6b",
+      "2026-08": "acab442e02745177063031d402929703ae983715010064b40cf811c4beb843d4",
+      "2026-09": "7a021fb5981cfdb1a56457d68fa81360ab27350c981ddfe63112b2322df44b56",
+      "2026-10": "17168f260306752e39177a6c038bb8952f52bf08ff20e36d8da6068732621f1c",
+      "2026-11": "3df0dc85c91e2bbfa94ffeeb2ad8892361cd53321858765585f4dac472cf20ab"
+    },
+    "rest": "https://data-api.binance.vision/api/v3/klines",
+    "rest_start": "2026-12-01T00:00:00Z",
+    "rest_minutes": 17280,
+    "minutes": 498240,
+    "minutes_sha256": "f41318cddf7159520ebb4f75f15cace9a132333ac1b214205f3dcfe5d34091d1",
+    "matched_hours": 8304,
+    "matched_fields": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "quote_volume",
+      "trades",
+      "taker_buy_volume",
+      "taker_buy_quote_volume"
+    ],
+    "matched_btc_windows": 10726
+  },
+  "assets": {
+    "btc": {
+      "1": {
+        "n": 8304,
+        "threshold": 0.01,
+        "pump": {
+          "alerts": 422,
+          "hits": 140,
+          "precision": 0.33175355450236965,
+          "hits_in_first_minutes": {
+            "1": 3,
+            "5": 12,
+            "15": 45
+          },
+          "median_first_minute": 23.0,
+          "hits_with_5m_lead": 128,
+          "precision_with_5m_lead": 0.3033175355450237
+        },
+        "dump": {
+          "alerts": 439,
+          "hits": 133,
+          "precision": 0.30296127562642367,
+          "hits_in_first_minutes": {
+            "1": 0,
+            "5": 7,
+            "15": 37
+          },
+          "median_first_minute": 22.0,
+          "hits_with_5m_lead": 126,
+          "precision_with_5m_lead": 0.2870159453302961
+        },
+        "either": {
+          "alerts": 253,
+          "hits": 178,
+          "precision": 0.7035573122529645,
+          "hits_in_first_minutes": {
+            "1": 3,
+            "5": 18,
+            "15": 68
+          },
+          "median_first_minute": 20.0,
+          "hits_with_5m_lead": 160,
+          "precision_with_5m_lead": 0.6324110671936759
+        }
+      },
+      "4": {
+        "n": 2076,
+        "threshold": 0.02,
+        "pump": {
+          "alerts": 93,
+          "hits": 31,
+          "precision": 0.3333333333333333,
+          "hits_in_first_minutes": {
+            "1": 0,
+            "5": 0,
+            "15": 1
+          },
+          "median_first_minute": 111.0,
+          "hits_with_5m_lead": 31,
+          "precision_with_5m_lead": 0.3333333333333333
+        },
+        "dump": {
+          "alerts": 104,
+          "hits": 31,
+          "precision": 0.2980769230769231,
+          "hits_in_first_minutes": {
+            "1": 0,
+            "5": 0,
+            "15": 4
+          },
+          "median_first_minute": 160.0,
+          "hits_with_5m_lead": 31,
+          "precision_with_5m_lead": 0.2980769230769231
+        },
+        "either": {
+          "alerts": 54,
+          "hits": 39,
+          "precision": 0.7222222222222222,
+          "hits_in_first_minutes": {
+            "1": 0,
+            "5": 0,
+            "15": 5
+          },
+          "median_first_minute": 118.0,
+          "hits_with_5m_lead": 39,
+          "precision_with_5m_lead": 0.7222222222222222
+        }
+      },
+      "24": {
+        "n": 346,
+        "threshold": 0.05,
+        "pump": {
+          "alerts": 10,
+          "hits": 4,
+          "precision": 0.4,
+          "hits_in_first_minutes": {
+            "1": 0,
+            "5": 0,
+            "15": 0
+          },
+          "median_first_minute": 610.0,
+          "hits_with_5m_lead": 4,
+          "precision_with_5m_lead": 0.4
+        },
+        "dump": {
+          "alerts": 12,
+          "hits": 2,
+          "precision": 0.16666666666666666,
+          "hits_in_first_minutes": {
+            "1": 0,
+            "5": 0,
+            "15": 0
+          },
+          "median_first_minute": 498.5,
+          "hits_with_5m_lead": 2,
+          "precision_with_5m_lead": 0.16666666666666666
+        },
+        "either": {
+          "alerts": 7,
+          "hits": 4,
+          "precision": 0.5714285714285714,
+          "hits_in_first_minutes": {
+            "1": 0,
+            "5": 0,
+            "15": 0
+          },
+          "median_first_minute": 516.5,
+          "hits_with_5m_lead": 4,
+          "precision_with_5m_lead": 0.5714285714285714
+        }
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-"""End to end without network: synthetic raw cache -> backtest -> forecast -> report, twice.
+"""Historical pipeline reproduction on a synthetic cache, from training to each report.
 
 Runs the real engine (worker processes), ensemble, metrics, ledger and report on a reduced
 forecaster set and a short history.  Marked slow: it starts worker pools several times.
@@ -41,7 +41,7 @@ def settings(home):
 @pytest.fixture(scope="module")
 def first_backtest(settings):
     opts = pipeline.BacktestOptions(models=FAST_MODELS, n_jobs=2, tsfm=False)
-    return pipeline.run_backtest(settings, opts, now=NOW)
+    return pipeline.archived_backtest(settings, opts, now=NOW)
 
 
 def test_backtest_writes_a_complete_published_run(settings, first_backtest):
@@ -133,7 +133,7 @@ def test_stale_cache_is_kept_when_the_new_run_is_not_published(settings, first_b
 
     monkeypatch.setattr(pipeline, "_save_run", fail)
     with pytest.raises(OSError, match="disk full"):
-        pipeline.run_backtest(settings, pipeline.BacktestOptions(models=FAST_MODELS, n_jobs=2, tsfm=False), now=NOW)
+        pipeline.archived_backtest(settings, pipeline.BacktestOptions(models=FAST_MODELS, n_jobs=2, tsfm=False), now=NOW)
     assert all((d / "manifest.json").is_file() for d in stale) and orphan.is_dir()
 
 
@@ -144,7 +144,7 @@ def test_a_second_backtest_recomputes_no_completed_block(settings, first_backtes
         stale, _ = _plant_stale_cache(settings)
     opts = pipeline.BacktestOptions(models=FAST_MODELS, n_jobs=2, tsfm=False)
     reporter = Collect()
-    again = pipeline.run_backtest(settings, opts, now=NOW, reporter=reporter)
+    again = pipeline.archived_backtest(settings, opts, now=NOW, reporter=reporter)
     # once published, the stale folders are gone, and only they: the current ones and the
     # folder without a manifest stay
     assert not any(d.exists() for d in stale)
@@ -165,7 +165,7 @@ def test_a_second_backtest_recomputes_no_completed_block(settings, first_backtes
 
 @pytest.fixture(scope="module")
 def first_forecast(settings, first_backtest):
-    return pipeline.run_forecast(settings, pipeline.ForecastOptions(update=False, n_jobs=2, tsfm=False), now=NOW)
+    return pipeline.archived_forecast(settings, pipeline.ForecastOptions(update=False, n_jobs=2, tsfm=False), now=NOW)
 
 
 def test_forecast_reuses_an_up_to_date_backtest_and_issues_a_live_forecast(settings, first_forecast):
@@ -270,7 +270,7 @@ def test_a_rerun_in_the_same_hour_does_not_duplicate_the_ledger_entry(settings, 
     monkeypatch.setattr(intelligence, "_fetch", lambda *args: pytest.fail("offline fetch"))
     research_log = settings.artifacts_dir / "intelligence.jsonl"
     original = research_log.read_bytes()
-    again = pipeline.run_forecast(
+    again = pipeline.archived_forecast(
         settings, pipeline.ForecastOptions(update=False, n_jobs=2, tsfm=False), now=NOW + pd.Timedelta(minutes=20)
     )
     assert again.summary["ledger"] == {"appended": False, "records": 1}
@@ -296,7 +296,7 @@ def test_a_first_forecast_runs_the_whole_backtest_and_says_so(tmp_path):
     settings = Settings(home=tmp_path, backtest_start="2020-06-01")
     reporter = _Recorder()
     options = pipeline.ForecastOptions(update=False, models=("garch",), n_jobs=2, tsfm=False)
-    fc = pipeline.run_forecast(settings, options, now=NOW, reporter=reporter)
+    fc = pipeline.archived_forecast(settings, options, now=NOW, reporter=reporter)
     assert fc.first_run and not fc.backtest_reused
     assert any("No backtest yet" in m and "full walk-forward backtest" in m for m in reporter.messages)
     assert (fc.walk.timings["cached"] == 0).all() and (fc.walk.timings["computed"] > 0).all()

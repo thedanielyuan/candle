@@ -175,4 +175,6 @@ gh repo archive "$src" --yes
 test "$(gh api repos/$src --jq .archived)" = true
 ```
 
-**Rollback** with `gh repo unarchive "$src" --yes`. The retired workflow should stay disabled unless deliberately restoring an old writer. The reviewed commit remains in the local branch and bundle. Never delete the archived repository.
+**Rollback** with `gh repo unarchive "$src" --yes`. The retired workflow should stay disabled unless deliberately restoring an old writer. The reviewed commit remains in the local branch and bundle.
+
+**Update, 13 December 2026.** The owner deleted `thedanielyuan/candle-engine` after the cutover. Before deletion, its `main` (`a4f06e0`) was confirmed as an ancestor of this repository's `main` and its `state` (`eacc4a6`) as an ancestor of this repository's `state`. It had no tags, releases, issues, wiki or secrets. The unarchive rollback above no longer applies. This repository is the only copy of both engine histories.

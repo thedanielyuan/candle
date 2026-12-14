@@ -17,10 +17,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="{{ '#060a13' if market else '#0a0d14' }}">
+<meta name="theme-color" content="{{ '#050913' if market else '#0a0d14' }}">
 <meta name="description" content="{{ description }}">
 <title>{{ title }}</title>
 <style>
+{% if market %}
+.universe:not([data-ready]) { --still-frame: url("data:image/webp;base64,{{ still_frame }}"); }
+/* {% include "assets/geist-OFL.txt" %} */
+@font-face {
+  font-family: Geist;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("data:font/woff2;base64,{{ geist }}") format("woff2");
+}
+{% endif %}
 {{ css }}
 </style>
 </head>
@@ -29,7 +40,7 @@
 <header class="bar">
 <div class="bar-in">
 <a class="logo" href="#price" aria-label="Candle home">
-{% if market %}<svg viewBox="0 0 49 38" class="mark" aria-hidden="true"><circle cx="24" cy="19" r="15" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M31 5a15.6 15.6 0 1 0 0 28A16 16 0 0 1 31 5" fill="currentColor"/><ellipse cx="24" cy="19" rx="25" ry="4.2" transform="rotate(-29 24 19)" stroke="currentColor" fill="none" stroke-width="1.2"/></svg>Candle{% else %}<svg viewBox="0 0 26 32" aria-hidden="true"><path class="flame-o" d="M12 1c7 4 13 12 13 19a12 12 0 0 1-24 0c0-4 2-7 5-10 .1 3 1 4.5 2.6 5.5C12 12 14 6 12 1Z"/><path class="flame-i" d="M13 14c0 6-6 7-6 12a6 6 0 0 0 12 0c0-5-3-9-6-12Z"/></svg>candle{% endif %}</a>
+{% if market %}{% include "mark.html.j2" %}Candle{% else %}<svg viewBox="0 0 26 32" aria-hidden="true"><path class="flame-o" d="M12 1c7 4 13 12 13 19a12 12 0 0 1-24 0c0-4 2-7 5-10 .1 3 1 4.5 2.6 5.5C12 12 14 6 12 1Z"/><path class="flame-i" d="M13 14c0 6-6 7-6 12a6 6 0 0 0 12 0c0-5-3-9-6-12Z"/></svg>candle{% endif %}</a>
 <nav class="tabs" aria-label="Sections">
 {% for id, text in tabs %}<a href="#{{ id }}">{{ text }}</a>
 {% endfor %}
@@ -88,6 +99,9 @@
 <section id="track-record" class="sec" aria-labelledby="track-title">
 <div class="fade">
 <h2 id="track-title">Track record</h2>
+{% if tide %}
+{% include "tide_record.html.j2" %}
+{% else %}
 {% if contest %}{% include "contest.html.j2" %}<h3>Daily ensemble</h3>{% endif %}
 {% if track.tested %}
 <p class="lede">Candle tested daily forecasts against past prices from {{ track.since }} onward. Revised data can affect the results.</p>
@@ -100,6 +114,7 @@
 <p class="lede">Not tested yet: treat these forecasts as unproven.</p>
 {% endif %}
 <p class="live-record"><strong>Live forecasts</strong> · {{ track.live }}</p>
+{% endif %}
 {% if market and (direction or shadow) %}{% include "shadow.html.j2" %}{% endif %}
 {% if market and intelligence is defined and intelligence and signal_scores is defined and signal_scores %}
 <details id="signal-scores" class="test-detail hourly-record">
@@ -121,7 +136,7 @@
 <p>Eligible hours have a usable reading by the close. Each monthly fit needs at least 2,160 completed training examples. Tests use later, non-overlapping windows. Results never change the published forecasts automatically.</p>
 </details>
 {% endif %}
-{% if intraday %}
+{% if intraday and intraday.get("horizons") %}
 {% if intraday.horizons | selectattr("warning_cutoff", "defined") | selectattr("warning_cutoff") | list %}
 <details class="test-detail hourly-record" open>
 <summary>Pump and dump warnings{% if outlook %} · previous model{% endif %}</summary>
@@ -169,18 +184,38 @@
 <div class="fade">
 <h2 id="about-title">How it works</h2>
 {% if market %}
+{% if tide %}
+<p class="lede">Tide v1 forecasts Bitcoin and a crypto basket from the same completed hour. The starting BTC/USDT price was {{ price.origin_price }} at {{ t(price.origin) }}. A new trade changes the quote while the forecast keeps its original deadline.</p>
+{% else %}
 <p class="lede">Candle estimates where Bitcoin could close in 1, 4 or 24 hours. A separate daily forecast covers 1, 7 and 30 days. New quotes change the price at the top. The forecast starts from the hourly close of {{ price.origin_price }} on {{ t(price.origin) }}.</p>
+{% endif %}
 <dl class="guide">
-<div><dt>Reading the eclipse</dt><dd>The low and high markers show the edges of the model’s 80% closing range. Select the center range label to return to the expected price. The small bars beside the live quote show recent trade sizes on a square-root scale. Select either marker to compare it with the reference close. The light brightens with the last 24-hour high-to-low range, reaching full intensity at 8% of the closing price. More buyer-initiated volume over four hours shifts the flare up the left edge. Sellers shift it down. An active pump warning turns the flare amber, a dump warning red. Both can occur. Stars and the planet are decorative.</dd></div>
-<div><dt>Direction</dt><dd>The forecast compares a higher close with one at or below the reference. The local ensemble combines two models for each horizon. A call needs odds above 55%, at least 50 non-flat tests in its confidence band and a lower 95% bound above 50%. High conviction also requires 60% odds. Only the one-hour 55% to under 60% band met the evidence rule. The mean move can differ in sign from the more likely direction because gains and losses can have different sizes. The historical hit rate counts correct calls on non-flat closes. The daily model has no reliable directional edge. <a href="#track-record">See the track record</a>.</dd></div>
-<div><dt>Trading pressure</dt><dd>Buyers initiate trades when they accept a seller’s offer. Sellers initiate when they accept a buyer’s bid. The stream shows recent trades on one exchange. The four-hour summary uses the volume at the hourly close. Neither establishes what caused the move.</dd></div>
+<div><dt>Reading the eclipse</dt><dd>
+<p>Choose a time window to see its close and touch risks together. The low and high markers show the edges of the model’s 80% closing range. Select a marker to compare that price with the hourly reference. Select it again or use the return button to restore the center.</p>
+<p>The diamond brightens with the last 24-hour high-to-low range, reaching full intensity at 8% of the closing price. Buyer-initiated volume over four hours shifts it up the left edge. Seller-initiated volume shifts it down. A pump warning adds amber light, a dump warning adds red. Both can occur.</p>
+<p>The stars and planet are decorative. Maps come from NASA’s Scientific Visualization Studio, NASA Earth Observatory, Arizona State University and NOAA. The pause button holds the sky still when motion is enabled.</p>
+</dd></div>
+{% if tide %}
+<div><dt>Direction</dt><dd>Tide estimates whether the close will be higher than the reference. A flat close counts with the lower side. It calls a direction at 1h or 4h only when one side reaches 60%. The <a href="#track-record">track record</a> shows both all forecasts and these more selective calls.</dd></div>
+{% else %}
+<div><dt>Direction</dt><dd><p>The forecast compares a higher close with one at or below the reference. The local ensemble combines two models for each horizon. A call needs odds above 55%, at least 50 non-flat tests in its confidence band and a lower 95% bound above 50%. High conviction also requires 60% odds. Only the one-hour 55% to under 60% band met the evidence rule.</p><p>The mean move can differ in sign from the more likely direction because gains and losses can have different sizes. The historical hit rate counts correct calls on non-flat closes. The daily model has no reliable directional edge. <a href="#track-record">See the track record</a>.</p></dd></div>
+{% endif %}
+<div><dt>Trading pressure</dt><dd>Buyers initiate trades when they accept a seller’s offer. Sellers initiate when they accept a buyer’s bid. The stream shows recent trades on one exchange. The bars beside the live quote show their sizes on a square-root scale, newest on the right. The four-hour summary uses the volume at the hourly close. Neither establishes what caused the move.</dd></div>
 <div><dt>Median forecast</dt><dd>Half the model’s estimates fall above this price and half below it.</dd></div>
 <div><dt>Low and high estimates</dt><dd>These are the edges of the purple 80% range. The model gives the closing price a 10% chance of falling below the low estimate and a 10% chance of finishing above the high estimate. Prices can move outside the range during the day.</dd></div>
+{% if tide %}
+<div><dt>Data and model</dt><dd>Public Binance candles supply price, range, trading activity and buying pressure. Tide learns how large moves tend to be and which way closes lean. It rescales historical paths to estimate closing ranges and the chance of reaching each level. Older Bitstamp prices and news supply context only. USD and USDT can differ.</dd></div>
+{% else %}
 <div><dt>Data and models</dt><dd>Several models use public market and blockchain data. Candle combines their forecasts based on past accuracy. The chart uses {{ market.exchange }} closes and older Bitstamp prices, treating USDT as USD. News doesn’t affect the forecasts.</dd></div>
+{% endif %}
 {% if intelligence is defined and intelligence %}
 <div><dt>Market intelligence</dt><dd>Open <a href="#market">Market</a> for venue-specific snapshots and the release calendar. These readings have separate timestamps. Only observations available before a forecast can enter its later research comparison.</dd></div>
 {% endif %}
-<div><dt>Sharp moves</dt><dd>The headline estimates each touch separately from the closing range. Both may happen in the same window. A warning starts at 20%. The <a href="#market">Market</a> comparison shows the chance of touching a price at any point in a window. Two separate regressions estimate upside and downside risk using recent trading ranges, returns and the UTC calendar. If there is too little history, past moves adjusted for volatility give an estimate without a warning.</dd></div>
+{% if tide %}
+<div><dt>Sharp moves</dt><dd><p>A warning starts at 20% for one side. Both levels can be reached during one window. The <a href="#market">Market</a> view also flags a 50% chance of a move in either direction and shows earlier deadlines for the 4h forecast.</p><p>Bitcoin uses intrahour highs and lows. The basket uses hourly closes for eight selected non-Bitcoin assets, rebalanced to equal weights each hour. It can miss brief intrahour moves. A forecast issued late can include time after a level was already reached.</p></dd></div>
+{% else %}
+<div><dt>Sharp moves</dt><dd><p>The model estimates each touch separately over the full window, including time already elapsed. Both levels can be reached. Each bar runs from 0% to 100%. The tick marks the warning threshold.</p><p>The <a href="#market">Market</a> comparison shows the chance of touching a price at any point in a window. Two separate regressions estimate upside and downside risk using recent trading ranges, returns and the UTC calendar. If there is too little history, past moves adjusted for volatility give an estimate without a warning.</p></dd></div>
+{% endif %}
 </dl>
 {% else %}
 <ol class="steps">
@@ -189,7 +224,7 @@
 <li class="step"><span class="n" aria-hidden="true">3</span><h3>Past performance</h3><p>We compare forecast ranges with the prices that followed. Sudden news can put prices well outside the range.</p></li>
 </ol>
 {% endif %}
-<p class="fine"><strong>Not financial advice.</strong> {% if not market %}Forecasts use the {{ t(about.forecast_time) }} close.{% endif %} The spot price comes from <span data-live-source>{{ price.source }}</span>. Your browser streams BTC/USD trades from Coinbase, with Kraken and Bitstamp on standby. An alert follows the selected venue. Prices can differ across exchanges. “Live” means the trade is less than a second old by your device’s clock. If the stream drops, snapshots from {{ about.feeds }} show when they were fetched. {% if market %}<span data-local-help hidden>Run <code>candle dashboard --watch --open</code> to refresh the hourly forecasts and news.</span><span id="update-help" hidden>While this tab is visible, it checks for new forecasts and headlines every two minutes.</span>{% endif %}</p>
+<p class="fine"><strong>Not financial advice.</strong> {% if not market %}Forecasts use the {{ t(about.forecast_time) }} close.{% endif %} The spot price comes from <span data-live-source>{{ price.source | replace(" live ticker", "") }}</span>. Your browser streams BTC/USD trades from Coinbase, with Kraken and Bitstamp on standby. An alert follows the selected venue. Prices can differ across exchanges. “Live” means the trade is less than a second old by your device’s clock. If the stream drops, snapshots from {{ about.feeds }} show when they were fetched. {% if market %}<span data-local-help hidden>Run <code>candle dashboard --watch --open</code> to refresh the hourly forecasts and news.</span><span id="update-help" hidden>While this tab is visible, it checks for new forecasts and headlines every two minutes.</span>{% endif %}</p>
 </div>
 </section>
 

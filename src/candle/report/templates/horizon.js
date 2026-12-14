@@ -36,9 +36,11 @@
     const fallback = four && active(four) ? four : ordered.find(active);
     const button = alarm?.button || choice || fallback || four || ordered[0];
     if (button === selected) return;
+    const focusedPanel = document.activeElement?.closest?.("[data-pair]");
     selected = button;
     for (const tab of buttons) tab.setAttribute("aria-pressed", String(tab === button));
     for (const panel of panels) panel.hidden = panel.dataset.pair !== button.dataset.call;
+    if (focusedPanel?.hidden) button.focus();
   }
   for (const button of buttons) {
     button.addEventListener("click", () => {
@@ -47,6 +49,13 @@
       sync();
       try { window.sessionStorage.setItem(key, JSON.stringify({call: button.dataset.call, seen})); }
       catch (_) {}
+    });
+  }
+  for (const link of document.querySelectorAll(".warning-link") || []) {
+    link.addEventListener("click", () => {
+      const watch = document.getElementById(link.getAttribute("aria-controls"));
+      watch.focus({preventScroll: true});
+      watch.scrollIntoView({block: "nearest"});
     });
   }
   sync();

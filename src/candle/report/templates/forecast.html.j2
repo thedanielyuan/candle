@@ -4,86 +4,125 @@ data-pair="{{ w.hours }}" data-until="{{ w.end }}" data-expired="{{ 'true' if w.
 <section id="price" aria-label="Bitcoin price and forecast">
 <div class="universe" data-pressure="{{ market.get('buyer_share_4h') if market.get('buyer_share_4h') is not none else 0.5 }}"
   data-range="{{ (market.high_24h-market.low_24h)/market.price if market.get('high_24h') and market.get('low_24h') and market.get('price') else 0 }}">
-  <canvas id="star-field" aria-hidden="true"></canvas>
-  <canvas id="planet" aria-hidden="true"></canvas>
+  <h1 class="sr-only">Bitcoin price and forecast</h1>
   <div class="observatory">
     <div class="eyeline">
       {% include "quote.html.j2" %}
     </div>
+    <div class="direction-call">
+    <noscript><p class="snapshot-time">Saved {{ fmt.when(generated_at) }}. Warning status and prices do not update.</p></noscript>
+    {% if hourly.windows %}
     <div class="window-bar">
-      <span>Outlook</span>
-      <div class="horizon-switch" role="group" aria-label="Direction and warning horizon">
+      <div class="closing">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.25"/><path d="M10 5v5l3 2"/></svg>
+        {% for w in hourly.windows %}
+        <time datetime="{{ w.end }}" {{ panel(w) }}>Close at {{ w.end[11:16] }} UTC · {{ utc(w.end).day }} {{ fmt.MONTHS[utc(w.end).month-1] }}</time>
+        {% endfor %}
+      </div>
+      <div class="segments horizon-switch" role="group" aria-label="Direction and warning horizon">
         {% for w in hourly.windows %}
         <button type="button" data-call="{{ w.hours }}" data-until="{{ w.end }}" data-warning="{{ 'both' if w.alerts|length == 2 else w.alerts[0] if w.alerts else 'none' }}"
           aria-pressed="{{ 'true' if hourly.selected == w.hours else 'false' }}"
-          aria-controls="call-{{ w.hours }} watch-{{ w.hours }}" data-expired="{{ 'true' if w.expired else 'false' }}">{{ w.hours }}h{% if w.alerts %}<span class="flare" title="{{ w.alerts|join(' and ')|capitalize }} warning">!</span>{% endif %}</button>
+          aria-controls="call-{{ w.hours }} range-{{ w.hours }} watch-{{ w.hours }}" data-expired="{{ 'true' if w.expired else 'false' }}">{{ w.hours }}h{% if w.alerts %}<span class="flare" title="{{ w.alerts|join(' and ')|capitalize }} warning"><span class="sr-only">{{ w.alerts|join(' and ')|capitalize }} warning</span></span>{% endif %}<span class="sr-only past-call">Window ended</span></button>
         {% endfor %}
       </div>
     </div>
-    <div class="direction-call" aria-live="polite">
-    {% if not outlook %}<p class="comparison-label">Local ensemble unavailable · comparison estimates only</p>{% endif %}
+    {% endif %}
+    {% if not outlook and hourly.windows %}<p class="comparison-label">Local ensemble unavailable · comparison estimates only</p>{% endif %}
     {% for w in hourly.windows %}
       {% set d = w.direction %}
-      <div class="prediction" id="call-{{ w.hours }}" {{ panel(w) }}>
+      <div class="prediction" aria-live="polite" id="call-{{ w.hours }}" {{ panel(w) }}>
         <h2><span class="open-call">{{ w.label }}<i>.</i></span><span class="past-call">Window ended<i>.</i></span></h2>
         {% if d and d.get("high_conviction") %}<strong class="conviction">High conviction</strong>{% endif %}
-        {% if d %}
-        <div class="odds"><span>↗ {{ fmt.pct(d.prob_up) }} higher</span> <span>↘ {{ fmt.pct(1-d.prob_up) }} at or below</span></div>
-        <p class="reference">vs {{ price.origin_price }} · {{ market.exchange }} · {{ utc(market.as_of).day }} {{ fmt.MONTHS[utc(market.as_of).month-1] }} {{ market.as_of[11:16] }} UTC</p>
+        {% if w.alerts %}
+        <button class="warning-link" type="button" aria-controls="watch-{{ w.hours }}">
+          {% for side in w.alerts %}<span>{{ side|capitalize }} warning {{ fmt.pct(w.watch.get("prob_" ~ side)) }}</span>{% endfor %}
+          <time datetime="{{ w.end }}">By {{ w.end[11:16] }} UTC · {{ utc(w.end).day }} {{ fmt.MONTHS[utc(w.end).month-1] }} <span aria-hidden="true">↓</span></time>
+        </button>
+        {% endif %}
+        {% if d and d.get("prob_up") is not none %}
+        <div class="odds">
+          <span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14 14 2M4 2h10v10"/></svg><b>{{ fmt.pct(d.prob_up) }}</b> higher</span>
+          <span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2 14 14M4 14h10V4"/></svg><b>{{ fmt.pct(1-d.prob_up) }}</b> at or below</span>
+        </div>
+        <div class="split" aria-hidden="true"><i style="width:{{ fmt.pct(d.prob_up, 3) }}"></i></div>
+        <p class="reference">vs {{ price.origin_price }} close · {{ market.exchange }} · <time datetime="{{ market.as_of }}">{{ utc(market.as_of).day }} {{ fmt.MONTHS[utc(market.as_of).month-1] }} {{ market.as_of[11:16] }} UTC</time></p>
         {% endif %}
       </div>
     {% else %}<h2>Hourly forecast unavailable</h2>{% endfor %}
     </div>
+    <div class="celestial">
+    <canvas id="star-field" aria-hidden="true"></canvas>
     <div class="eclipse">
       <div class="lunar-fallback"></div>
-      <canvas id="plasma" aria-hidden="true"></canvas>
+      <canvas id="plasma" data-texture="{{ lunar }}" aria-hidden="true"></canvas>
       <canvas id="diamond" aria-hidden="true"></canvas>
       {% for w in hourly.windows %}
         {% set d = w.direction %}
-        {% if d %}
-        <div class="orbit" {{ panel(w) }}>
+        {% if d and d.get("lo_80") is not none and d.get("hi_80") is not none %}
+        <div class="orbit" id="range-{{ w.hours }}" {{ panel(w) }}>
           <div aria-hidden="true" class="ring"></div>
-          <div class="focus" aria-live="polite">
-            <span class="orbital-label">{{ 'Expected close' if outlook else 'Reference close' }}</span>
-            <strong>{{ fmt.usd(d.expected_price) if outlook else price.origin_price }}</strong>
-            <span class="displacement">{% if outlook %}{{ fmt.signed_pct(d.expected_move, 2) }}{% endif %}</span>
-            <span class="vs">vs {{ price.origin_price }} at {{ market.as_of[11:16] }}</span>
-            <time datetime="{{ w.end }}">{{ w.hours }}h · {% if utc(w.end).day != utc(market.as_of).day %}{{ utc(w.end).day }} {{ fmt.MONTHS[utc(w.end).month-1] }} {% endif %}{{ w.end[11:16] }} UTC</time>
+          <div class="focus" aria-live="polite" aria-atomic="true">
+            {% set center_label = 'Median close' if tide else 'Expected close' if outlook else 'Reference close' %}
+            {% set center_price = fmt.usd(d.median) if tide else fmt.usd(d.expected_price) if outlook else price.origin_price %}
+            {% set center_move = fmt.signed_pct(d.median_move, 2) if tide else fmt.signed_pct(d.expected_move, 2) if outlook else '' %}
+            <span class="orbital-label">{{ center_label }}</span>
+            <strong>{{ center_price }}</strong>
+            <span class="displacement">{{ center_move }}</span>
+            <span class="vs"{% if not outlook %} hidden{% endif %}>vs {{ price.origin_price }} at {{ market.as_of[11:16] }} UTC</span>
+            <time datetime="{{ w.end }}">{{ w.hours }}h · {{ w.end[11:16] }} UTC · {{ utc(w.end).day }} {{ fmt.MONTHS[utc(w.end).month-1] }}</time>
+            <span class="past-call">Window ended</span>
           </div>
           {% for side, amount in [('low', d.lo_80), ('high', d.hi_80)] %}
-          <button class="node {{ side }}" type="button" aria-pressed="false" data-price="{{ fmt.usd(amount) }}" data-shift="{{ fmt.signed_pct(amount/market.price-1, 2) }}" data-label="Range {{ side }}">
+          <button class="node {{ side }}" type="button" disabled aria-pressed="false" data-price="{{ fmt.usd(amount) }}" data-shift="{{ fmt.signed_pct(amount/market.price-1, 2) }}" data-label="80% range {{ side }}">
             <span>Range {{ side }}</span><b>{{ fmt.usd(amount) }}</b><i aria-hidden="true"></i>
           </button>
           {% endfor %}
-          <button class="node middle" type="button" aria-pressed="true" data-label="{{ 'Expected close' if outlook else 'Reference close' }}" data-price="{{ fmt.usd(d.expected_price) if outlook else price.origin_price }}" data-shift="{{ fmt.signed_pct(d.expected_move, 2) if outlook else '' }}"><span>80% closing range</span></button>
+          <button class="node middle" disabled title="Return to the {{ center_label|lower }}" type="button" aria-pressed="true" data-label="{{ center_label }}" data-price="{{ center_price }}" data-shift="{{ center_move }}">
+            <span class="range-caption">80% closing range</span>
+            <span class="reset-range"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3 2 8l5 5M3 8h9a5 5 0 0 1 0 10H9"/></svg>{{ center_label.split()[0] }} {{ center_price }}</span>
+          </button>
+        </div>
+        {% else %}
+        <div class="orbit" id="range-{{ w.hours }}" {{ panel(w) }}>
+          <div class="focus"><span class="orbital-label">No closing range</span><time datetime="{{ w.end }}">{{ w.hours }}h · {{ w.end[11:16] }} UTC · {{ utc(w.end).day }} {{ fmt.MONTHS[utc(w.end).month-1] }}</time></div>
         </div>
         {% endif %}
       {% endfor %}
+    </div>
+    <canvas id="planet" data-texture="{{ earth }}" aria-hidden="true"></canvas>
     </div>
     <div class="drivers">
       <p class="reason">{{ hourly.why }}{% if market.get("buyer_share_4h") is not none and market.get("volume_ratio") is not none %} Daily volume was {{ fmt.pct(market.volume_ratio,0) }} of its 30-day median.{% endif %}</p>
       {% for w in hourly.windows %}
         {% set d = w.direction %}
-        {% if d and d.backtest %}<a href="#track-record" class="accuracy" {{ panel(w) }}>{{ fmt.pct(d.backtest.hit_rate) }} direction accuracy · {{ fmt.count(d.backtest.get("n_direction", d.backtest.n)) }} historical tests ↗</a>{% endif %}
+        {% if d and d.get("backtest") %}<a href="#track-record" class="accuracy" {{ panel(w) }}>{{ fmt.pct(d.backtest.hit_rate) }} direction accuracy · {{ fmt.count(d.backtest.get("n_direction", d.backtest.n)) }} historical tests ↗</a>{% endif %}
       {% endfor %}
     </div>
+    {% if hourly.windows %}
     <div class="hazards">
       {% for w in hourly.windows %}
-      <div id="watch-{{ w.hours }}" {{ panel(w) }}>
+      <div tabindex="-1" id="watch-{{ w.hours }}" {{ panel(w) }}>
         {% if w.watch %}{% set h = w.watch %}{% include "watch.html.j2" %}
         {% else %}<p class="hint">Sharp move estimates unavailable.</p>{% endif %}
       </div>
       {% endfor %}
     </div>
+    {% endif %}
     <div class="sky-tools">
-      <button id="still" type="button" aria-pressed="false" aria-label="Pause sky motion" hidden>Ⅱ</button>
-      <a href="#about">How to read the eclipse ↗</a>
+      <button id="still" type="button" aria-pressed="false" aria-label="Pause sky motion" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path class="pause" d="M5.5 4h3v12h-3zm6 0h3v12h-3z"/><path class="play" d="M6 3l11 7-11 7z"/></svg>
+      </button>
+      <a href="#about">How to read the eclipse <span aria-hidden="true">↗</span></a>
     </div>
   </div>
 </div>
 <div class="more-estimates">
   <details class="study">
-    <summary>Price history &amp; daily forecasts</summary>
+    <summary>
+      <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 3v16h18M5 14l5-5 3.8 3.5L20 5"/></svg>
+      Price history &amp; daily forecasts
+    </summary>
     {% include "terrain.html.j2" %}
     {% include "estimates.html.j2" %}
   </details>

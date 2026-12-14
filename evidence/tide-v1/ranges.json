@@ -1,0 +1,167 @@
+{
+  "model": "tide_v1",
+  "start": "2026-01-01T00:00:00Z",
+  "end": "2026-12-13T00:00:00Z",
+  "data_sha256": "cf5443f8566b022395538cfc426760e26a509395b46d4bfd3502fab2493ee67d",
+  "predictions_sha256": "d06e0e995aab3affd0d6920d23072775d70aca2bc2dd37f60e2820ead8a0a914",
+  "purpose": "Supplementary post-hoc comparison of 80% closing-price intervals. The original test and its forecasts are unchanged.",
+  "benchmark": "Linear 10th and 90th percentiles of the last 720 overlapping same-horizon gross close returns, with hourly endpoints through the forecast origin. Both methods exclude origins lacking a complete benchmark history.",
+  "scoring": "Coverage includes endpoint touches. Mean width and Winkler score use USDT for BTC and points on a basket starting at 100. Winkler adds ten times the distance outside the interval to its width. Skill is one minus the ratio of total Tide to benchmark scores. Positive favors Tide.",
+  "uncertainty": {
+    "method": "Approximate paired percentile bootstrap of consecutive 30-day UTC blocks from the first matched origin, including a partial last block. Few blocks and dependence across blocks limit precision. Intervals are marginal with no adjustment for multiple comparisons.",
+    "block_hours": 720,
+    "min_blocks": 12,
+    "seed": 1729,
+    "confidence": 0.95
+  },
+  "assets": {
+    "btc": {
+      "1": {
+        "hours": 1,
+        "original_n": 8304,
+        "matched_n": 8304,
+        "excluded": 0,
+        "tide": {
+          "coverage_80": 0.771917148362235,
+          "width_80": 627.4499106570163,
+          "winkler_80": 1102.9658051618887
+        },
+        "trailing_30d": {
+          "coverage_80": 0.7848025048169557,
+          "width_80": 634.2701160521866,
+          "winkler_80": 1222.0744711783325
+        },
+        "skill": 0.09746432711387731,
+        "skill_ci95": [
+          0.07803894107321419,
+          0.11626717358876741
+        ],
+        "blocks": 12,
+        "resamples": 2000,
+        "primary_skipped": 0
+      },
+      "4": {
+        "hours": 4,
+        "original_n": 2076,
+        "matched_n": 2076,
+        "excluded": 0,
+        "tide": {
+          "coverage_80": 0.7721579961464354,
+          "width_80": 1275.3600285923012,
+          "winkler_80": 2243.789484080576
+        },
+        "trailing_30d": {
+          "coverage_80": 0.7933526011560693,
+          "width_80": 1343.9808849722826,
+          "winkler_80": 2438.529409877663
+        },
+        "skill": 0.07985957643498609,
+        "skill_ci95": [
+          0.061978270800637135,
+          0.0988342307017826
+        ],
+        "blocks": 12,
+        "resamples": 2000,
+        "primary_skipped": 0
+      },
+      "24": {
+        "hours": 24,
+        "original_n": 346,
+        "matched_n": 346,
+        "excluded": 0,
+        "tide": {
+          "coverage_80": 0.7687861271676301,
+          "width_80": 3556.636108954606,
+          "winkler_80": 6204.73204693424
+        },
+        "trailing_30d": {
+          "coverage_80": 0.7861271676300579,
+          "width_80": 3693.707397962596,
+          "winkler_80": 6643.374879418159
+        },
+        "skill": 0.06602710827637892,
+        "skill_ci95": [
+          0.015481643526781186,
+          0.10643985138129834
+        ],
+        "blocks": 12,
+        "resamples": 2000,
+        "primary_skipped": 0
+      }
+    },
+    "market": {
+      "1": {
+        "hours": 1,
+        "original_n": 8304,
+        "matched_n": 8304,
+        "excluded": 0,
+        "tide": {
+          "coverage_80": 0.7953998073217726,
+          "width_80": 1.1828399382857855,
+          "winkler_80": 1.9830699192892391
+        },
+        "trailing_30d": {
+          "coverage_80": 0.7917870905587668,
+          "width_80": 1.1529059641912398,
+          "winkler_80": 2.1599543859559733
+        },
+        "skill": 0.08189268616820666,
+        "skill_ci95": [
+          0.06465080286425827,
+          0.09923761942884464
+        ],
+        "blocks": 12,
+        "resamples": 2000,
+        "primary_skipped": 0
+      },
+      "4": {
+        "hours": 4,
+        "original_n": 2076,
+        "matched_n": 2076,
+        "excluded": 0,
+        "tide": {
+          "coverage_80": 0.7707129094412332,
+          "width_80": 2.349428224957697,
+          "winkler_80": 4.059120995950499
+        },
+        "trailing_30d": {
+          "coverage_80": 0.791907514450867,
+          "width_80": 2.4844281845345457,
+          "winkler_80": 4.351822522646055
+        },
+        "skill": 0.06725952751344821,
+        "skill_ci95": [
+          0.05178101455008058,
+          0.08423923507805432
+        ],
+        "blocks": 12,
+        "resamples": 2000,
+        "primary_skipped": 0
+      },
+      "24": {
+        "hours": 24,
+        "original_n": 346,
+        "matched_n": 346,
+        "excluded": 0,
+        "tide": {
+          "coverage_80": 0.8034682080924855,
+          "width_80": 6.481616045836135,
+          "winkler_80": 10.67343524127951
+        },
+        "trailing_30d": {
+          "coverage_80": 0.7947976878612717,
+          "width_80": 6.719470602946237,
+          "winkler_80": 11.35364010476172
+        },
+        "skill": 0.05991072970482236,
+        "skill_ci95": [
+          0.009905430082689159,
+          0.10227478907391234
+        ],
+        "blocks": 12,
+        "resamples": 2000,
+        "primary_skipped": 0
+      }
+    }
+  }
+}

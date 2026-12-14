@@ -5,21 +5,28 @@
 {% set windows = [("1", 1), ("4", 2), ("24", 5)] %}
 <details id="ensemble-record" class="test-detail hourly-record" open>
 <summary>Candle · Hourly model test</summary>
+<div class="record-overview">
+<div>
 <p><strong>January–November 2026.</strong> We chose the Candle ensemble before scoring this historical holdout. Earlier work on v2 had already used aggregate 2026 results. The first prospective check starts with closes from 14 December 2026.</p>
 <p>Direction beat 50% at 1h and 4h in this sample and fell below it at 24h. <strong>No trading edge is proven.</strong> Parentheses show individual 95% intervals from resampling whole UTC weeks. They do not adjust for multiple comparisons.</p>
+</div>
+{# Keeping the three windows in columns makes the main comparison fit a phone. #}
 <div class="score-wrap" tabindex="0" role="region" aria-label="Candle historical direction and range scores">
 <table class="scores">
-<thead><tr><th>Window</th><th>Moves / all</th><th>Direction hits</th><th>80% coverage</th><th>Brier</th><th>Log loss</th></tr></thead>
+<thead><tr><th scope="col">Window</th>{% for h, threshold in windows %}<th scope="col">{{ h }}h</th>{% endfor %}</tr></thead>
 <tbody>
+<tr class="move-count"><th scope="row">Moves / all</th>
+{% for h, threshold in windows %}<td><span>{{ fmt.count(contest[h].nonflat) }} /</span> {{ fmt.count(contest[h].models.ensemble.n) }}</td>{% endfor %}</tr>
+{% for key, label in [("accuracy", "Direction hits"), ("coverage", "80% coverage"), ("brier", "Brier"), ("logloss", "Log loss")] %}
+<tr><th scope="row">{{ label }}</th>
 {% for h, threshold in windows %}
-{% set s = contest[h].models.ensemble %}
-<tr><th scope="row">{{ h }}h</th>
-<td>{{ fmt.count(contest[h].nonflat) }} / {{ fmt.count(s.n) }}</td>
-<td>{{ estimate(s.accuracy) }}</td><td>{{ estimate(s.coverage) }}</td>
-<td>{{ estimate(s.brier, fmt.number, 5) }}</td><td>{{ estimate(s.logloss, fmt.number, 5) }}</td></tr>
+{% set values = contest[h].models.ensemble[key] %}
+<td>{{ estimate(values, fmt.number, 5) if key in ("brier", "logloss") else estimate(values) }}</td>
+{% endfor %}</tr>
 {% endfor %}
 </tbody></table></div>
 <p>Each horizon uses non-overlapping windows. Direction excludes flat closes and gives half credit for even odds. Coverage counts all closes inside the predicted 80% range. Lower Brier and log loss scores mean more accurate probabilities. A coin flip scores 0.25000 Brier and 0.69315 log loss.</p>
+</div>
 
 <details>
 <summary>Direction by confidence and costs</summary>

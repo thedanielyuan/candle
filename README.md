@@ -1,5 +1,10 @@
 # Candle
 
+> **Local model update** · [Tide v1 and its measured accuracy](TIDE.md) cover the current
+> `forecast`, `hourly`, `backtest` and `dashboard` commands. Tide forecasts BTC/USDT
+> and an eight-asset crypto basket. The older ensemble descriptions below document
+> previous releases. The hosted page can differ from this local checkout.
+
 [Open Candle](https://thedanielyuan.github.io/candle/) to follow Bitcoin trades and see
 Candle’s experimental forecasts for **1, 4 and 24 hours**. Choose a window to see the
 odds of a higher close, an 80% closing range and warnings about sharp moves. The
@@ -33,6 +38,14 @@ uv sync --locked
 On macOS, double-click **Candle Dashboard.command** to start watch mode. Keep the
 terminal open for updates. The first run downloads market data and runs the backtest,
 which can take several minutes. Later runs reuse the cache. Local commands never publish.
+
+## Standalone Bitcoin price forecast
+
+Run `.venv/bin/candle mirror` to fit [Mirror](docs/mirror.md) directly to Binance BTC/USDT
+candles. It reports a median closing price, an 80% range and the chance of a higher close
+at 1 hour, 4 hours, 24 hours, 7 days and 30 days. It runs independently of the dashboard
+and needs no pretrained weights. In January–November 2026 tests, its median price errors
+were close to those of predicting an unchanged price.
 
 ## Experimental hourly outlook
 
@@ -190,6 +203,7 @@ Use `.venv/bin/candle` or `uv run candle` for the commands below. Run
 
 | command | what it does |
 |---|---|
+| `candle mirror [--no-update] [--as-of UTC] [--backtest START] [--json]` | Refresh only the hourly BTC data and forecast with Mirror. A historical cutoff reads the cache offline. The optional backtest compares median errors against the starting close on non-overlapping windows. |
 | `candle dashboard [--watch] [--open] [--no-update] [--json] [--jobs N] [--no-tsfm]` | Runs the forecast pipeline and prints intraday risk and headlines. `--json` adds `direction`, `shadow`, `intraday`, `market`, `news`, `intelligence` and `intelligence_evaluation` to the regular forecast summary. Watch mode requires online, non-JSON output. |
 | `candle hourly [--diagnostics] [--json]` | Evaluate the hourly model and its live record from the cache. Optional diagnostics refit the model without each group of inputs. This command writes no forecasts. |
 | `candle intelligence [--refresh] [--evaluate] [--json]` | Read cached market context. Add `--refresh` for online collection or `--evaluate` to replay archived observations. Neither option issues price forecasts. |

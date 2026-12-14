@@ -11,10 +11,12 @@
 
   const above = byId("alerts-above"), below = byId("alerts-below");
   const preset = byId("alerts-preset");
+  let presetTimer;
   const currentPreset = () => preset && Date.now() < Date.parse(preset.dataset.end);
   const desktop = byId("alerts-desktop"), save = byId("alerts-save");
   const error = byId("alerts-error"), stop = byId("alerts-stop");
   const banner = byId("alerts-banner"), message = byId("alerts-message");
+  const tradePrice = byId("alerts-price"), tradeSource = byId("alerts-source");
   const key = "candle.btc.alert.v1:" + window.location.pathname;
   const title = document.title;
   button.setAttribute("aria-haspopup", "dialog");
@@ -76,6 +78,19 @@
   }
   render();
 
+  // Unsaved suggestions expire even if the dialog stays open. Keep edited
+  // levels and previously armed alerts independent of the forecast clock.
+  function expireSuggestions() {
+    if (!dialog.open || !preset || preset.hidden || currentPreset()) return false;
+    preset.hidden = true;
+    const defaults = [above, below].filter(field => field.value === field.defaultValue);
+    if (!defaults.length) return false;
+    for (const field of defaults) field.value = "";
+    error.textContent = "The 1-hour forecast ended. Check your levels before setting the alert.";
+    return true;
+  }
+  document.addEventListener("visibilitychange", expireSuggestions);
+  dialog.onclose = () => clearTimeout(presetTimer);
   button.addEventListener("click", () => {
     const suggest = !state && currentPreset();
     if (preset) preset.hidden = !suggest;
@@ -86,6 +101,9 @@
       typeof window.Notification.requestPermission !== "function" || window.Notification.permission === "denied";
     error.textContent = "";
     dialog.showModal();
+    if (suggest && window.setTimeout) {
+      presetTimer = window.setTimeout(expireSuggestions, Date.parse(preset.dataset.end) - Date.now());
+    }
   });
   byId("alerts-close").addEventListener("click", () => dialog.close());
   stop.addEventListener("click", () => { update(null); dialog.close(); });
@@ -109,17 +127,7 @@
 
   byId("alerts-form").addEventListener("submit", event => {
     event.preventDefault();
-    // The forecast can expire while a visitor edits the dialog. Keep custom
-    // levels and saved alerts, but require review before arming old defaults.
-    if (preset && !preset.hidden && !currentPreset()) {
-      preset.hidden = true;
-      const defaults = [above, below].filter(field => field.value === field.defaultValue);
-      if (defaults.length) {
-        for (const field of defaults) field.value = "";
-        error.textContent = "The 1-hour forecast ended. Check your levels before setting the alert.";
-        return;
-      }
-    }
+    if (expireSuggestions()) return;
     const next = {
       above: above.value === "" ? null : Number(above.value),
       below: below.value === "" ? null : Number(below.value),
@@ -142,8 +150,9 @@
     if (age < 0 || age >= 1000) return;
     const time = new Date(quote.time).toISOString().slice(0, 19).replace("T", " ") + " UTC";
     const source = typeof quote.name === "string" ? quote.name : "Live feed";
-    const label = usd(quote.price) + " · " + source + " · " + time;
-    if (byId("alerts-quote").textContent !== label) byId("alerts-quote").textContent = label;
+    const price = usd(quote.price), label = source + " · " + time;
+    if (tradePrice.textContent !== price) tradePrice.textContent = price;
+    if (tradeSource.textContent !== label) tradeSource.textContent = label;
     // A warm standby trade can predate the most recent edit to the alert.
     if (!state || state.hit || quote.time < state.armedAt || !reached(state, quote.price)) return;
     update({...state, hit: {price: quote.price, source, time}});

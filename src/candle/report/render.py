@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import logging
 from collections.abc import Mapping
 from datetime import datetime
@@ -13,7 +14,7 @@ import jinja2
 from markupsafe import Markup
 
 from . import fmt
-from ..lab.live import record
+
 from .outlook import hourly_view
 from .schema import normalize
 from .site import build_site_view
@@ -32,6 +33,13 @@ def _load_template(name: str) -> str | None:
     if not path.is_file():
         return None
     return path.read_text(encoding="utf-8")
+
+
+@lru_cache(maxsize=4)
+def _inline_asset(name: str) -> str:
+    """Keep dashboard artwork and type local, including in an installed wheel."""
+    data = resources.files(_TEMPLATE_PACKAGE).joinpath(_TEMPLATE_DIR, "assets", name).read_bytes()
+    return base64.b64encode(data).decode("ascii")
 
 
 @lru_cache(maxsize=1)
@@ -80,6 +88,12 @@ def write_report(data: Mapping, path: str | Path) -> Path:
     return out
 
 
+def record():
+    """Only reproductions of historical runs need the contest file."""
+    from ..lab.live import record as historical_record
+    return historical_record()
+
+
 def render_site(data: Mapping, *, live: Mapping | None = None, news: Mapping | None = None) -> str:
     """The public page for ``data``: the price, where it is likely to be, and the track record.
 
@@ -95,6 +109,9 @@ def render_site(data: Mapping, *, live: Mapping | None = None, news: Mapping | N
     direction = live.get("direction") if live else None
     shadow = live.get("shadow") if live else None
     outlook = live.get("outlook") if live else None
+    tide = live if live and live.get("model") == "tide_v1" else None
+    if tide and tide["market_outlook"]["origin"] != view["config"]["origin"]:
+        raise ValueError("Tide must use the same closing time for Bitcoin and the basket")
     intelligence = live.get("intelligence") if live else None
     signals = intelligence["signals"] if intelligence else {}
     sentiment = signals.get("news_sentiment", {})
@@ -105,6 +122,10 @@ def render_site(data: Mapping, *, live: Mapping | None = None, news: Mapping | N
                 raise ValueError("Dashboard and forecast must use the same closing time")
         view["tabs"] = (("price", "Forecast"), ("market", "Market"), ("news", "News"), ("track-record", "Track record"))
         assets = assets.copy()
+        view["geist"] = _inline_asset("geist-latin.woff2")
+        view["lunar"] = _inline_asset("lunar.webp")
+        view["earth"] = _inline_asset("earth.webp")
+        view["still_frame"] = _inline_asset("totality.webp")
         view["hourly"] = hourly_view(market, outlook or direction, outlook or intraday, normalized["generated_at"])
         styles = ["intelligence"] if intelligence else []
         styles.extend(("dashboard", "plot", "alerts", "horizon", "quote", "terrain", "watch", "secondary"))
@@ -113,6 +134,8 @@ def render_site(data: Mapping, *, live: Mapping | None = None, news: Mapping | N
             extra = _assets(name + ".css", scripts)
             for key in assets:
                 assets[key] += "\n" + extra[key]
+        if tide:
+            assets["css"] += "\n" + _assets("tide.css", ())["css"]
         for layer in ("sky", "limb", "corona", "diamond", "eclipse"):
             source = _load_template(layer + ".js")
             if source is None:
@@ -120,7 +143,7 @@ def render_site(data: Mapping, *, live: Mapping | None = None, news: Mapping | N
             assets["js"] += "\n" + Markup(source.strip())
     html = _environment().get_template("site.html.j2").render(
         **view, **assets, market=market, intraday=intraday, direction=direction, shadow=shadow, news=news, fmt=fmt,
-        outlook=outlook, contest=record() if outlook else None,
+        outlook=outlook, tide=tide, contest=record() if outlook and not tide else None,
         intelligence=intelligence, signals=signals, tones=tones,
         signal_scores=live.get("intelligence_evaluation") if live else None,
         utc=datetime.fromisoformat, generated_at=normalized["generated_at"]

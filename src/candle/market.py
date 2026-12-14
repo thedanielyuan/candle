@@ -16,9 +16,10 @@ from .core import utc_index, utc_timestamp
 from .data.catalog import SOURCES
 from .data.validate import iso
 from .features.availability import DAY, HOUR, delay_of
-from .intraday import WINDOWS
+from .tide.frame import BARRIERS, SHORT
 
 _SIGNALS = {"funding": "funding_rate", "dvol": "close", "fng": "value"}
+WINDOWS = tuple((hours, BARRIERS[hours]) for hours in SHORT)
 
 
 def price_history(raw: Mapping[str, pd.DataFrame], origin: Any, exchange: str) -> pd.DataFrame:

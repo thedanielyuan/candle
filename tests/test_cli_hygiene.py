@@ -21,6 +21,9 @@ import json, sys
 from typer.testing import CliRunner
 from candle.cli import app
 from candle import pipeline
+forbidden = ("candle.backtest", "candle.models", "candle.lab", "candle.intraday",
+             "candle.direction", "candle.shadow", "candle.ledger", "candle.move_watch")
+assert not [name for name in sys.modules if name.startswith(forbidden)]
 from candle.models import get_registry
 after_import = sorted({m.split(".")[0] for m in sys.modules} & {"torch", "lightgbm"})
 r = CliRunner().invoke(app, ["status"])

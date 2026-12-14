@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Tide · Forecast evidence</title>
+<style>{{ css }}</style>
+</head>
+<body>
+<header><b>Candle <span aria-hidden="true">/</span> Tide v1</b><span>Historical test · {{ document.report.start[:10] }} to {{ document.report.end[:10] }} UTC</span></header>
+<main>
+<h1>How often was Tide right?</h1>
+<p>Training outcomes end before {{ document.report.train_before[:10] }} UTC. Each series advances by one full forecast window. The model stayed fixed throughout.</p>
+<noscript>Enable JavaScript to inspect the saved predictions. This report makes no network requests.</noscript>
+{% if document.get('forward') %}
+{% set live = document.forward %}
+<details class="live" id="forward">
+<summary>{% if live.status == 'preview' %}Preview · {% endif %}Live check · {{ live.issued }} of {{ live.scheduled }} scheduled forecast pairs · {{ live.start[:10] }} to {{ live.end[:10] }}</summary>
+<p>This separate local check uses the first pair logged within five minutes of each UTC close. Outcomes run through {{ live.outcomes_through[:10] }} at {{ live.outcomes_through[11:16] }} UTC. There were {{ live.missed_origins|length }} missed issues and {{ live.open_or_future_slots }} slots still open. Longer forecasts have no elapsed outcomes in this check.</p>
+<div class="controls">
+<label>Live market<select id="live-market"><option value="btc">Bitcoin / USDT</option><option value="market">Ex-BTC crypto basket</option></select></label>
+<label>Live window<select id="live-window"><option value="1">1 hour · ±1%</option><option value="4">4 hours · ±2%</option></select></label>
+</div>
+<div id="live-summary" aria-live="polite" class="figures"></div>
+<p id="live-counts"></p>
+<p id="live-events"></p>
+<p class="note">Scroll for all columns. Delay is measured from the hour to internal issuance. Every completed window counts, including those without a 60% call. Pending windows remain visible.</p>
+<div class="matrix" tabindex="0" role="region" aria-label="Logged forecasts and actual closing prices">
+<table>
+<thead><tr><th scope="col">Start UTC</th><th scope="col">Delay</th><th scope="col">Reference</th><th scope="col">Median</th><th scope="col">Actual</th><th scope="col">P(higher)</th><th scope="col">Correct side</th><th scope="col">80% range</th><th scope="col">Warnings</th><th scope="col">Touched</th></tr></thead>
+<tbody id="live-rows"></tbody>
+</table>
+</div>
+<p class="note">{{ live.limits }} A local issue timestamp does not establish delivery.</p>
+<p class="note">Live sample SHA-256 <code>{{ live.sha256 }}</code></p>
+</details>
+<h2 class="historical">Historical test</h2>
+{% endif %}
+<div class="controls">
+<label>Market<select id="market"><option value="btc">Bitcoin / USDT</option><option value="market">Ex-BTC crypto basket</option></select></label>
+<label>Window<select id="window"><option value="1">1 hour · ±1%</option><option value="4">4 hours · ±2%</option><option value="24">24 hours · ±5%</option><option value="168">7 days · ±10%</option><option value="720">30 days · ±20%</option></select></label>
+<label>Prediction<select id="event"><option value="either">Either side</option><option value="pump">Pump</option><option value="dump">Dump</option><option value="direction">Closing direction</option></select></label>
+</div>
+<section aria-labelledby="subject">
+<div class="row"><h2 id="subject"></h2><span class="stamp" id="sample"></span></div>
+<div id="summary" aria-live="polite" class="figures"></div>
+<p id="reading"></p>
+<p id="timing" hidden></p>
+<p id="quiet" hidden></p>
+</section>
+<details id="by-month">
+<summary>Results by month</summary>
+<div class="matrix" tabindex="0" role="region" aria-label="Results by calendar month">
+<table>
+<caption>Grouped after the evaluation by UTC start time. The final month is partial. A small count can produce a misleading rate.</caption>
+<thead id="month-head"></thead><tbody id="months"></tbody>
+</table>
+</div>
+</details>
+<section aria-labelledby="warnings">
+<h2 id="warnings">Which side did it warn about?</h2>
+<p id="overlap"></p>
+<div class="matrix" tabindex="0" role="region" aria-label="Warning groups and outcomes">
+<table>
+<caption>Each row is a group of forecasts. The last four columns count actual outcomes.</caption>
+<thead><tr><th scope="col">Warnings at 20%</th><th scope="col">Windows</th><th scope="col">No touch</th><th scope="col">Pump only</th><th scope="col">Dump only</th><th scope="col">Both hit</th></tr></thead>
+<tbody id="groups"></tbody>
+</table>
+</div>
+<p class="note" id="single"></p>
+</section>
+<section aria-labelledby="reliability">
+<div class="row"><h2 id="reliability">Forecast probabilities and observed rates</h2><div class="keys"><span>Predicted</span><span>Observed</span></div></div>
+<p id="definition"></p>
+<div id="bins" role="group" aria-label="Observed frequency and predicted probability by bin"></div>
+<p class="note">The scale runs from 0% to 100%. A probability on a boundary goes in the higher group. Small samples are uncertain. These groups were added after the original evaluation.</p>
+</section>
+<section aria-labelledby="prices">
+<h2 id="prices">Closing price and direction</h2>
+<div id="errors" class="figures"></div>
+<p id="baseline"></p>
+</section>
+<section aria-labelledby="individual" id="examples">
+<div class="row"><h2 id="individual">Inspect individual forecasts</h2><button id="save">Save rows as CSV</button></div>
+<div class="picker">
+<label>Show<select id="filter"></select></label>
+<label>Jump to a window (UTC)<input id="jump" type="datetime-local" step="3600" aria-describedby="how-jump"></label>
+<div class="pager"><button id="prev" aria-label="Previous forecast">←</button><label class="counter">Window <input id="position" type="number" min="1" step="1"><span id="total"></span></label><button id="next" aria-label="Next forecast">→</button></div>
+</div>
+<p id="how-jump" class="note">Choose a time to see the first matching window at or after it. CSV includes every row matching the filters.</p>
+<input type="range" id="seek" min="1" step="1" aria-label="Choose window in chronological order">
+<article id="example" aria-live="polite"></article>
+</section>
+<details>
+<summary>Inputs, timing and calculation</summary>
+<p>BTC uses hourly Binance BTC/USDT highs and lows. The basket starts at 100, rebalances {{ document.report.symbols|join(', ') }} equally each hour and uses synchronized USDT closes. It is a selected group of surviving assets. A price can reach both barriers, so the joint event counts a window only once.</p>
+<p>All intervals are measured at the closing deadline. Direction means a higher close versus one at or below the reference. Approximate 95% intervals resample whole blocks. Short records may have no interval. Apparent differences may not persist.</p>
+<p>For a move, the CSV reports whether the model warned and whether the move happened. For closing direction it reports whether the call rule triggered and the credit for the more likely side. Even odds earn half credit.</p>
+<p>This is an offline view of {{ "{:,}".format(document.count) }} preserved forecast rows. Earlier research had seen aggregate BTC results for part of the period. A historical replay assumes calculation at the original close. Real alerts arrive later. The data does not measure trading profit.</p>
+<p>Source file <code>predictions.parquet</code> · canonical SHA-256 <code>{{ document.report.predictions_sha256 }}</code></p>
+</details>
+<footer>All times are UTC. Closing prices and touches are different outcomes. Past results cannot guarantee future accuracy.</footer>
+</main>
+<script id="archive" type="application/json">{{ document|tojson }}</script>
+<script>{{ js }}</script>
+</body>
+</html>

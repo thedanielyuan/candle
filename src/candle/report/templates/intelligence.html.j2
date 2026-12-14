@@ -1,8 +1,9 @@
 {# Observation times are independent of the current forecast origin. #}
+{% set as_of = generated_at|default(none) %}
 {% macro age(r) %}
 {% if r.as_of %}
 <span class="ob-age">
-<span class="ob-stale" data-reading-expiry="{{ r.expires_at }}"{% if r.status == "ok" %} hidden{% endif %}>Stale · </span>
+<span class="ob-stale" data-reading-expiry="{{ r.expires_at }}"{% if r.status == "ok" and (not as_of or utc(r.expires_at) > as_of) %} hidden{% endif %}>Stale · </span>
 <time datetime="{{ r.as_of }}">{{ fmt.date(utc(r.as_of)) }}{% if r.label != "US spot ETF flows" %} · {{ r.as_of[11:16] }} UTC{% endif %}</time>
 </span>
 {% endif %}
@@ -10,13 +11,13 @@
 <div class="observations" role="region" aria-labelledby="observations-title">
 <div class="row ob-heading">
 <h2 id="observations-title">Market intelligence</h2>
-<small>Checked {{ stamp(intelligence.observed_at) }}</small>
+<small>Checked <time datetime="{{ intelligence.observed_at }}">{{ fmt.when(utc(intelligence.observed_at)) }}</time></small>
 </div>
-<p class="hint">These snapshots show market conditions. Candle is collecting them for testing and keeps them separate from the price forecasts.</p>
+<p class="hint">Each source has its own timestamp. Candle tests these readings separately from the published forecasts.</p>
 <div class="ob-grid">
 {% for key in ("order_book", "open_interest", "liquidations", "large_transfers", "etf_flows", "news_sentiment") %}
 {% set r = signals[key] %}
-<article data-reading="{{ key }}">
+<article data-reading="{{ key }}"{% if r.status == "unavailable" %} class="ob-unavailable"{% endif %}>
 <h3>{{ r.label }}</h3>
 <strong class="ob-value">{{ r.display }}</strong>
 {{ age(r) }}
@@ -45,13 +46,17 @@
 <div class="row ob-heading"><h3>{{ cal.label }}</h3>{{ age(cal) }}</div>
 <p>{{ cal.note }}</p>
 {% if cal.get("events") %}
+{% set calendar = namespace(upcoming=false) %}
 <ol class="ob-events">
 {% for event in cal.events %}
-<li data-event-time="{{ event.time }}"><time datetime="{{ event.time }}">{{ fmt.when(utc(event.time)) }}</time>
+{% set release = utc(event.time) %}
+{% set elapsed = as_of and release <= as_of %}
+{% if not elapsed %}{% set calendar.upcoming = true %}{% endif %}
+<li data-event-time="{{ event.time }}"{% if elapsed %} hidden{% endif %}><time datetime="{{ event.time }}">{{ fmt.when(release) }}</time>
 <a href="{{ event.url }}" rel="noopener noreferrer" target="_blank">{{ event.label }}</a></li>
 {% endfor %}
 </ol>
-<p class="expired" id="calendar-ended" hidden>All listed releases have passed. Refresh the dashboard for new dates.</p>
+<p class="expired" id="calendar-ended"{% if calendar.upcoming %} hidden{% endif %}>All listed releases have passed. Refresh the dashboard for new dates.</p>
 {% else %}
 <p class="expired">No upcoming release dates available.</p>
 {% endif %}

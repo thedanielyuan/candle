@@ -19,51 +19,21 @@
   const path = points => points.map(([x,y],i) => (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1)).join("");
   let period = "7D", samples = [], points = [], current = -1, cursor;
 
-  // Keep the line and its projected contour texture inside the same set of
-  // uninterrupted hourly closes. Even the background must not fill a missing hour.
-  function ridge(segment, id, peak, base, mobile) {
+  // Each uninterrupted run owns its filled area. Even the faint edge of a
+  // shadow must stop at a missing close. Reuse the original samples verbatim.
+  function ridge(segment, id, base, weight) {
     if (segment.length === 1) {
       const [x,y] = segment[0];
       return `<circle cx="${x}" cy="${y}" r="2" fill="var(--accent)"/>`;
     }
     const line = path(segment);
     const ground = `${line}V${base}H${segment[0][0]}Z`;
-    const count = mobile ? 21 : 40;
-    let contours = "";
-    for (let i=1; i<=count; i++) {
-      const z = (i/count)**1.19;
-      const row = segment.map(([x,y]) => [x + (x-peak)*z*.15, y + (base-y)*z]);
-      contours += `<path d="${path(row)}" stroke-opacity="${.5*(1-z)**1.5}"/>`;
-    }
-    // The price line always contains every close. Thin only the decorative mesh.
-    const step = Math.max(1,Math.ceil(segment.length/180));
-    const mesh = segment.filter((_,i) => i%step === 0).map(([x,y]) => path([[x,y],[x+(x-peak)*.15,base]])).join("");
     return `<defs><clipPath id="${id}"><path d="${ground}"/></clipPath></defs>
-      <path d="${ground}" fill="url(#terrain-fill)"/>
-      <g clip-path="url(#${id})" fill="none" stroke="#f4b275" stroke-width=".72">
-        ${contours}<path d="${mesh}" stroke-opacity=".14"/>
+      <g class="fill" clip-path="url(#${id})">
+        <rect width="100%" height="${base}" fill="url(#terrain-fill)"/>
+        <path d="${line}" stroke="var(--accent)" stroke-width="7" stroke-linejoin="round" opacity=".08" fill="none"/>
       </g>
-      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path class="glow" d="${line}" stroke="#f28c3e" stroke-width="${mobile?8:15}" opacity=".42" style="filter:blur(${mobile?8:15}px)"/>
-        <path class="glow" d="${line}" stroke="#ffab63" stroke-width="${mobile?3:5}" opacity=".86" style="filter:blur(3px)"/>
-        <path class="ridge" d="${line}" stroke="url(#terrain-hot)" stroke-width="${mobile?1.8:2.6}"/>
-      </g>`;
-  }
-
-  function marker(x, y, value, mobile) {
-    return `<g transform="translate(${x} ${y})">
-      <ellipse opacity=".78" fill="url(#terrain-sun)" rx="${mobile?43:140}" ry="${mobile?43:120}"/>
-      <g stroke="var(--accent)" fill="none" stroke-width=".9">
-        <circle r="${mobile?13:22}" opacity=".65"/>
-        <circle r="${mobile?26:49}" stroke-dasharray="2 4" opacity=".68" class="orbit"/>
-        <circle r="${mobile?50:80}" stroke-dasharray="68 19 18 31" opacity=".4" class="orbit"/>
-        <circle r="${mobile?72:118}" opacity=".2"/>
-      </g>
-      <circle r="${mobile?8:12}" fill="#ffb762"/>
-      <circle r="${mobile?4:6}" fill="#fff9e6"/>
-      ${mobile?"":`<rect x="13" y="-13" width="78" height="26" rx="4" fill="#192946"/>
-        <text class="latest" x="52" y="4" text-anchor="middle">${price.format(value)}</text>`}
-    </g>`;
+      <path class="ridge" d="${line}" stroke-width="${weight}"/>`;
   }
 
   function draw() {
@@ -82,76 +52,76 @@
       return;
     }
     const mobile = width <= 760;
-    const top = mobile ? 30 : 43, base = height-30, bottom = base-(mobile?30:38);
-    const right = width - (mobile?27:Math.max(96,width*.073));
     const prices = samples.map(s=>s[1]);
     const high = Math.max(...prices), low = Math.min(...prices);
     const span = Math.max(high-low,high*.001,1);
-    const x = t => 4 + (t-start)/(end-start)*(right-4);
+    const top = 34, base = height-29, bottom = base-31;
+    const digits = price.format(high).length;
+    const tag = 14 + digits*(mobile?6.8:7.4);
+    const right = width - tag - (mobile?9:16);
+    const x = t => 6 + (t-start)/(end-start)*(right-6);
     const y = p => top + (.5+((high+low)/2-p)/span)*(bottom-top);
     points = samples.map(([t,p])=>[x(t),y(p)]);
 
-    const peak = x(samples[prices.indexOf(high)][0]);
     const [lastX,lastY] = points.at(-1);
     let markup = `<defs>
-      <linearGradient id="terrain-fill" x2="0" y2="1">
-        <stop stop-color="#ffc486" stop-opacity=".34"/><stop offset=".38" stop-color="#ff9955" stop-opacity=".27"/><stop offset="1" stop-color="#559eff" stop-opacity="0"/>
+      <linearGradient id="terrain-fill" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${top}" y2="${base}">
+        <stop stop-color="var(--accent)" stop-opacity=".24"/>
+        <stop offset="1" stop-color="var(--accent)" stop-opacity=".01"/>
       </linearGradient>
-      <linearGradient id="terrain-hot" x2="0" y2="${bottom}" gradientUnits="userSpaceOnUse" y1="${top}">
-        <stop stop-color="#ffe3b7"/><stop offset=".7" stop-color="#ffad67"/><stop offset="1" stop-color="#ffbc70"/>
-      </linearGradient>
-      <radialGradient id="terrain-sun">
-        <stop stop-color="#fff3de" stop-opacity=".85"/><stop offset=".07" stop-color="#ffbf7d" stop-opacity=".55"/>
-        <stop offset=".32" stop-color="#f9954b" stop-opacity=".18"/><stop offset="1" stop-color="#609eff" stop-opacity="0"/>
-      </radialGradient>
       <clipPath id="terrain-sky"><rect width="${width}" height="${base}"/></clipPath>
     </defs>
-    <g clip-path="url(#terrain-sky)">
-      <ellipse cx="${peak}" cy="${top+40}" rx="${width*.42}" ry="${height}" fill="url(#terrain-sun)" opacity=".18"/>
-      <ellipse cx="${lastX}" cy="${lastY}" rx="${width*.37}" ry="${height*.8}" fill="url(#terrain-sun)" opacity=".55"/>`;
-    if (!mobile) {
-      const unit = 10**Math.floor(Math.log10(span/5));
-      const step = Math.max(1,[1,1.5,2,2.5,3,4,5,6,8,10].find(n=>n*unit>=span/5)*unit);
-      for (let p=Math.ceil(low/step)*step;p<=high;p+=step) {
-        if (Math.abs(y(p)-lastY) <= 19) continue;
-        markup += `<path d="M0 ${y(p)}H${right+12}" stroke="var(--dim)" stroke-opacity=".2" stroke-dasharray="2 4"/>
-          <text x="${right+22}" y="${y(p)+4}">${price.format(p)}</text>`;
-      }
+    <g clip-path="url(#terrain-sky)">`;
+    // Leave room for the last price on the scale, even on a small phone.
+    const rough = span / (mobile ? 3 : 5);
+    const unit = 10**Math.floor(Math.log10(rough));
+    const step = Math.max(1,[1,1.5,2,2.5,3,4,5,6,8,10].find(n=>n*unit>=rough)*unit);
+    const labelX = width - tag/2;
+    for (let p=Math.ceil(low/step)*step;p<=high;p+=step) {
+      if (Math.abs(y(p)-lastY) <= 22) continue;
+      markup += `<path d="M6 ${y(p)}H${right}" class="rule"/>
+        <text x="${labelX}" y="${y(p)+4}" text-anchor="middle">${price.format(p)}</text>`;
     }
     const tick = {"24H":4,"7D":24,"30D":120}[period];
-    const minor = {"24H":1,"7D":mobile?3:1,"30D":mobile?12:6}[period];
+    const skip = (right-6)*tick/hours[period] < 64 ? 2 : 1;
     let axis = "";
-    for (let i=0;i<=hours[period];i+=minor) {
+    for (let i=0;i<=hours[period];i+=tick) {
       const t = end-i*3600, tx = x(t);
-      if (i%tick===0) {
-        markup += `<path d="M${tx} 12V${base}" stroke="var(--dim)" stroke-opacity=".15" stroke-dasharray="2 6"/>`;
-        if (tx>25 && (!mobile || i%(2*tick)===0)) {
-          const label = (period==="24H"?clock:date).format(t*1000).toUpperCase();
-          axis += `<text x="${tx}" y="${height-8}" text-anchor="middle" class="${i===0?"latest":""}">${label}</text>`;
-        }
-      }
-      markup += `<path d="M${tx} ${base}v${i%tick===0?-9:-3}" stroke="var(--ink)" stroke-opacity="${i%tick===0 ? .45 : .23}"/>`;
+      markup += `<path d="M${tx} 10V${base}" class="interval"/>`;
+      // On narrow plots preserve both end dates and thin only the interior labels.
+      if (i !== hours[period] && (i % (skip*tick) || hours[period]-i < skip*tick)) continue;
+      const label = (period==="24H"?clock:date).format(t*1000);
+      const anchor = tx < 28 ? "start" : "middle";
+      axis += `<text x="${tx}" y="${height-7}" text-anchor="${anchor}">${label}</text>`;
     }
+    const weight = samples.length > right ? 1.45 : mobile ? 1.85 : 2.25;
     let first = 0;
     for (let i=1;i<=samples.length;i++) {
       if (i<samples.length && samples[i][0]-samples[i-1][0]===3600) continue;
-      markup += ridge(points.slice(first,i),"terrain-segment-"+first,peak,base,mobile);
+      markup += ridge(points.slice(first,i),"terrain-segment-"+first,base,weight);
       first = i;
     }
-    markup += marker(lastX,lastY,prices.at(-1),mobile);
     if (low!==high) {
       for (const [value,sign] of [[high,-1],[low,1]]) {
         const [a,b] = points[prices.indexOf(value)];
-        const labelX = Math.max(34,Math.min(width-34,a));
-        markup += `<circle cx="${a}" cy="${b}" r="3.5" stroke="#081630" stroke-width="1.5" fill="var(--ink)"/>
-          <path d="M${a} ${b+sign*5}L${labelX} ${b+sign*13}" stroke="var(--ink)"/>
-          <text class="extreme" x="${labelX}" y="${b+sign*20+3.5}" text-anchor="middle">${price.format(value)}</text>`;
+        const label = (sign<0?"High ":"Low ") + price.format(value);
+        const half = label.length*(mobile?3.4:3.7);
+        const tx = Math.max(half,Math.min(right-half,a));
+        markup += `<circle cx="${a}" cy="${b}" r="3.4" stroke="var(--bg)" stroke-width="1.5" fill="var(--ink)"/>
+          <path d="M${a} ${b+sign*5}L${tx} ${b+sign*14}" stroke="var(--dim)" opacity=".75"/>
+          <text class="extreme" x="${tx}" y="${b+sign*22+3.5}" text-anchor="middle">${label}</text>`;
       }
     }
+    markup += `<g transform="translate(${lastX} ${lastY})">
+      <circle r="8" fill="var(--accent)" fill-opacity=".18"/>
+      <circle r="4.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5"/>
+    </g>
+    <rect x="${width-tag}" y="${lastY-12}" width="${tag}" height="24" rx="4" fill="var(--accent)" fill-opacity=".12"/>
+    <text class="latest" x="${labelX}" y="${lastY+4}" text-anchor="middle">${price.format(prices.at(-1))}</text>`;
     svg.innerHTML = markup+`</g>${axis}
       <g class="terrain-cursor" visibility="hidden" pointer-events="none">
         <line y1="4" y2="${base}" stroke="var(--ink)" stroke-dasharray="3 3"/>
-        <circle r="5" fill="var(--ink)" stroke="#081630" stroke-width="2"/>
+        <circle r="5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>
       </g>`;
     cursor = svg.querySelector(".terrain-cursor");
     svg.setAttribute("aria-label",`${period} Bitcoin hourly closes. ${samples.length} observations from ${price.format(low)} to ${price.format(high)}. Use arrow keys to explore.`);

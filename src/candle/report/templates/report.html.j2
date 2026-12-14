@@ -76,9 +76,11 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to the forecast</a>
-<div class="page">
 <header class="top">
-<p class="brand">candle <span>· Bitcoin price forecast</span></p>
+<div class="page">
+<p class="brand">
+{% include "mark.html.j2" %}
+Candle <span>Bitcoin price forecast</span></p>
 <nav aria-label="Sections"><ul>
 <li><a href="#forecast">Forecast</a></li>
 <li><a href="#trust">How much to trust it</a></li>
@@ -87,7 +89,9 @@
 <li><a href="#data">Data</a></li>
 <li><a href="#method">Method</a></li>
 </ul></nav>
+</div>
 </header>
+<div class="page">
 <main id="main">
 {% if notice %}
 <div class="banner info" role="note"><span class="icon" aria-hidden="true">i</span><div><strong>Please note</strong><p>{{ notice }}</p></div></div>
@@ -99,10 +103,12 @@
 <section id="forecast" aria-labelledby="h-forecast">
 <h1 id="h-forecast" class="sr-only">{{ title }}</h1>
 <div class="hero">
-<p class="eyebrow">Bitcoin price now</p>
+<div>
+<p class="eyebrow">Bitcoin price at capture</p>
 <p class="hero-price">{{ spot.price }}</p>
 <p class="muted small">{{ spot.source }} · {{ t(spot.time) }}</p>
-<p>The forecast starts from the price of <strong>{{ origin_price }}</strong> at {{ t(origin) }}. It gives a range for where the price is likely to be, not a single number.</p>
+</div>
+<p class="basis">The forecast starts from the price of <strong>{{ origin_price }}</strong> at {{ t(origin) }}. The shaded ranges show where each closing price may land.</p>
 </div>
 
 <div class="cards">
@@ -111,12 +117,15 @@
 <h3>{{ c.name }}</h3>
 <p class="target">to {{ t(c.target) }}</p>
 {% if c.available %}
-<p class="value">{{ c.median }} <small>most likely ({{ c.change }})</small></p>
-<p class="range">80% range: <strong>{{ c.lo80 }} – {{ c.hi80 }}</strong></p>
+<p class="value">{{ c.median }} <small>Median ({{ c.change }})</small></p>
+<p class="range">80% range <strong>{{ c.lo80 }} – {{ c.hi80 }}</strong></p>
 <p class="sentence">By {{ c.target.text }}: most likely near {{ c.median }}; 80% chance between {{ c.lo80 }} and {{ c.hi80 }};
 {%- if c.prob_up %} {{ c.prob_up }} chance it is higher than the starting price of {{ origin_price }}.{% else %} the chance of finishing higher was not reported.{% endif %}
 {%- if c.base_rate %} {{ c.base_rate }}{% endif %}</p>
-<p class="extra">50% range {{ c.r50 }} · 95% range {{ c.r95 }}</p>
+<div class="extra">
+<p>50% range <span>{{ c.r50 }}</span></p>
+<p>95% range <span>{{ c.r95 }}</span></p>
+</div>
 {% else %}
 <p class="value">{{ '—' }} no forecast</p>
 <p class="sentence">{{ c.note or 'The model produced no forecast for this horizon.' }}</p>

@@ -2,12 +2,10 @@
 <figure class="terrain" data-close-time="{{ market.as_of }}">
   <figcaption class="terrain-tools">
     <span class="terrain-source">
-      {{ market.exchange }}<span class="terrain-sep"> · </span><span class="terrain-label">Hourly closes</span>
-      <time datetime="{{ market.as_of }}">through {{ utc(market.as_of).day }} {{ fmt.MONTHS[utc(market.as_of).month - 1] }}, {{ market.as_of[11:16] }} UTC</time>
-      <span class="terrain-hour">{{ market.as_of[11:16] }} UTC close</span>
-      {% if market.get("price") %}<span class="terrain-sep"> · </span><b>{{ fmt.usd(market.price) }}</b>{% endif %}
+      <span>{{ market.exchange }}{% if market.get("price") %} <b>{{ fmt.usd(market.price) }}</b>{% endif %}</span>
+      <span>Hourly closes through <time datetime="{{ market.as_of }}">{{ utc(market.as_of).day }} {{ fmt.MONTHS[utc(market.as_of).month - 1] }}, {{ market.as_of[11:16] }} UTC</time></span>
     </span>
-    <span class="terrain-switch" role="group" aria-label="Hourly price history">
+    <span class="terrain-switch segments" role="group" aria-label="Hourly price history">
     {% for period in ("24H", "7D", "30D") %}
       <button type="button" data-terrain-period="{{ period }}" aria-controls="terrain-chart" aria-pressed="{{ 'true' if period == '7D' else 'false' }}">{{ period }}</button>
     {% endfor %}

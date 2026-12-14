@@ -1,4 +1,4 @@
-"""The whole command line on synthetic data, in a fresh process, with LightGBM and Chronos models.
+"""Reproduce the archived CLI on synthetic data with LightGBM and Chronos models.
 
 A subprocess drives ``backtest``, ``forecast --json``, ``forecast``, ``report`` and ``status``
 through the real Typer app (models run in the engine's worker processes), then reports which of
@@ -30,6 +30,10 @@ from tests.helpers_pipeline import SYNTH_NOW, write_raw_cache
 
 home, models, out_path = sys.argv[1], sys.argv[2], sys.argv[3]
 write_raw_cache(home)
+# Explicitly select the archived functions in this isolated historical experiment.
+pipeline.run_backtest = pipeline.archived_backtest
+pipeline.run_forecast = pipeline.archived_forecast
+pipeline.artifact_status = pipeline.archived_artifact_status
 pipeline.utc_now = lambda: pd.Timestamp(SYNTH_NOW, tz="UTC") + pd.Timedelta(minutes=10)
 runner = CliRunner()
 tsfm_flag = [] if "chronos" in models else ["--no-tsfm"]
@@ -53,7 +57,14 @@ json.dump({"runs": runs, "heavy": heavy}, open(out_path, "w"))
 def session(tmp_path_factory):
     home = tmp_path_factory.mktemp("cli_home")
     out = home / "session.json"
-    models = "garch,har,gbm_vol" + (",chronos" if tsfm.FORECASTERS else "")
+    # This run must stay offline. Installing the optional library by itself
+    # does not install the checkpoint. The core CLI run always executes.
+    models = "garch,har,gbm_vol"
+    if tsfm.FORECASTERS:
+        from huggingface_hub import try_to_load_from_cache
+        if all(isinstance(try_to_load_from_cache(tsfm.DEFAULT_CHECKPOINT, file), str)
+               for file in ("config.json", "model.safetensors")):
+            models += ",chronos"
     env = {**os.environ, "CANDLE_HOME": str(home), "HF_HUB_OFFLINE": "1"}
     proc = subprocess.run(
         [sys.executable, "-c", DRIVER, str(home), models, str(out)],

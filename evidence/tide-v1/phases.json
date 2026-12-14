@@ -1,0 +1,5139 @@
+{
+  "model": "tide_v1",
+  "symbols": [
+    "ETH",
+    "BNB",
+    "XRP",
+    "ADA",
+    "SOL",
+    "DOGE",
+    "LTC",
+    "LINK"
+  ],
+  "start": "2026-01-01T00:00:00Z",
+  "end": "2026-12-13T00:00:00Z",
+  "train_before": "2026-01-01T00:00:00Z",
+  "warning_cutoff": 0.2,
+  "either_cutoff": 0.5,
+  "call_cutoff": 0.6,
+  "model_sha256": "e59fc2ca15aaec2eb96db21160fdb7e058e64975764963d48fb1f6fd7e1012e9",
+  "evaluation_sha256": "3e65f061b7c4d98dba9cf96ee0369708a44061faada7fa9ff1dfee12dfe1cedd",
+  "train_sha256": "9b238fa35beaabab40c16651a5ca3f4486f2d20bfb4b074383d745b681d773aa",
+  "data_sha256": "cf5443f8566b022395538cfc426760e26a509395b46d4bfd3502fab2493ee67d",
+  "primary_predictions_sha256": "d06e0e995aab3affd0d6920d23072775d70aca2bc2dd37f60e2820ead8a0a914",
+  "zero_offset_matches_primary": true,
+  "schedule": "Offset k starts k hours after the UTC cutoff, then every horizon hours through the final complete window.",
+  "interpretation": "Pooled 4h and 24h windows overlap. Counts include repeated exposure to the same moves. No confidence intervals. Spread uses each defined offset once. Rates are fractions.",
+  "assets": {
+    "btc": {
+      "1": {
+        "threshold": 0.01,
+        "train_n": 43256,
+        "last_train_outcome": "2025-12-31T23:00:00Z",
+        "spread": {
+          "n": {
+            "defined": 1,
+            "min": 8304,
+            "median": 8304,
+            "max": 8304
+          },
+          "accuracy": {
+            "defined": 1,
+            "min": 0.5213150289017341,
+            "median": 0.5213150289017341,
+            "max": 0.5213150289017341
+          },
+          "always_up": {
+            "defined": 1,
+            "min": 0.4934971098265896,
+            "median": 0.4934971098265896,
+            "max": 0.4934971098265896
+          },
+          "brier": {
+            "defined": 1,
+            "min": 0.25011628578878736,
+            "median": 0.25011628578878736,
+            "max": 0.25011628578878736
+          },
+          "mae": {
+            "defined": 1,
+            "min": 220.86987518965284,
+            "median": 220.86987518965284,
+            "max": 220.86987518965284
+          },
+          "no_change_mae": {
+            "defined": 1,
+            "min": 221.0113415221579,
+            "median": 221.0113415221579,
+            "max": 221.0113415221579
+          },
+          "mape": {
+            "defined": 1,
+            "min": 0.0031363554596848414,
+            "median": 0.0031363554596848414,
+            "max": 0.0031363554596848414
+          },
+          "coverage_80": {
+            "defined": 1,
+            "min": 0.771917148362235,
+            "median": 0.771917148362235,
+            "max": 0.771917148362235
+          },
+          "pump": {
+            "events": {
+              "defined": 1,
+              "min": 442,
+              "median": 442,
+              "max": 442
+            },
+            "alerts": {
+              "defined": 1,
+              "min": 422,
+              "median": 422,
+              "max": 422
+            },
+            "hits": {
+              "defined": 1,
+              "min": 140,
+              "median": 140,
+              "max": 140
+            },
+            "false_alarms": {
+              "defined": 1,
+              "min": 282,
+              "median": 282,
+              "max": 282
+            },
+            "precision": {
+              "defined": 1,
+              "min": 0.33175355450236965,
+              "median": 0.33175355450236965,
+              "max": 0.33175355450236965
+            },
+            "recall": {
+              "defined": 1,
+              "min": 0.3167420814479638,
+              "median": 0.3167420814479638,
+              "max": 0.3167420814479638
+            },
+            "brier": {
+              "defined": 1,
+              "min": 0.0438950127798202,
+              "median": 0.0438950127798202,
+              "max": 0.0438950127798202
+            },
+            "rate": {
+              "defined": 1,
+              "min": 0.05322736030828516,
+              "median": 0.05322736030828516,
+              "max": 0.05322736030828516
+            },
+            "misses": {
+              "defined": 1,
+              "min": 302,
+              "median": 302,
+              "max": 302
+            }
+          },
+          "dump": {
+            "events": {
+              "defined": 1,
+              "min": 487,
+              "median": 487,
+              "max": 487
+            },
+            "alerts": {
+              "defined": 1,
+              "min": 439,
+              "median": 439,
+              "max": 439
+            },
+            "hits": {
+              "defined": 1,
+              "min": 133,
+              "median": 133,
+              "max": 133
+            },
+            "false_alarms": {
+              "defined": 1,
+              "min": 306,
+              "median": 306,
+              "max": 306
+            },
+            "precision": {
+              "defined": 1,
+              "min": 0.30296127562642367,
+              "median": 0.30296127562642367,
+              "max": 0.30296127562642367
+            },
+            "recall": {
+              "defined": 1,
+              "min": 0.2731006160164271,
+              "median": 0.2731006160164271,
+              "max": 0.2731006160164271
+            },
+            "brier": {
+              "defined": 1,
+              "min": 0.04954932489692294,
+              "median": 0.04954932489692294,
+              "max": 0.04954932489692294
+            },
+            "rate": {
+              "defined": 1,
+              "min": 0.058646435452793834,
+              "median": 0.058646435452793834,
+              "max": 0.058646435452793834
+            },
+            "misses": {
+              "defined": 1,
+              "min": 354,
+              "median": 354,
+              "max": 354
+            }
+          },
+          "signal": {
+            "calls": {
+              "defined": 1,
+              "min": 566,
+              "median": 566,
+              "max": 566
+            },
+            "hits": {
+              "defined": 1,
+              "min": 303,
+              "median": 303,
+              "max": 303
+            },
+            "coverage": {
+              "defined": 1,
+              "min": 0.06815992292870905,
+              "median": 0.06815992292870905,
+              "max": 0.06815992292870905
+            },
+            "precision": {
+              "defined": 1,
+              "min": 0.5353356890459364,
+              "median": 0.5353356890459364,
+              "max": 0.5353356890459364
+            },
+            "abstentions": {
+              "defined": 1,
+              "min": 7738,
+              "median": 7738,
+              "max": 7738
+            }
+          },
+          "either": {
+            "events": {
+              "defined": 1,
+              "min": 901,
+              "median": 901,
+              "max": 901
+            },
+            "alerts": {
+              "defined": 1,
+              "min": 253,
+              "median": 253,
+              "max": 253
+            },
+            "hits": {
+              "defined": 1,
+              "min": 178,
+              "median": 178,
+              "max": 178
+            },
+            "false_alarms": {
+              "defined": 1,
+              "min": 75,
+              "median": 75,
+              "max": 75
+            },
+            "precision": {
+              "defined": 1,
+              "min": 0.7035573122529645,
+              "median": 0.7035573122529645,
+              "max": 0.7035573122529645
+            },
+            "recall": {
+              "defined": 1,
+              "min": 0.19755826859045506,
+              "median": 0.19755826859045506,
+              "max": 0.19755826859045506
+            },
+            "brier": {
+              "defined": 1,
+              "min": 0.07546601869246031,
+              "median": 0.07546601869246031,
+              "max": 0.07546601869246031
+            },
+            "rate": {
+              "defined": 1,
+              "min": 0.1085019267822736,
+              "median": 0.1085019267822736,
+              "max": 0.1085019267822736
+            },
+            "misses": {
+              "defined": 1,
+              "min": 723,
+              "median": 723,
+              "max": 723
+            }
+          },
+          "scheduled": {
+            "defined": 1,
+            "min": 8304,
+            "median": 8304,
+            "max": 8304
+          },
+          "skipped": {
+            "defined": 1,
+            "min": 0,
+            "median": 0,
+            "max": 0
+          },
+          "mae_skill": {
+            "defined": 1,
+            "min": 0.0006400863029505377,
+            "median": 0.0006400863029505377,
+            "max": 0.0006400863029505377
+          }
+        },
+        "pooled": {
+          "overlapping": false,
+          "n": 8304,
+          "accuracy": 0.5213150289017341,
+          "always_up": 0.4934971098265896,
+          "brier": 0.25011628578878736,
+          "mae": 220.86987518965284,
+          "no_change_mae": 221.0113415221579,
+          "mape": 0.0031363554596848414,
+          "coverage_80": 0.771917148362235,
+          "pump": {
+            "events": 442,
+            "alerts": 422,
+            "hits": 140,
+            "false_alarms": 282,
+            "precision": 0.33175355450236965,
+            "recall": 0.3167420814479638,
+            "brier": 0.0438950127798202,
+            "rate": 0.05322736030828516,
+            "misses": 302
+          },
+          "dump": {
+            "events": 487,
+            "alerts": 439,
+            "hits": 133,
+            "false_alarms": 306,
+            "precision": 0.30296127562642367,
+            "recall": 0.2731006160164271,
+            "brier": 0.04954932489692294,
+            "rate": 0.058646435452793834,
+            "misses": 354
+          },
+          "signal": {
+            "calls": 566,
+            "hits": 303,
+            "coverage": 0.06815992292870905,
+            "precision": 0.5353356890459364,
+            "abstentions": 7738
+          },
+          "either": {
+            "events": 901,
+            "alerts": 253,
+            "hits": 178,
+            "false_alarms": 75,
+            "precision": 0.7035573122529645,
+            "recall": 0.19755826859045506,
+            "brier": 0.07546601869246031,
+            "rate": 0.1085019267822736,
+            "misses": 723
+          },
+          "scheduled": 8304,
+          "skipped": 0,
+          "mae_skill": 0.0006400863029505377
+        },
+        "offsets": [
+          {
+            "offset_hours": 0,
+            "n": 8304,
+            "accuracy": 0.5213150289017341,
+            "always_up": 0.4934971098265896,
+            "brier": 0.25011628578878736,
+            "mae": 220.86987518965284,
+            "no_change_mae": 221.0113415221579,
+            "mape": 0.0031363554596848414,
+            "coverage_80": 0.771917148362235,
+            "pump": {
+              "events": 442,
+              "alerts": 422,
+              "hits": 140,
+              "false_alarms": 282,
+              "precision": 0.33175355450236965,
+              "recall": 0.3167420814479638,
+              "brier": 0.0438950127798202,
+              "rate": 0.05322736030828516,
+              "misses": 302
+            },
+            "dump": {
+              "events": 487,
+              "alerts": 439,
+              "hits": 133,
+              "false_alarms": 306,
+              "precision": 0.30296127562642367,
+              "recall": 0.2731006160164271,
+              "brier": 0.04954932489692294,
+              "rate": 0.058646435452793834,
+              "misses": 354
+            },
+            "signal": {
+              "calls": 566,
+              "hits": 303,
+              "coverage": 0.06815992292870905,
+              "precision": 0.5353356890459364,
+              "abstentions": 7738
+            },
+            "either": {
+              "events": 901,
+              "alerts": 253,
+              "hits": 178,
+              "false_alarms": 75,
+              "precision": 0.7035573122529645,
+              "recall": 0.19755826859045506,
+              "brier": 0.07546601869246031,
+              "rate": 0.1085019267822736,
+              "misses": 723
+            },
+            "scheduled": 8304,
+            "skipped": 0,
+            "mae_skill": 0.0006400863029505377
+          }
+        ]
+      },
+      "4": {
+        "threshold": 0.02,
+        "train_n": 43229,
+        "last_train_outcome": "2025-12-31T23:00:00Z",
+        "spread": {
+          "n": {
+            "defined": 4,
+            "min": 2075,
+            "median": 2075.0,
+            "max": 2076
+          },
+          "accuracy": {
+            "defined": 4,
+            "min": 0.5002409638554217,
+            "median": 0.5159036144578313,
+            "max": 0.5226396917148363
+          },
+          "always_up": {
+            "defined": 4,
+            "min": 0.4939759036144578,
+            "median": 0.4944578313253012,
+            "max": 0.49710982658959535
+          },
+          "brier": {
+            "defined": 4,
+            "min": 0.2497555083176556,
+            "median": 0.25067570232911773,
+            "max": 0.25174176200457
+          },
+          "mae": {
+            "defined": 4,
+            "min": 447.70213008274214,
+            "median": 448.7663811322659,
+            "max": 459.67656674502575
+          },
+          "no_change_mae": {
+            "defined": 4,
+            "min": 447.38846265060255,
+            "median": 448.87955053044556,
+            "max": 460.79082891566287
+          },
+          "mape": {
+            "defined": 4,
+            "min": 0.0063743322395032245,
+            "median": 0.0063815415399227846,
+            "max": 0.006538500263350007
+          },
+          "coverage_80": {
+            "defined": 4,
+            "min": 0.7696385542168674,
+            "median": 0.7708982751816514,
+            "max": 0.7725301204819277
+          },
+          "pump": {
+            "events": {
+              "defined": 4,
+              "min": 106,
+              "median": 113.5,
+              "max": 119
+            },
+            "alerts": {
+              "defined": 4,
+              "min": 93,
+              "median": 95.5,
+              "max": 100
+            },
+            "hits": {
+              "defined": 4,
+              "min": 29,
+              "median": 33.0,
+              "max": 36
+            },
+            "false_alarms": {
+              "defined": 4,
+              "min": 57,
+              "median": 63.5,
+              "max": 69
+            },
+            "precision": {
+              "defined": 4,
+              "min": 0.29591836734693877,
+              "median": 0.3416666666666667,
+              "max": 0.3870967741935484
+            },
+            "recall": {
+              "defined": 4,
+              "min": 0.27358490566037735,
+              "median": 0.2896533613445378,
+              "max": 0.30434782608695654
+            },
+            "brier": {
+              "defined": 4,
+              "min": 0.04305869198155778,
+              "median": 0.0465608793228251,
+              "max": 0.047925044362802253
+            },
+            "rate": {
+              "defined": 4,
+              "min": 0.05108433734939759,
+              "median": 0.05468579520393713,
+              "max": 0.057349397590361444
+            },
+            "misses": {
+              "defined": 4,
+              "min": 77,
+              "median": 80.5,
+              "max": 83
+            }
+          },
+          "dump": {
+            "events": {
+              "defined": 4,
+              "min": 122,
+              "median": 125.0,
+              "max": 127
+            },
+            "alerts": {
+              "defined": 4,
+              "min": 96,
+              "median": 102.5,
+              "max": 110
+            },
+            "hits": {
+              "defined": 4,
+              "min": 29,
+              "median": 31.5,
+              "max": 35
+            },
+            "false_alarms": {
+              "defined": 4,
+              "min": 66,
+              "median": 70.0,
+              "max": 78
+            },
+            "precision": {
+              "defined": 4,
+              "min": 0.2909090909090909,
+              "median": 0.3000801282051282,
+              "max": 0.3465346534653465
+            },
+            "recall": {
+              "defined": 4,
+              "min": 0.23770491803278687,
+              "median": 0.251984126984127,
+              "max": 0.2755905511811024
+            },
+            "brier": {
+              "defined": 4,
+              "min": 0.051640505064767174,
+              "median": 0.05173718667248017,
+              "max": 0.05197998531143778
+            },
+            "rate": {
+              "defined": 4,
+              "min": 0.05879518072289157,
+              "median": 0.06022657102398032,
+              "max": 0.061204819277108434
+            },
+            "misses": {
+              "defined": 4,
+              "min": 92,
+              "median": 93.0,
+              "max": 94
+            }
+          },
+          "signal": {
+            "calls": {
+              "defined": 4,
+              "min": 122,
+              "median": 130.5,
+              "max": 134
+            },
+            "hits": {
+              "defined": 4,
+              "min": 64,
+              "median": 65.5,
+              "max": 81
+            },
+            "coverage": {
+              "defined": 4,
+              "min": 0.05879518072289157,
+              "median": 0.06289156626506023,
+              "max": 0.06454720616570328
+            },
+            "precision": {
+              "defined": 4,
+              "min": 0.48872180451127817,
+              "median": 0.5201075819672132,
+              "max": 0.6044776119402985
+            },
+            "abstentions": {
+              "defined": 4,
+              "min": 1942,
+              "median": 1944.5,
+              "max": 1953
+            }
+          },
+          "either": {
+            "events": {
+              "defined": 4,
+              "min": 227,
+              "median": 234.5,
+              "max": 237
+            },
+            "alerts": {
+              "defined": 4,
+              "min": 51,
+              "median": 56.0,
+              "max": 60
+            },
+            "hits": {
+              "defined": 4,
+              "min": 37,
+              "median": 42.5,
+              "max": 47
+            },
+            "false_alarms": {
+              "defined": 4,
+              "min": 11,
+              "median": 14.0,
+              "max": 15
+            },
+            "precision": {
+              "defined": 4,
+              "min": 0.7222222222222222,
+              "median": 0.746078431372549,
+              "max": 0.8103448275862069
+            },
+            "recall": {
+              "defined": 4,
+              "min": 0.16299559471365638,
+              "median": 0.18109813764004073,
+              "max": 0.19831223628691982
+            },
+            "brier": {
+              "defined": 4,
+              "min": 0.07736113433159557,
+              "median": 0.08151939987202289,
+              "max": 0.08368803320139259
+            },
+            "rate": {
+              "defined": 4,
+              "min": 0.10939759036144578,
+              "median": 0.11298511966942917,
+              "max": 0.11421686746987952
+            },
+            "misses": {
+              "defined": 4,
+              "min": 190,
+              "median": 190.5,
+              "max": 193
+            }
+          },
+          "scheduled": {
+            "defined": 4,
+            "min": 2075,
+            "median": 2075.0,
+            "max": 2076
+          },
+          "skipped": {
+            "defined": 4,
+            "min": 0,
+            "median": 0.0,
+            "max": 0
+          },
+          "mae_skill": {
+            "defined": 4,
+            "min": -0.0013717419102001749,
+            "median": 0.0005829383469192484,
+            "max": 0.002418151796248269
+          }
+        },
+        "pooled": {
+          "overlapping": true,
+          "n": 8301,
+          "accuracy": 0.5136730514395856,
+          "always_up": 0.49500060233706783,
+          "brier": 0.2507120534987079,
+          "mae": 451.22763071176115,
+          "no_change_mae": 451.4844344054934,
+          "mape": 0.006418974735555765,
+          "coverage_80": 0.770991446813637,
+          "pump": {
+            "events": 452,
+            "alerts": 384,
+            "hits": 131,
+            "false_alarms": 253,
+            "precision": 0.3411458333333333,
+            "recall": 0.28982300884955753,
+            "brier": 0.04602640846078753,
+            "rate": 0.05445127093121311,
+            "misses": 321
+          },
+          "dump": {
+            "events": 499,
+            "alerts": 411,
+            "hits": 127,
+            "false_alarms": 284,
+            "precision": 0.30900243309002434,
+            "recall": 0.2545090180360721,
+            "brier": 0.051773707706190976,
+            "rate": 0.06011323936875075,
+            "misses": 372
+          },
+          "signal": {
+            "calls": 517,
+            "hits": 276,
+            "coverage": 0.062281652812914104,
+            "precision": 0.5338491295938105,
+            "abstentions": 7784
+          },
+          "either": {
+            "events": 933,
+            "alerts": 223,
+            "hits": 169,
+            "false_alarms": 54,
+            "precision": 0.757847533632287,
+            "recall": 0.18113612004287247,
+            "brier": 0.08102211313634283,
+            "rate": 0.1123960968558005,
+            "misses": 764
+          },
+          "scheduled": 8301,
+          "skipped": 0,
+          "mae_skill": 0.0005687985546398711
+        },
+        "offsets": [
+          {
+            "offset_hours": 0,
+            "n": 2076,
+            "accuracy": 0.5226396917148363,
+            "always_up": 0.49710982658959535,
+            "brier": 0.2497555083176556,
+            "mae": 449.28492180770564,
+            "no_change_mae": 450.1252986512525,
+            "mape": 0.006384445748399257,
+            "coverage_80": 0.7721579961464354,
+            "pump": {
+              "events": 112,
+              "alerts": 93,
+              "hits": 31,
+              "false_alarms": 62,
+              "precision": 0.3333333333333333,
+              "recall": 0.2767857142857143,
+              "brier": 0.04631452872610311,
+              "rate": 0.05394990366088632,
+              "misses": 81
+            },
+            "dump": {
+              "events": 124,
+              "alerts": 104,
+              "hits": 31,
+              "false_alarms": 73,
+              "precision": 0.2980769230769231,
+              "recall": 0.25,
+              "brier": 0.05170544767326536,
+              "rate": 0.05973025048169557,
+              "misses": 93
+            },
+            "signal": {
+              "calls": 134,
+              "hits": 81,
+              "coverage": 0.06454720616570328,
+              "precision": 0.6044776119402985,
+              "abstentions": 1942
+            },
+            "either": {
+              "events": 232,
+              "alerts": 54,
+              "hits": 39,
+              "false_alarms": 15,
+              "precision": 0.7222222222222222,
+              "recall": 0.16810344827586207,
+              "brier": 0.08202904493642055,
+              "rate": 0.11175337186897881,
+              "misses": 193
+            },
+            "scheduled": 2076,
+            "skipped": 0,
+            "mae_skill": 0.0018669842509739798
+          },
+          {
+            "offset_hours": 1,
+            "n": 2075,
+            "accuracy": 0.5137349397590362,
+            "always_up": 0.4944578313253012,
+            "brier": 0.25122492212937836,
+            "mae": 447.70213008274214,
+            "no_change_mae": 447.38846265060255,
+            "mape": 0.0063743322395032245,
+            "coverage_80": 0.7696385542168674,
+            "pump": {
+              "events": 106,
+              "alerts": 98,
+              "hits": 29,
+              "false_alarms": 69,
+              "precision": 0.29591836734693877,
+              "recall": 0.27358490566037735,
+              "brier": 0.04305869198155778,
+              "rate": 0.05108433734939759,
+              "misses": 77
+            },
+            "dump": {
+              "events": 126,
+              "alerts": 110,
+              "hits": 32,
+              "false_alarms": 78,
+              "precision": 0.2909090909090909,
+              "recall": 0.25396825396825395,
+              "brier": 0.05197998531143778,
+              "rate": 0.060722891566265064,
+              "misses": 94
+            },
+            "signal": {
+              "calls": 128,
+              "hits": 66,
+              "coverage": 0.061686746987951804,
+              "precision": 0.515625,
+              "abstentions": 1947
+            },
+            "either": {
+              "events": 227,
+              "alerts": 51,
+              "hits": 37,
+              "false_alarms": 14,
+              "precision": 0.7254901960784313,
+              "recall": 0.16299559471365638,
+              "brier": 0.07736113433159557,
+              "rate": 0.10939759036144578,
+              "misses": 190
+            },
+            "scheduled": 2075,
+            "skipped": 0,
+            "mae_skill": -0.000701107557135483
+          },
+          {
+            "offset_hours": 2,
+            "n": 2075,
+            "accuracy": 0.5180722891566265,
+            "always_up": 0.4944578313253012,
+            "brier": 0.25012648252885705,
+            "mae": 459.67656674502575,
+            "no_change_mae": 460.79082891566287,
+            "mape": 0.006538500263350007,
+            "coverage_80": 0.7725301204819277,
+            "pump": {
+              "events": 115,
+              "alerts": 100,
+              "hits": 35,
+              "false_alarms": 65,
+              "precision": 0.35,
+              "recall": 0.30434782608695654,
+              "brier": 0.04680722991954708,
+              "rate": 0.05542168674698795,
+              "misses": 80
+            },
+            "dump": {
+              "events": 127,
+              "alerts": 101,
+              "hits": 35,
+              "false_alarms": 66,
+              "precision": 0.3465346534653465,
+              "recall": 0.2755905511811024,
+              "brier": 0.051640505064767174,
+              "rate": 0.061204819277108434,
+              "misses": 92
+            },
+            "signal": {
+              "calls": 122,
+              "hits": 64,
+              "coverage": 0.05879518072289157,
+              "precision": 0.5245901639344263,
+              "abstentions": 1953
+            },
+            "either": {
+              "events": 237,
+              "alerts": 58,
+              "hits": 47,
+              "false_alarms": 11,
+              "precision": 0.8103448275862069,
+              "recall": 0.19831223628691982,
+              "brier": 0.08100975480762523,
+              "rate": 0.11421686746987952,
+              "misses": 190
+            },
+            "scheduled": 2075,
+            "skipped": 0,
+            "mae_skill": 0.002418151796248269
+          },
+          {
+            "offset_hours": 3,
+            "n": 2075,
+            "accuracy": 0.5002409638554217,
+            "always_up": 0.4939759036144578,
+            "brier": 0.25174176200457,
+            "mae": 448.24784045682617,
+            "no_change_mae": 447.63380240963863,
+            "mape": 0.006378637331446312,
+            "coverage_80": 0.7696385542168674,
+            "pump": {
+              "events": 119,
+              "alerts": 93,
+              "hits": 36,
+              "false_alarms": 57,
+              "precision": 0.3870967741935484,
+              "recall": 0.3025210084033613,
+              "brier": 0.047925044362802253,
+              "rate": 0.057349397590361444,
+              "misses": 83
+            },
+            "dump": {
+              "events": 122,
+              "alerts": 96,
+              "hits": 29,
+              "false_alarms": 67,
+              "precision": 0.3020833333333333,
+              "recall": 0.23770491803278687,
+              "brier": 0.051768925671694985,
+              "rate": 0.05879518072289157,
+              "misses": 93
+            },
+            "signal": {
+              "calls": 133,
+              "hits": 65,
+              "coverage": 0.06409638554216868,
+              "precision": 0.48872180451127817,
+              "abstentions": 1942
+            },
+            "either": {
+              "events": 237,
+              "alerts": 60,
+              "hits": 46,
+              "false_alarms": 14,
+              "precision": 0.7666666666666667,
+              "recall": 0.1940928270042194,
+              "brier": 0.08368803320139259,
+              "rate": 0.11421686746987952,
+              "misses": 191
+            },
+            "scheduled": 2075,
+            "skipped": 0,
+            "mae_skill": -0.0013717419102001749
+          }
+        ]
+      },
+      "24": {
+        "threshold": 0.05,
+        "train_n": 43049,
+        "last_train_outcome": "2025-12-31T23:00:00Z",
+        "spread": {
+          "n": {
+            "defined": 24,
+            "min": 345,
+            "median": 345.0,
+            "max": 346
+          },
+          "accuracy": {
+            "defined": 24,
+            "min": 0.463768115942029,
+            "median": 0.5072463768115942,
+            "max": 0.5333333333333333
+          },
+          "always_up": {
+            "defined": 24,
+            "min": 0.4608695652173913,
+            "median": 0.4927536231884058,
+            "max": 0.5304347826086957
+          },
+          "brier": {
+            "defined": 24,
+            "min": 0.24856363904301237,
+            "median": 0.2502560980917634,
+            "max": 0.25179836246052634
+          },
+          "mae": {
+            "defined": 24,
+            "min": 1161.5902811123055,
+            "median": 1207.712648406072,
+            "max": 1266.4539515708943
+          },
+          "no_change_mae": {
+            "defined": 24,
+            "min": 1160.2353333333335,
+            "median": 1207.119653179191,
+            "max": 1266.7808695652175
+          },
+          "mape": {
+            "defined": 24,
+            "min": 0.016585485404555372,
+            "median": 0.017216466807046454,
+            "max": 0.018218308203362878
+          },
+          "coverage_80": {
+            "defined": 24,
+            "min": 0.7623188405797101,
+            "median": 0.7797101449275362,
+            "max": 0.8028985507246377
+          },
+          "pump": {
+            "events": {
+              "defined": 24,
+              "min": 15,
+              "median": 19.0,
+              "max": 23
+            },
+            "alerts": {
+              "defined": 24,
+              "min": 6,
+              "median": 9.5,
+              "max": 13
+            },
+            "hits": {
+              "defined": 24,
+              "min": 2,
+              "median": 3.0,
+              "max": 6
+            },
+            "false_alarms": {
+              "defined": 24,
+              "min": 4,
+              "median": 6.0,
+              "max": 10
+            },
+            "precision": {
+              "defined": 24,
+              "min": 0.2222222222222222,
+              "median": 0.3333333333333333,
+              "max": 0.5454545454545454
+            },
+            "recall": {
+              "defined": 24,
+              "min": 0.10526315789473684,
+              "median": 0.16666666666666666,
+              "max": 0.2608695652173913
+            },
+            "brier": {
+              "defined": 24,
+              "min": 0.03887117846109075,
+              "median": 0.04808753484291624,
+              "max": 0.05424990865388543
+            },
+            "rate": {
+              "defined": 24,
+              "min": 0.043478260869565216,
+              "median": 0.05507246376811594,
+              "max": 0.06666666666666667
+            },
+            "misses": {
+              "defined": 24,
+              "min": 13,
+              "median": 15.0,
+              "max": 17
+            }
+          },
+          "dump": {
+            "events": {
+              "defined": 24,
+              "min": 17,
+              "median": 21.0,
+              "max": 23
+            },
+            "alerts": {
+              "defined": 24,
+              "min": 5,
+              "median": 9.0,
+              "max": 13
+            },
+            "hits": {
+              "defined": 24,
+              "min": 0,
+              "median": 2.0,
+              "max": 3
+            },
+            "false_alarms": {
+              "defined": 24,
+              "min": 5,
+              "median": 7.0,
+              "max": 10
+            },
+            "precision": {
+              "defined": 24,
+              "min": 0.0,
+              "median": 0.2153846153846154,
+              "max": 0.375
+            },
+            "recall": {
+              "defined": 24,
+              "min": 0.0,
+              "median": 0.10526315789473684,
+              "max": 0.15
+            },
+            "brier": {
+              "defined": 24,
+              "min": 0.04716238940683056,
+              "median": 0.05422716927531067,
+              "max": 0.06036835636188612
+            },
+            "rate": {
+              "defined": 24,
+              "min": 0.04927536231884058,
+              "median": 0.06086956521739131,
+              "max": 0.06666666666666667
+            },
+            "misses": {
+              "defined": 24,
+              "min": 16,
+              "median": 19.0,
+              "max": 22
+            }
+          },
+          "signal": {
+            "calls": {
+              "defined": 24,
+              "min": 0,
+              "median": 0.0,
+              "max": 0
+            },
+            "hits": {
+              "defined": 24,
+              "min": 0,
+              "median": 0.0,
+              "max": 0
+            },
+            "coverage": {
+              "defined": 24,
+              "min": 0.0,
+              "median": 0.0,
+              "max": 0.0
+            },
+            "precision": {
+              "defined": 0,
+              "min": null,
+              "median": null,
+              "max": null
+            },
+            "abstentions": {
+              "defined": 24,
+              "min": 345,
+              "median": 345.0,
+              "max": 346
+            }
+          },
+          "either": {
+            "events": {
+              "defined": 24,
+              "min": 34,
+              "median": 39.0,
+              "max": 43
+            },
+            "alerts": {
+              "defined": 24,
+              "min": 2,
+              "median": 4.5,
+              "max": 8
+            },
+            "hits": {
+              "defined": 24,
+              "min": 1,
+              "median": 3.0,
+              "max": 5
+            },
+            "false_alarms": {
+              "defined": 24,
+              "min": 0,
+              "median": 1.5,
+              "max": 3
+            },
+            "precision": {
+              "defined": 24,
+              "min": 0.5,
+              "median": 0.6458333333333333,
+              "max": 1.0
+            },
+            "recall": {
+              "defined": 24,
+              "min": 0.02564102564102564,
+              "median": 0.07596153846153847,
+              "max": 0.12195121951219512
+            },
+            "brier": {
+              "defined": 24,
+              "min": 0.08035559841117364,
+              "median": 0.09015352162355572,
+              "max": 0.09722932679804329
+            },
+            "rate": {
+              "defined": 24,
+              "min": 0.09855072463768116,
+              "median": 0.11304347826086956,
+              "max": 0.1246376811594203
+            },
+            "misses": {
+              "defined": 24,
+              "min": 31,
+              "median": 36.5,
+              "max": 39
+            }
+          },
+          "scheduled": {
+            "defined": 24,
+            "min": 345,
+            "median": 345.0,
+            "max": 346
+          },
+          "skipped": {
+            "defined": 24,
+            "min": 0,
+            "median": 0.0,
+            "max": 0
+          },
+          "mae_skill": {
+            "defined": 24,
+            "min": -0.0019607879835239483,
+            "median": 0.0005135385895396749,
+            "max": 0.005063627597594933
+          }
+        },
+        "pooled": {
+          "overlapping": true,
+          "n": 8281,
+          "accuracy": 0.5062190556696051,
+          "always_up": 0.4937809443303949,
+          "brier": 0.25019790850346396,
+          "mae": 1210.4969533731105,
+          "no_change_mae": 1211.2438232097572,
+          "mape": 0.017285430888323235,
+          "coverage_80": 0.7815481222074628,
+          "pump": {
+            "events": 447,
+            "alerts": 230,
+            "hits": 79,
+            "false_alarms": 151,
+            "precision": 0.34347826086956523,
+            "recall": 0.1767337807606264,
+            "brier": 0.04732893812023279,
+            "rate": 0.05397898804492211,
+            "misses": 368
+          },
+          "dump": {
+            "events": 498,
+            "alerts": 218,
+            "hits": 46,
+            "false_alarms": 172,
+            "precision": 0.21100917431192662,
+            "recall": 0.09236947791164658,
+            "brier": 0.054777458367855386,
+            "rate": 0.06013766453326893,
+            "misses": 452
+          },
+          "signal": {
+            "calls": 0,
+            "hits": 0,
+            "coverage": 0.0,
+            "precision": null,
+            "abstentions": 8281
+          },
+          "either": {
+            "events": 937,
+            "alerts": 108,
+            "hits": 68,
+            "false_alarms": 40,
+            "precision": 0.6296296296296297,
+            "recall": 0.07257203842049093,
+            "brier": 0.08983432008315069,
+            "rate": 0.1131505856780582,
+            "misses": 869
+          },
+          "scheduled": 8281,
+          "skipped": 0,
+          "mae_skill": 0.0006166139486826205
+        },
+        "offsets": [
+          {
+            "offset_hours": 0,
+            "n": 346,
+            "accuracy": 0.5144508670520231,
+            "always_up": 0.48265895953757226,
+            "brier": 0.25179836246052634,
+            "mae": 1207.4841049965269,
+            "no_change_mae": 1206.9793063583813,
+            "mape": 0.01723598805780853,
+            "coverage_80": 0.7687861271676301,
+            "pump": {
+              "events": 20,
+              "alerts": 10,
+              "hits": 4,
+              "false_alarms": 6,
+              "precision": 0.4,
+              "recall": 0.2,
+              "brier": 0.04903691694794668,
+              "rate": 0.057803468208092484,
+              "misses": 16
+            },
+            "dump": {
+              "events": 19,
+              "alerts": 12,
+              "hits": 2,
+              "false_alarms": 10,
+              "precision": 0.16666666666666666,
+              "recall": 0.10526315789473684,
+              "brier": 0.05154108448502241,
+              "rate": 0.05491329479768786,
+              "misses": 17
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 346
+            },
+            "either": {
+              "events": 39,
+              "alerts": 7,
+              "hits": 4,
+              "false_alarms": 3,
+              "precision": 0.5714285714285714,
+              "recall": 0.10256410256410256,
+              "brier": 0.08799428850879677,
+              "rate": 0.11271676300578035,
+              "misses": 35
+            },
+            "scheduled": 346,
+            "skipped": 0,
+            "mae_skill": -0.0004182330512927379
+          },
+          {
+            "offset_hours": 1,
+            "n": 345,
+            "accuracy": 0.527536231884058,
+            "always_up": 0.4927536231884058,
+            "brier": 0.2503309867929417,
+            "mae": 1200.6934388227053,
+            "no_change_mae": 1201.3164637681161,
+            "mape": 0.017107955445782756,
+            "coverage_80": 0.7913043478260869,
+            "pump": {
+              "events": 21,
+              "alerts": 9,
+              "hits": 4,
+              "false_alarms": 5,
+              "precision": 0.4444444444444444,
+              "recall": 0.19047619047619047,
+              "brier": 0.05177638629722281,
+              "rate": 0.06086956521739131,
+              "misses": 17
+            },
+            "dump": {
+              "events": 19,
+              "alerts": 10,
+              "hits": 2,
+              "false_alarms": 8,
+              "precision": 0.2,
+              "recall": 0.10526315789473684,
+              "brier": 0.05152005640903888,
+              "rate": 0.05507246376811594,
+              "misses": 17
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 40,
+              "alerts": 5,
+              "hits": 4,
+              "false_alarms": 1,
+              "precision": 0.8,
+              "recall": 0.1,
+              "brier": 0.09012375483111178,
+              "rate": 0.11594202898550725,
+              "misses": 36
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0005186185024523837
+          },
+          {
+            "offset_hours": 2,
+            "n": 345,
+            "accuracy": 0.518840579710145,
+            "always_up": 0.5043478260869565,
+            "brier": 0.25027081497263776,
+            "mae": 1165.8582272008305,
+            "no_change_mae": 1168.9173333333335,
+            "mape": 0.0165934896533067,
+            "coverage_80": 0.7884057971014493,
+            "pump": {
+              "events": 20,
+              "alerts": 11,
+              "hits": 5,
+              "false_alarms": 6,
+              "precision": 0.45454545454545453,
+              "recall": 0.25,
+              "brier": 0.05025205750024151,
+              "rate": 0.057971014492753624,
+              "misses": 15
+            },
+            "dump": {
+              "events": 19,
+              "alerts": 9,
+              "hits": 1,
+              "false_alarms": 8,
+              "precision": 0.1111111111111111,
+              "recall": 0.05263157894736842,
+              "brier": 0.05216943358232971,
+              "rate": 0.05507246376811594,
+              "misses": 18
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 39,
+              "alerts": 5,
+              "hits": 3,
+              "false_alarms": 2,
+              "precision": 0.6,
+              "recall": 0.07692307692307693,
+              "brier": 0.09119262704988423,
+              "rate": 0.11304347826086956,
+              "misses": 36
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.002617042322214158
+          },
+          {
+            "offset_hours": 3,
+            "n": 345,
+            "accuracy": 0.5159420289855072,
+            "always_up": 0.4782608695652174,
+            "brier": 0.25033515162630143,
+            "mae": 1173.0507991386214,
+            "no_change_mae": 1172.5815072463765,
+            "mape": 0.016652200442690675,
+            "coverage_80": 0.7739130434782608,
+            "pump": {
+              "events": 19,
+              "alerts": 8,
+              "hits": 3,
+              "false_alarms": 5,
+              "precision": 0.375,
+              "recall": 0.15789473684210525,
+              "brier": 0.048974282483119636,
+              "rate": 0.05507246376811594,
+              "misses": 16
+            },
+            "dump": {
+              "events": 20,
+              "alerts": 9,
+              "hits": 1,
+              "false_alarms": 8,
+              "precision": 0.1111111111111111,
+              "recall": 0.05,
+              "brier": 0.054121643261631845,
+              "rate": 0.057971014492753624,
+              "misses": 19
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 39,
+              "alerts": 4,
+              "hits": 2,
+              "false_alarms": 2,
+              "precision": 0.5,
+              "recall": 0.05128205128205128,
+              "brier": 0.09233788136684112,
+              "rate": 0.11304347826086956,
+              "misses": 37
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": -0.0004002211269278355
+          },
+          {
+            "offset_hours": 4,
+            "n": 345,
+            "accuracy": 0.5333333333333333,
+            "always_up": 0.4956521739130435,
+            "brier": 0.24898015300453596,
+            "mae": 1169.1868850534981,
+            "no_change_mae": 1170.6577101449273,
+            "mape": 0.01664078011350417,
+            "coverage_80": 0.7768115942028986,
+            "pump": {
+              "events": 20,
+              "alerts": 9,
+              "hits": 3,
+              "false_alarms": 6,
+              "precision": 0.3333333333333333,
+              "recall": 0.15,
+              "brier": 0.05204087003999159,
+              "rate": 0.057971014492753624,
+              "misses": 17
+            },
+            "dump": {
+              "events": 21,
+              "alerts": 7,
+              "hits": 2,
+              "false_alarms": 5,
+              "precision": 0.2857142857142857,
+              "recall": 0.09523809523809523,
+              "brier": 0.054539817066726136,
+              "rate": 0.06086956521739131,
+              "misses": 19
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 41,
+              "alerts": 3,
+              "hits": 2,
+              "false_alarms": 1,
+              "precision": 0.6666666666666666,
+              "recall": 0.04878048780487805,
+              "brier": 0.09367572485024533,
+              "rate": 0.11884057971014493,
+              "misses": 39
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0012564091780910003
+          },
+          {
+            "offset_hours": 5,
+            "n": 345,
+            "accuracy": 0.4782608695652174,
+            "always_up": 0.47246376811594204,
+            "brier": 0.24998254613734222,
+            "mae": 1185.1337002407533,
+            "no_change_mae": 1186.1442318840582,
+            "mape": 0.016867392528075918,
+            "coverage_80": 0.7797101449275362,
+            "pump": {
+              "events": 18,
+              "alerts": 8,
+              "hits": 3,
+              "false_alarms": 5,
+              "precision": 0.375,
+              "recall": 0.16666666666666666,
+              "brier": 0.04720330777712757,
+              "rate": 0.05217391304347826,
+              "misses": 15
+            },
+            "dump": {
+              "events": 19,
+              "alerts": 7,
+              "hits": 1,
+              "false_alarms": 6,
+              "precision": 0.14285714285714285,
+              "recall": 0.05263157894736842,
+              "brier": 0.050262737128838886,
+              "rate": 0.05507246376811594,
+              "misses": 18
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 37,
+              "alerts": 3,
+              "hits": 2,
+              "false_alarms": 1,
+              "precision": 0.6666666666666666,
+              "recall": 0.05405405405405406,
+              "brier": 0.08702179912046357,
+              "rate": 0.1072463768115942,
+              "misses": 35
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0008519466824871147
+          },
+          {
+            "offset_hours": 6,
+            "n": 345,
+            "accuracy": 0.5217391304347826,
+            "always_up": 0.4811594202898551,
+            "brier": 0.25042214443645155,
+            "mae": 1161.5902811123055,
+            "no_change_mae": 1160.2353333333335,
+            "mape": 0.016585485404555372,
+            "coverage_80": 0.7797101449275362,
+            "pump": {
+              "events": 19,
+              "alerts": 8,
+              "hits": 4,
+              "false_alarms": 4,
+              "precision": 0.5,
+              "recall": 0.21052631578947367,
+              "brier": 0.04820679086041439,
+              "rate": 0.05507246376811594,
+              "misses": 15
+            },
+            "dump": {
+              "events": 20,
+              "alerts": 6,
+              "hits": 0,
+              "false_alarms": 6,
+              "precision": 0.0,
+              "recall": 0.0,
+              "brier": 0.052408768448417055,
+              "rate": 0.057971014492753624,
+              "misses": 20
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 39,
+              "alerts": 3,
+              "hits": 2,
+              "false_alarms": 1,
+              "precision": 0.6666666666666666,
+              "recall": 0.05128205128205128,
+              "brier": 0.08764340487450144,
+              "rate": 0.11304347826086956,
+              "misses": 37
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": -0.001167821510037248
+          },
+          {
+            "offset_hours": 7,
+            "n": 345,
+            "accuracy": 0.5043478260869565,
+            "always_up": 0.48985507246376814,
+            "brier": 0.2503643843951529,
+            "mae": 1193.1370881304717,
+            "no_change_mae": 1192.8231594202894,
+            "mape": 0.01699823290727711,
+            "coverage_80": 0.7855072463768116,
+            "pump": {
+              "events": 19,
+              "alerts": 6,
+              "hits": 2,
+              "false_alarms": 4,
+              "precision": 0.3333333333333333,
+              "recall": 0.10526315789473684,
+              "brier": 0.049085783136620514,
+              "rate": 0.05507246376811594,
+              "misses": 17
+            },
+            "dump": {
+              "events": 20,
+              "alerts": 6,
+              "hits": 1,
+              "false_alarms": 5,
+              "precision": 0.16666666666666666,
+              "recall": 0.05,
+              "brier": 0.05257571403796605,
+              "rate": 0.057971014492753624,
+              "misses": 19
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 39,
+              "alerts": 3,
+              "hits": 2,
+              "false_alarms": 1,
+              "precision": 0.6666666666666666,
+              "recall": 0.05128205128205128,
+              "brier": 0.09010836605778923,
+              "rate": 0.11304347826086956,
+              "misses": 37
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": -0.0002631812668147937
+          },
+          {
+            "offset_hours": 8,
+            "n": 345,
+            "accuracy": 0.5072463768115942,
+            "always_up": 0.4985507246376812,
+            "brier": 0.25028137467578787,
+            "mae": 1162.9743668709027,
+            "no_change_mae": 1164.1425217391306,
+            "mape": 0.016598331297674,
+            "coverage_80": 0.8028985507246377,
+            "pump": {
+              "events": 18,
+              "alerts": 7,
+              "hits": 3,
+              "false_alarms": 4,
+              "precision": 0.42857142857142855,
+              "recall": 0.16666666666666666,
+              "brier": 0.046498112694269726,
+              "rate": 0.05217391304347826,
+              "misses": 15
+            },
+            "dump": {
+              "events": 22,
+              "alerts": 5,
+              "hits": 0,
+              "false_alarms": 5,
+              "precision": 0.0,
+              "recall": 0.0,
+              "brier": 0.05785779848205638,
+              "rate": 0.06376811594202898,
+              "misses": 22
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 40,
+              "alerts": 3,
+              "hits": 2,
+              "false_alarms": 1,
+              "precision": 0.6666666666666666,
+              "recall": 0.05,
+              "brier": 0.09227483966312837,
+              "rate": 0.11594202898550725,
+              "misses": 38
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.001003446611058223
+          },
+          {
+            "offset_hours": 9,
+            "n": 345,
+            "accuracy": 0.4956521739130435,
+            "always_up": 0.4608695652173913,
+            "brier": 0.251040789390742,
+            "mae": 1207.9411918156172,
+            "no_change_mae": 1207.2600000000004,
+            "mape": 0.017196945556284378,
+            "coverage_80": 0.7942028985507247,
+            "pump": {
+              "events": 15,
+              "alerts": 9,
+              "hits": 2,
+              "false_alarms": 7,
+              "precision": 0.2222222222222222,
+              "recall": 0.13333333333333333,
+              "brier": 0.03887117846109075,
+              "rate": 0.043478260869565216,
+              "misses": 13
+            },
+            "dump": {
+              "events": 23,
+              "alerts": 8,
+              "hits": 1,
+              "false_alarms": 7,
+              "precision": 0.125,
+              "recall": 0.043478260869565216,
+              "brier": 0.05918679756127561,
+              "rate": 0.06666666666666667,
+              "misses": 22
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 38,
+              "alerts": 2,
+              "hits": 2,
+              "false_alarms": 0,
+              "precision": 1.0,
+              "recall": 0.05263157894736842,
+              "brier": 0.08575045735819464,
+              "rate": 0.11014492753623188,
+              "misses": 36
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": -0.000564246157096937
+          },
+          {
+            "offset_hours": 10,
+            "n": 345,
+            "accuracy": 0.5072463768115942,
+            "always_up": 0.48985507246376814,
+            "brier": 0.24990550324644556,
+            "mae": 1201.9134643321968,
+            "no_change_mae": 1202.5248985507249,
+            "mape": 0.017042140197200264,
+            "coverage_80": 0.7710144927536232,
+            "pump": {
+              "events": 16,
+              "alerts": 10,
+              "hits": 3,
+              "false_alarms": 7,
+              "precision": 0.3,
+              "recall": 0.1875,
+              "brier": 0.041684424494455315,
+              "rate": 0.0463768115942029,
+              "misses": 13
+            },
+            "dump": {
+              "events": 23,
+              "alerts": 9,
+              "hits": 1,
+              "false_alarms": 8,
+              "precision": 0.1111111111111111,
+              "recall": 0.043478260869565216,
+              "brier": 0.06036835636188612,
+              "rate": 0.06666666666666667,
+              "misses": 22
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 39,
+              "alerts": 2,
+              "hits": 1,
+              "false_alarms": 1,
+              "precision": 0.5,
+              "recall": 0.02564102564102564,
+              "brier": 0.09018328841599968,
+              "rate": 0.11304347826086956,
+              "misses": 38
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0005084586766269661
+          },
+          {
+            "offset_hours": 11,
+            "n": 345,
+            "accuracy": 0.4985507246376812,
+            "always_up": 0.4956521739130435,
+            "brier": 0.2494719441576371,
+            "mae": 1197.9754226752607,
+            "no_change_mae": 1199.891072463768,
+            "mape": 0.017060331835291535,
+            "coverage_80": 0.7884057971014493,
+            "pump": {
+              "events": 16,
+              "alerts": 8,
+              "hits": 2,
+              "false_alarms": 6,
+              "precision": 0.25,
+              "recall": 0.125,
+              "brier": 0.04164767925409221,
+              "rate": 0.0463768115942029,
+              "misses": 14
+            },
+            "dump": {
+              "events": 22,
+              "alerts": 10,
+              "hits": 3,
+              "false_alarms": 7,
+              "precision": 0.3,
+              "recall": 0.13636363636363635,
+              "brier": 0.05778565531700485,
+              "rate": 0.06376811594202898,
+              "misses": 19
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 38,
+              "alerts": 2,
+              "hits": 1,
+              "false_alarms": 1,
+              "precision": 0.5,
+              "recall": 0.02631578947368421,
+              "brier": 0.08786658134070226,
+              "rate": 0.11014492753623188,
+              "misses": 37
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0015965197445581003
+          },
+          {
+            "offset_hours": 12,
+            "n": 345,
+            "accuracy": 0.463768115942029,
+            "always_up": 0.48695652173913045,
+            "brier": 0.25124746497923633,
+            "mae": 1205.6541595167303,
+            "no_change_mae": 1203.2947536231886,
+            "mape": 0.017189828296525936,
+            "coverage_80": 0.7623188405797101,
+            "pump": {
+              "events": 18,
+              "alerts": 7,
+              "hits": 2,
+              "false_alarms": 5,
+              "precision": 0.2857142857142857,
+              "recall": 0.1111111111111111,
+              "brier": 0.0466208447738109,
+              "rate": 0.05217391304347826,
+              "misses": 16
+            },
+            "dump": {
+              "events": 19,
+              "alerts": 8,
+              "hits": 2,
+              "false_alarms": 6,
+              "precision": 0.25,
+              "recall": 0.10526315789473684,
+              "brier": 0.050864164374349694,
+              "rate": 0.05507246376811594,
+              "misses": 17
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 37,
+              "alerts": 2,
+              "hits": 1,
+              "false_alarms": 1,
+              "precision": 0.5,
+              "recall": 0.02702702702702703,
+              "brier": 0.08663301845127305,
+              "rate": 0.1072463768115942,
+              "misses": 36
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": -0.0019607879835239483
+          },
+          {
+            "offset_hours": 13,
+            "n": 345,
+            "accuracy": 0.4956521739130435,
+            "always_up": 0.48985507246376814,
+            "brier": 0.2503029846041523,
+            "mae": 1232.0977276084343,
+            "no_change_mae": 1233.41284057971,
+            "mape": 0.01779864475526713,
+            "coverage_80": 0.7797101449275362,
+            "pump": {
+              "events": 17,
+              "alerts": 8,
+              "hits": 2,
+              "false_alarms": 6,
+              "precision": 0.25,
+              "recall": 0.11764705882352941,
+              "brier": 0.04480962575390895,
+              "rate": 0.04927536231884058,
+              "misses": 15
+            },
+            "dump": {
+              "events": 17,
+              "alerts": 8,
+              "hits": 1,
+              "false_alarms": 7,
+              "precision": 0.125,
+              "recall": 0.058823529411764705,
+              "brier": 0.04716238940683056,
+              "rate": 0.04927536231884058,
+              "misses": 16
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 34,
+              "alerts": 5,
+              "hits": 3,
+              "false_alarms": 2,
+              "precision": 0.6,
+              "recall": 0.08823529411764706,
+              "brier": 0.08513405140422257,
+              "rate": 0.09855072463768116,
+              "misses": 31
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.001066239079088649
+          },
+          {
+            "offset_hours": 14,
+            "n": 345,
+            "accuracy": 0.5217391304347826,
+            "always_up": 0.5072463768115942,
+            "brier": 0.24950937743811905,
+            "mae": 1235.8318234468393,
+            "no_change_mae": 1237.1515072463765,
+            "mape": 0.017798589728787378,
+            "coverage_80": 0.7768115942028986,
+            "pump": {
+              "events": 16,
+              "alerts": 8,
+              "hits": 2,
+              "false_alarms": 6,
+              "precision": 0.25,
+              "recall": 0.125,
+              "brier": 0.04058151126650176,
+              "rate": 0.0463768115942029,
+              "misses": 14
+            },
+            "dump": {
+              "events": 18,
+              "alerts": 8,
+              "hits": 1,
+              "false_alarms": 7,
+              "precision": 0.125,
+              "recall": 0.05555555555555555,
+              "brier": 0.049047823144319165,
+              "rate": 0.05217391304347826,
+              "misses": 17
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 34,
+              "alerts": 4,
+              "hits": 2,
+              "false_alarms": 2,
+              "precision": 0.5,
+              "recall": 0.058823529411764705,
+              "brier": 0.08035559841117364,
+              "rate": 0.09855072463768116,
+              "misses": 32
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.001066711548106558
+          },
+          {
+            "offset_hours": 15,
+            "n": 345,
+            "accuracy": 0.5217391304347826,
+            "always_up": 0.4753623188405797,
+            "brier": 0.2497604281572921,
+            "mae": 1231.9882443228244,
+            "no_change_mae": 1231.9626376811598,
+            "mape": 0.01772895622444354,
+            "coverage_80": 0.7884057971014493,
+            "pump": {
+              "events": 19,
+              "alerts": 10,
+              "hits": 3,
+              "false_alarms": 7,
+              "precision": 0.3,
+              "recall": 0.15789473684210525,
+              "brier": 0.04796827882541808,
+              "rate": 0.05507246376811594,
+              "misses": 16
+            },
+            "dump": {
+              "events": 21,
+              "alerts": 9,
+              "hits": 3,
+              "false_alarms": 6,
+              "precision": 0.3333333333333333,
+              "recall": 0.14285714285714285,
+              "brier": 0.05335773357175241,
+              "rate": 0.06086956521739131,
+              "misses": 18
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 40,
+              "alerts": 4,
+              "hits": 3,
+              "false_alarms": 1,
+              "precision": 0.75,
+              "recall": 0.075,
+              "brier": 0.08623132145018017,
+              "rate": 0.11594202898550725,
+              "misses": 37
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": -2.0785242085485933e-05
+          },
+          {
+            "offset_hours": 16,
+            "n": 345,
+            "accuracy": 0.4782608695652174,
+            "always_up": 0.5072463768115942,
+            "brier": 0.25024138121088907,
+            "mae": 1266.4539515708943,
+            "no_change_mae": 1266.7808695652175,
+            "mape": 0.018218308203362878,
+            "coverage_80": 0.7913043478260869,
+            "pump": {
+              "events": 18,
+              "alerts": 11,
+              "hits": 3,
+              "false_alarms": 8,
+              "precision": 0.2727272727272727,
+              "recall": 0.16666666666666666,
+              "brier": 0.046980439292084696,
+              "rate": 0.05217391304347826,
+              "misses": 15
+            },
+            "dump": {
+              "events": 23,
+              "alerts": 11,
+              "hits": 3,
+              "false_alarms": 8,
+              "precision": 0.2727272727272727,
+              "recall": 0.13043478260869565,
+              "brier": 0.05915411681421026,
+              "rate": 0.06666666666666667,
+              "misses": 20
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 41,
+              "alerts": 5,
+              "hits": 4,
+              "false_alarms": 1,
+              "precision": 0.8,
+              "recall": 0.0975609756097561,
+              "brier": 0.09272965747968975,
+              "rate": 0.11884057971014493,
+              "misses": 37
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0002580698857848063
+          },
+          {
+            "offset_hours": 17,
+            "n": 345,
+            "accuracy": 0.48405797101449277,
+            "always_up": 0.4927536231884058,
+            "brier": 0.2514934641624799,
+            "mae": 1257.0325789098679,
+            "no_change_mae": 1255.17231884058,
+            "mape": 0.01794515186762581,
+            "coverage_80": 0.7739130434782608,
+            "pump": {
+              "events": 19,
+              "alerts": 13,
+              "hits": 3,
+              "false_alarms": 10,
+              "precision": 0.23076923076923078,
+              "recall": 0.15789473684210525,
+              "brier": 0.04980941176873565,
+              "rate": 0.05507246376811594,
+              "misses": 16
+            },
+            "dump": {
+              "events": 20,
+              "alerts": 13,
+              "hits": 3,
+              "false_alarms": 10,
+              "precision": 0.23076923076923078,
+              "recall": 0.15,
+              "brier": 0.052796830784027825,
+              "rate": 0.057971014492753624,
+              "misses": 17
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 39,
+              "alerts": 7,
+              "hits": 4,
+              "false_alarms": 3,
+              "precision": 0.5714285714285714,
+              "recall": 0.10256410256410256,
+              "brier": 0.09063940355457262,
+              "rate": 0.11304347826086956,
+              "misses": 35
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": -0.0014820754420448168
+          },
+          {
+            "offset_hours": 18,
+            "n": 345,
+            "accuracy": 0.4811594202898551,
+            "always_up": 0.5072463768115942,
+            "brier": 0.2512740541904354,
+            "mae": 1247.7394640824066,
+            "no_change_mae": 1245.9823768115943,
+            "mape": 0.01773549589477063,
+            "coverage_80": 0.7710144927536232,
+            "pump": {
+              "events": 20,
+              "alerts": 12,
+              "hits": 4,
+              "false_alarms": 8,
+              "precision": 0.3333333333333333,
+              "recall": 0.2,
+              "brier": 0.05128106678925652,
+              "rate": 0.057971014492753624,
+              "misses": 16
+            },
+            "dump": {
+              "events": 22,
+              "alerts": 8,
+              "hits": 3,
+              "false_alarms": 5,
+              "precision": 0.375,
+              "recall": 0.13636363636363635,
+              "brier": 0.057530418247819695,
+              "rate": 0.06376811594202898,
+              "misses": 19
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 41,
+              "alerts": 7,
+              "hits": 4,
+              "false_alarms": 3,
+              "precision": 0.5714285714285714,
+              "recall": 0.0975609756097561,
+              "brier": 0.09573535458231143,
+              "rate": 0.11884057971014493,
+              "misses": 37
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": -0.0014102023459661162
+          },
+          {
+            "offset_hours": 19,
+            "n": 345,
+            "accuracy": 0.5072463768115942,
+            "always_up": 0.5304347826086957,
+            "brier": 0.25003645714801814,
+            "mae": 1243.3177754255935,
+            "no_change_mae": 1243.927739130435,
+            "mape": 0.017775093499253578,
+            "coverage_80": 0.7884057971014493,
+            "pump": {
+              "events": 23,
+              "alerts": 11,
+              "hits": 6,
+              "false_alarms": 5,
+              "precision": 0.5454545454545454,
+              "recall": 0.2608695652173913,
+              "brier": 0.05424990865388543,
+              "rate": 0.06666666666666667,
+              "misses": 17
+            },
+            "dump": {
+              "events": 22,
+              "alerts": 9,
+              "hits": 3,
+              "false_alarms": 6,
+              "precision": 0.3333333333333333,
+              "recall": 0.13636363636363635,
+              "brier": 0.058241886877684626,
+              "rate": 0.06376811594202898,
+              "misses": 19
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 43,
+              "alerts": 6,
+              "hits": 4,
+              "false_alarms": 2,
+              "precision": 0.6666666666666666,
+              "recall": 0.09302325581395349,
+              "brier": 0.09555274334263017,
+              "rate": 0.1246376811594203,
+              "misses": 39
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0004903530049645832
+          },
+          {
+            "offset_hours": 20,
+            "n": 345,
+            "accuracy": 0.5014492753623189,
+            "always_up": 0.5159420289855072,
+            "brier": 0.25016861917643807,
+            "mae": 1222.0124330544545,
+            "no_change_mae": 1223.904144927536,
+            "mape": 0.017480588391318348,
+            "coverage_80": 0.7942028985507247,
+            "pump": {
+              "events": 20,
+              "alerts": 12,
+              "hits": 5,
+              "false_alarms": 7,
+              "precision": 0.4166666666666667,
+              "recall": 0.25,
+              "brier": 0.049235846230771534,
+              "rate": 0.057971014492753624,
+              "misses": 15
+            },
+            "dump": {
+              "events": 22,
+              "alerts": 12,
+              "hits": 3,
+              "false_alarms": 9,
+              "precision": 0.25,
+              "recall": 0.13636363636363635,
+              "brier": 0.058356266109805904,
+              "rate": 0.06376811594202898,
+              "misses": 19
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 40,
+              "alerts": 6,
+              "hits": 4,
+              "false_alarms": 2,
+              "precision": 0.6666666666666666,
+              "recall": 0.1,
+              "brier": 0.09447920887107517,
+              "rate": 0.11594202898550725,
+              "misses": 36
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0015456372796199824
+          },
+          {
+            "offset_hours": 21,
+            "n": 345,
+            "accuracy": 0.527536231884058,
+            "always_up": 0.48985507246376814,
+            "brier": 0.24856363904301237,
+            "mae": 1213.3277512617897,
+            "no_change_mae": 1218.2052463768118,
+            "mape": 0.01737989308314509,
+            "coverage_80": 0.7942028985507247,
+            "pump": {
+              "events": 19,
+              "alerts": 12,
+              "hits": 4,
+              "false_alarms": 8,
+              "precision": 0.3333333333333333,
+              "recall": 0.21052631578947367,
+              "brier": 0.047341882945658637,
+              "rate": 0.05507246376811594,
+              "misses": 15
+            },
+            "dump": {
+              "events": 23,
+              "alerts": 12,
+              "hits": 3,
+              "false_alarms": 9,
+              "precision": 0.25,
+              "recall": 0.13043478260869565,
+              "brier": 0.05941572281022498,
+              "rate": 0.06666666666666667,
+              "misses": 20
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 41,
+              "alerts": 8,
+              "hits": 5,
+              "false_alarms": 3,
+              "precision": 0.625,
+              "recall": 0.12195121951219512,
+              "brier": 0.09271830600198135,
+              "rate": 0.11884057971014493,
+              "misses": 36
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.004003836898198276
+          },
+          {
+            "offset_hours": 22,
+            "n": 345,
+            "accuracy": 0.5246376811594203,
+            "always_up": 0.5101449275362319,
+            "brier": 0.25007489189680415,
+            "mae": 1238.7597127185427,
+            "no_change_mae": 1239.5511884057973,
+            "mape": 0.017631257976274385,
+            "coverage_80": 0.7681159420289855,
+            "pump": {
+              "events": 16,
+              "alerts": 12,
+              "hits": 3,
+              "false_alarms": 9,
+              "precision": 0.25,
+              "recall": 0.1875,
+              "brier": 0.03999771739186273,
+              "rate": 0.0463768115942029,
+              "misses": 13
+            },
+            "dump": {
+              "events": 21,
+              "alerts": 11,
+              "hits": 3,
+              "false_alarms": 8,
+              "precision": 0.2727272727272727,
+              "recall": 0.14285714285714285,
+              "brier": 0.05433269528898949,
+              "rate": 0.06086956521739131,
+              "misses": 18
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 36,
+              "alerts": 6,
+              "hits": 3,
+              "false_alarms": 3,
+              "precision": 0.5,
+              "recall": 0.08333333333333333,
+              "brier": 0.08241801163565825,
+              "rate": 0.10434782608695652,
+              "misses": 33
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0006385179528346496
+          },
+          {
+            "offset_hours": 23,
+            "n": 345,
+            "accuracy": 0.518840579710145,
+            "always_up": 0.4956521739130435,
+            "brier": 0.24888824778277926,
+            "mae": 1230.78102154043,
+            "no_change_mae": 1237.044956521739,
+            "mape": 0.017589403272083776,
+            "coverage_80": 0.7681159420289855,
+            "pump": {
+              "events": 21,
+              "alerts": 11,
+              "hits": 4,
+              "false_alarms": 7,
+              "precision": 0.36363636363636365,
+              "recall": 0.19047619047619047,
+              "brier": 0.05173524058383045,
+              "rate": 0.06086956521739131,
+              "misses": 17
+            },
+            "dump": {
+              "events": 23,
+              "alerts": 11,
+              "hits": 3,
+              "false_alarms": 8,
+              "precision": 0.2727272727272727,
+              "recall": 0.13043478260869565,
+              "brier": 0.06007047205018396,
+              "rate": 0.06666666666666667,
+              "misses": 20
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 43,
+              "alerts": 6,
+              "hits": 4,
+              "false_alarms": 2,
+              "precision": 0.6666666666666666,
+              "recall": 0.09302325581395349,
+              "brier": 0.09722932679804329,
+              "rate": 0.1246376811594203,
+              "misses": 39
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.005063627597594933
+          }
+        ]
+      }
+    },
+    "market": {
+      "1": {
+        "threshold": 0.01,
+        "train_n": 43253,
+        "last_train_outcome": "2025-12-31T23:00:00Z",
+        "spread": {
+          "n": {
+            "defined": 1,
+            "min": 8304,
+            "median": 8304,
+            "max": 8304
+          },
+          "accuracy": {
+            "defined": 1,
+            "min": 0.5108381502890174,
+            "median": 0.5108381502890174,
+            "max": 0.5108381502890174
+          },
+          "always_up": {
+            "defined": 1,
+            "min": 0.496868978805395,
+            "median": 0.496868978805395,
+            "max": 0.496868978805395
+          },
+          "brier": {
+            "defined": 1,
+            "min": 0.25129693189490926,
+            "median": 0.25129693189490926,
+            "max": 0.25129693189490926
+          },
+          "mae": {
+            "defined": 1,
+            "min": 0.3980341844283608,
+            "median": 0.3980341844283608,
+            "max": 0.3980341844283608
+          },
+          "no_change_mae": {
+            "defined": 1,
+            "min": 0.3971051420887196,
+            "median": 0.3971051420887196,
+            "max": 0.3971051420887196
+          },
+          "mape": {
+            "defined": 1,
+            "min": 0.003984012717165251,
+            "median": 0.003984012717165251,
+            "max": 0.003984012717165251
+          },
+          "coverage_80": {
+            "defined": 1,
+            "min": 0.7953998073217726,
+            "median": 0.7953998073217726,
+            "max": 0.7953998073217726
+          },
+          "pump": {
+            "events": {
+              "defined": 1,
+              "min": 323,
+              "median": 323,
+              "max": 323
+            },
+            "alerts": {
+              "defined": 1,
+              "min": 93,
+              "median": 93,
+              "max": 93
+            },
+            "hits": {
+              "defined": 1,
+              "min": 25,
+              "median": 25,
+              "max": 25
+            },
+            "false_alarms": {
+              "defined": 1,
+              "min": 68,
+              "median": 68,
+              "max": 68
+            },
+            "precision": {
+              "defined": 1,
+              "min": 0.26881720430107525,
+              "median": 0.26881720430107525,
+              "max": 0.26881720430107525
+            },
+            "recall": {
+              "defined": 1,
+              "min": 0.07739938080495357,
+              "median": 0.07739938080495357,
+              "max": 0.07739938080495357
+            },
+            "brier": {
+              "defined": 1,
+              "min": 0.035697539280160666,
+              "median": 0.035697539280160666,
+              "max": 0.035697539280160666
+            },
+            "rate": {
+              "defined": 1,
+              "min": 0.038896917148362235,
+              "median": 0.038896917148362235,
+              "max": 0.038896917148362235
+            },
+            "misses": {
+              "defined": 1,
+              "min": 298,
+              "median": 298,
+              "max": 298
+            }
+          },
+          "dump": {
+            "events": {
+              "defined": 1,
+              "min": 331,
+              "median": 331,
+              "max": 331
+            },
+            "alerts": {
+              "defined": 1,
+              "min": 73,
+              "median": 73,
+              "max": 73
+            },
+            "hits": {
+              "defined": 1,
+              "min": 17,
+              "median": 17,
+              "max": 17
+            },
+            "false_alarms": {
+              "defined": 1,
+              "min": 56,
+              "median": 56,
+              "max": 56
+            },
+            "precision": {
+              "defined": 1,
+              "min": 0.2328767123287671,
+              "median": 0.2328767123287671,
+              "max": 0.2328767123287671
+            },
+            "recall": {
+              "defined": 1,
+              "min": 0.0513595166163142,
+              "median": 0.0513595166163142,
+              "max": 0.0513595166163142
+            },
+            "brier": {
+              "defined": 1,
+              "min": 0.03657864268482758,
+              "median": 0.03657864268482758,
+              "max": 0.03657864268482758
+            },
+            "rate": {
+              "defined": 1,
+              "min": 0.03986030828516378,
+              "median": 0.03986030828516378,
+              "max": 0.03986030828516378
+            },
+            "misses": {
+              "defined": 1,
+              "min": 314,
+              "median": 314,
+              "max": 314
+            }
+          },
+          "signal": {
+            "calls": {
+              "defined": 1,
+              "min": 341,
+              "median": 341,
+              "max": 341
+            },
+            "hits": {
+              "defined": 1,
+              "min": 173,
+              "median": 173,
+              "max": 173
+            },
+            "coverage": {
+              "defined": 1,
+              "min": 0.0410645472061657,
+              "median": 0.0410645472061657,
+              "max": 0.0410645472061657
+            },
+            "precision": {
+              "defined": 1,
+              "min": 0.5073313782991202,
+              "median": 0.5073313782991202,
+              "max": 0.5073313782991202
+            },
+            "abstentions": {
+              "defined": 1,
+              "min": 7963,
+              "median": 7963,
+              "max": 7963
+            }
+          },
+          "either": {
+            "events": {
+              "defined": 1,
+              "min": 654,
+              "median": 654,
+              "max": 654
+            },
+            "alerts": {
+              "defined": 1,
+              "min": 24,
+              "median": 24,
+              "max": 24
+            },
+            "hits": {
+              "defined": 1,
+              "min": 14,
+              "median": 14,
+              "max": 14
+            },
+            "false_alarms": {
+              "defined": 1,
+              "min": 10,
+              "median": 10,
+              "max": 10
+            },
+            "precision": {
+              "defined": 1,
+              "min": 0.5833333333333334,
+              "median": 0.5833333333333334,
+              "max": 0.5833333333333334
+            },
+            "recall": {
+              "defined": 1,
+              "min": 0.021406727828746176,
+              "median": 0.021406727828746176,
+              "max": 0.021406727828746176
+            },
+            "brier": {
+              "defined": 1,
+              "min": 0.06559068597806074,
+              "median": 0.06559068597806074,
+              "max": 0.06559068597806074
+            },
+            "rate": {
+              "defined": 1,
+              "min": 0.078757225433526,
+              "median": 0.078757225433526,
+              "max": 0.078757225433526
+            },
+            "misses": {
+              "defined": 1,
+              "min": 640,
+              "median": 640,
+              "max": 640
+            }
+          },
+          "scheduled": {
+            "defined": 1,
+            "min": 8304,
+            "median": 8304,
+            "max": 8304
+          },
+          "skipped": {
+            "defined": 1,
+            "min": 0,
+            "median": 0,
+            "max": 0
+          },
+          "mae_skill": {
+            "defined": 1,
+            "min": -0.002339537420126492,
+            "median": -0.002339537420126492,
+            "max": -0.002339537420126492
+          }
+        },
+        "pooled": {
+          "overlapping": false,
+          "n": 8304,
+          "accuracy": 0.5108381502890174,
+          "always_up": 0.496868978805395,
+          "brier": 0.25129693189490926,
+          "mae": 0.3980341844283608,
+          "no_change_mae": 0.3971051420887196,
+          "mape": 0.003984012717165251,
+          "coverage_80": 0.7953998073217726,
+          "pump": {
+            "events": 323,
+            "alerts": 93,
+            "hits": 25,
+            "false_alarms": 68,
+            "precision": 0.26881720430107525,
+            "recall": 0.07739938080495357,
+            "brier": 0.035697539280160666,
+            "rate": 0.038896917148362235,
+            "misses": 298
+          },
+          "dump": {
+            "events": 331,
+            "alerts": 73,
+            "hits": 17,
+            "false_alarms": 56,
+            "precision": 0.2328767123287671,
+            "recall": 0.0513595166163142,
+            "brier": 0.03657864268482758,
+            "rate": 0.03986030828516378,
+            "misses": 314
+          },
+          "signal": {
+            "calls": 341,
+            "hits": 173,
+            "coverage": 0.0410645472061657,
+            "precision": 0.5073313782991202,
+            "abstentions": 7963
+          },
+          "either": {
+            "events": 654,
+            "alerts": 24,
+            "hits": 14,
+            "false_alarms": 10,
+            "precision": 0.5833333333333334,
+            "recall": 0.021406727828746176,
+            "brier": 0.06559068597806074,
+            "rate": 0.078757225433526,
+            "misses": 640
+          },
+          "scheduled": 8304,
+          "skipped": 0,
+          "mae_skill": -0.002339537420126492
+        },
+        "offsets": [
+          {
+            "offset_hours": 0,
+            "n": 8304,
+            "accuracy": 0.5108381502890174,
+            "always_up": 0.496868978805395,
+            "brier": 0.25129693189490926,
+            "mae": 0.3980341844283608,
+            "no_change_mae": 0.3971051420887196,
+            "mape": 0.003984012717165251,
+            "coverage_80": 0.7953998073217726,
+            "pump": {
+              "events": 323,
+              "alerts": 93,
+              "hits": 25,
+              "false_alarms": 68,
+              "precision": 0.26881720430107525,
+              "recall": 0.07739938080495357,
+              "brier": 0.035697539280160666,
+              "rate": 0.038896917148362235,
+              "misses": 298
+            },
+            "dump": {
+              "events": 331,
+              "alerts": 73,
+              "hits": 17,
+              "false_alarms": 56,
+              "precision": 0.2328767123287671,
+              "recall": 0.0513595166163142,
+              "brier": 0.03657864268482758,
+              "rate": 0.03986030828516378,
+              "misses": 314
+            },
+            "signal": {
+              "calls": 341,
+              "hits": 173,
+              "coverage": 0.0410645472061657,
+              "precision": 0.5073313782991202,
+              "abstentions": 7963
+            },
+            "either": {
+              "events": 654,
+              "alerts": 24,
+              "hits": 14,
+              "false_alarms": 10,
+              "precision": 0.5833333333333334,
+              "recall": 0.021406727828746176,
+              "brier": 0.06559068597806074,
+              "rate": 0.078757225433526,
+              "misses": 640
+            },
+            "scheduled": 8304,
+            "skipped": 0,
+            "mae_skill": -0.002339537420126492
+          }
+        ]
+      },
+      "4": {
+        "threshold": 0.02,
+        "train_n": 43223,
+        "last_train_outcome": "2025-12-31T23:00:00Z",
+        "spread": {
+          "n": {
+            "defined": 4,
+            "min": 2075,
+            "median": 2075.0,
+            "max": 2076
+          },
+          "accuracy": {
+            "defined": 4,
+            "min": 0.5067437379576107,
+            "median": 0.5096385542168675,
+            "max": 0.5146987951807229
+          },
+          "always_up": {
+            "defined": 4,
+            "min": 0.4814457831325301,
+            "median": 0.4967483808064629,
+            "max": 0.5012048192771085
+          },
+          "brier": {
+            "defined": 4,
+            "min": 0.2501573907119739,
+            "median": 0.2506219713726386,
+            "max": 0.2508804106292713
+          },
+          "mae": {
+            "defined": 4,
+            "min": 0.8130364563697674,
+            "median": 0.8156897175980269,
+            "max": 0.8219932634027959
+          },
+          "no_change_mae": {
+            "defined": 4,
+            "min": 0.8122221522432045,
+            "median": 0.8144960362230508,
+            "max": 0.8220395473525168
+          },
+          "mape": {
+            "defined": 4,
+            "min": 0.008146858885266126,
+            "median": 0.008176466932849749,
+            "max": 0.00824208801951243
+          },
+          "coverage_80": {
+            "defined": 4,
+            "min": 0.7696385542168674,
+            "median": 0.7706576595398937,
+            "max": 0.7783132530120482
+          },
+          "pump": {
+            "events": {
+              "defined": 4,
+              "min": 107,
+              "median": 111.0,
+              "max": 114
+            },
+            "alerts": {
+              "defined": 4,
+              "min": 31,
+              "median": 32.0,
+              "max": 35
+            },
+            "hits": {
+              "defined": 4,
+              "min": 9,
+              "median": 10.0,
+              "max": 12
+            },
+            "false_alarms": {
+              "defined": 4,
+              "min": 20,
+              "median": 22.0,
+              "max": 25
+            },
+            "precision": {
+              "defined": 4,
+              "min": 0.28125,
+              "median": 0.30414746543778803,
+              "max": 0.375
+            },
+            "recall": {
+              "defined": 4,
+              "min": 0.08411214953271028,
+              "median": 0.08973120875583454,
+              "max": 0.10619469026548672
+            },
+            "brier": {
+              "defined": 4,
+              "min": 0.0464362358755811,
+              "median": 0.04805681341657336,
+              "max": 0.04955816072549919
+            },
+            "rate": {
+              "defined": 4,
+              "min": 0.051541425818882464,
+              "median": 0.05349397590361446,
+              "max": 0.05493975903614458
+            },
+            "misses": {
+              "defined": 4,
+              "min": 98,
+              "median": 100.0,
+              "max": 104
+            }
+          },
+          "dump": {
+            "events": {
+              "defined": 4,
+              "min": 117,
+              "median": 121.0,
+              "max": 128
+            },
+            "alerts": {
+              "defined": 4,
+              "min": 38,
+              "median": 40.5,
+              "max": 44
+            },
+            "hits": {
+              "defined": 4,
+              "min": 7,
+              "median": 8.5,
+              "max": 10
+            },
+            "false_alarms": {
+              "defined": 4,
+              "min": 30,
+              "median": 32.5,
+              "max": 34
+            },
+            "precision": {
+              "defined": 4,
+              "min": 0.1794871794871795,
+              "median": 0.212406015037594,
+              "max": 0.22727272727272727
+            },
+            "recall": {
+              "defined": 4,
+              "min": 0.0546875,
+              "median": 0.07024793388429752,
+              "max": 0.08547008547008547
+            },
+            "brier": {
+              "defined": 4,
+              "min": 0.05114616936797873,
+              "median": 0.05273559497639213,
+              "max": 0.05504523487874583
+            },
+            "rate": {
+              "defined": 4,
+              "min": 0.056385542168674696,
+              "median": 0.058299208394270725,
+              "max": 0.061686746987951804
+            },
+            "misses": {
+              "defined": 4,
+              "min": 107,
+              "median": 112.5,
+              "max": 121
+            }
+          },
+          "signal": {
+            "calls": {
+              "defined": 4,
+              "min": 44,
+              "median": 48.5,
+              "max": 59
+            },
+            "hits": {
+              "defined": 4,
+              "min": 19,
+              "median": 22.5,
+              "max": 35
+            },
+            "coverage": {
+              "defined": 4,
+              "min": 0.02119460500963391,
+              "median": 0.023373493975903614,
+              "max": 0.028433734939759037
+            },
+            "precision": {
+              "defined": 4,
+              "min": 0.4318181818181818,
+              "median": 0.4655982905982906,
+              "max": 0.5932203389830508
+            },
+            "abstentions": {
+              "defined": 4,
+              "min": 2016,
+              "median": 2026.5,
+              "max": 2032
+            }
+          },
+          "either": {
+            "events": {
+              "defined": 4,
+              "min": 225,
+              "median": 229.0,
+              "max": 241
+            },
+            "alerts": {
+              "defined": 4,
+              "min": 12,
+              "median": 13.5,
+              "max": 18
+            },
+            "hits": {
+              "defined": 4,
+              "min": 9,
+              "median": 10.5,
+              "max": 13
+            },
+            "false_alarms": {
+              "defined": 4,
+              "min": 2,
+              "median": 3.5,
+              "max": 5
+            },
+            "precision": {
+              "defined": 4,
+              "min": 0.6923076923076923,
+              "median": 0.753968253968254,
+              "max": 0.8333333333333334
+            },
+            "recall": {
+              "defined": 4,
+              "min": 0.03734439834024896,
+              "median": 0.04655850540806293,
+              "max": 0.05603448275862069
+            },
+            "brier": {
+              "defined": 4,
+              "min": 0.08760220630997363,
+              "median": 0.08881239706965904,
+              "max": 0.09256036113663663
+            },
+            "rate": {
+              "defined": 4,
+              "min": 0.10843373493975904,
+              "median": 0.11033521368711842,
+              "max": 0.116144578313253
+            },
+            "misses": {
+              "defined": 4,
+              "min": 215,
+              "median": 217.0,
+              "max": 232
+            }
+          },
+          "scheduled": {
+            "defined": 4,
+            "min": 2075,
+            "median": 2075.0,
+            "max": 2076
+          },
+          "skipped": {
+            "defined": 4,
+            "min": 0,
+            "median": 0.0,
+            "max": 0
+          },
+          "mae_skill": {
+            "defined": 4,
+            "min": -0.0018433400519317633,
+            "median": -0.0010456960701865636,
+            "max": 5.630379933663221e-05
+          }
+        },
+        "pooled": {
+          "overlapping": true,
+          "n": 8301,
+          "accuracy": 0.5101794964462113,
+          "always_up": 0.49403686302855077,
+          "brier": 0.2505704733634699,
+          "mae": 0.8166024161716912,
+          "no_change_mae": 0.8158135384802803,
+          "mape": 0.008185471316855769,
+          "coverage_80": 0.7723165883628479,
+          "pump": {
+            "events": 443,
+            "alerts": 130,
+            "hits": 41,
+            "false_alarms": 89,
+            "precision": 0.3153846153846154,
+            "recall": 0.09255079006772009,
+            "brier": 0.048026814222611326,
+            "rate": 0.05336706420913143,
+            "misses": 402
+          },
+          "dump": {
+            "events": 487,
+            "alerts": 163,
+            "hits": 34,
+            "false_alarms": 129,
+            "precision": 0.2085889570552147,
+            "recall": 0.06981519507186858,
+            "brier": 0.052915611059826,
+            "rate": 0.05866763040597518,
+            "misses": 453
+          },
+          "signal": {
+            "calls": 200,
+            "hits": 99,
+            "coverage": 0.024093482712926155,
+            "precision": 0.495,
+            "abstentions": 8101
+          },
+          "either": {
+            "events": 924,
+            "alerts": 57,
+            "hits": 43,
+            "false_alarms": 14,
+            "precision": 0.7543859649122807,
+            "recall": 0.046536796536796536,
+            "brier": 0.08944661817818471,
+            "rate": 0.11131189013371882,
+            "misses": 881
+          },
+          "scheduled": 8301,
+          "skipped": 0,
+          "mae_skill": -0.0009669828388487733
+        },
+        "offsets": [
+          {
+            "offset_hours": 0,
+            "n": 2076,
+            "accuracy": 0.5067437379576107,
+            "always_up": 0.49421965317919075,
+            "brier": 0.2508804106292713,
+            "mae": 0.8176600813285531,
+            "no_change_mae": 0.8166059380234292,
+            "mape": 0.00819480247776861,
+            "coverage_80": 0.7707129094412332,
+            "pump": {
+              "events": 107,
+              "alerts": 32,
+              "hits": 9,
+              "false_alarms": 23,
+              "precision": 0.28125,
+              "recall": 0.08411214953271028,
+              "brier": 0.0464362358755811,
+              "rate": 0.051541425818882464,
+              "misses": 98
+            },
+            "dump": {
+              "events": 121,
+              "alerts": 42,
+              "hits": 9,
+              "false_alarms": 33,
+              "precision": 0.21428571428571427,
+              "recall": 0.0743801652892562,
+              "brier": 0.052604443634846454,
+              "rate": 0.05828516377649326,
+              "misses": 112
+            },
+            "signal": {
+              "calls": 44,
+              "hits": 19,
+              "coverage": 0.02119460500963391,
+              "precision": 0.4318181818181818,
+              "abstentions": 2032
+            },
+            "either": {
+              "events": 226,
+              "alerts": 14,
+              "hits": 11,
+              "false_alarms": 3,
+              "precision": 0.7857142857142857,
+              "recall": 0.048672566371681415,
+              "brier": 0.08760220630997363,
+              "rate": 0.10886319845857419,
+              "misses": 215
+            },
+            "scheduled": 2076,
+            "skipped": 0,
+            "mae_skill": -0.0012908837127432182
+          },
+          {
+            "offset_hours": 1,
+            "n": 2075,
+            "accuracy": 0.5103614457831326,
+            "always_up": 0.49927710843373496,
+            "brier": 0.2508538941599219,
+            "mae": 0.8137193538675006,
+            "no_change_mae": 0.8122221522432045,
+            "mape": 0.00815813138793089,
+            "coverage_80": 0.7783132530120482,
+            "pump": {
+              "events": 114,
+              "alerts": 31,
+              "hits": 10,
+              "false_alarms": 21,
+              "precision": 0.3225806451612903,
+              "recall": 0.08771929824561403,
+              "brier": 0.04955816072549919,
+              "rate": 0.05493975903614458,
+              "misses": 104
+            },
+            "dump": {
+              "events": 128,
+              "alerts": 39,
+              "hits": 7,
+              "false_alarms": 32,
+              "precision": 0.1794871794871795,
+              "recall": 0.0546875,
+              "brier": 0.05504523487874583,
+              "rate": 0.061686746987951804,
+              "misses": 121
+            },
+            "signal": {
+              "calls": 45,
+              "hits": 22,
+              "coverage": 0.021686746987951807,
+              "precision": 0.4888888888888889,
+              "abstentions": 2030
+            },
+            "either": {
+              "events": 241,
+              "alerts": 13,
+              "hits": 9,
+              "false_alarms": 4,
+              "precision": 0.6923076923076923,
+              "recall": 0.03734439834024896,
+              "brier": 0.09256036113663663,
+              "rate": 0.116144578313253,
+              "misses": 232
+            },
+            "scheduled": 2075,
+            "skipped": 0,
+            "mae_skill": -0.0018433400519317633
+          },
+          {
+            "offset_hours": 2,
+            "n": 2075,
+            "accuracy": 0.5089156626506024,
+            "always_up": 0.5012048192771085,
+            "brier": 0.2503900485853553,
+            "mae": 0.8219932634027959,
+            "no_change_mae": 0.8220395473525168,
+            "mape": 0.00824208801951243,
+            "coverage_80": 0.7696385542168674,
+            "pump": {
+              "events": 109,
+              "alerts": 35,
+              "hits": 10,
+              "false_alarms": 25,
+              "precision": 0.2857142857142857,
+              "recall": 0.09174311926605505,
+              "brier": 0.047565447719598725,
+              "rate": 0.05253012048192771,
+              "misses": 99
+            },
+            "dump": {
+              "events": 117,
+              "alerts": 44,
+              "hits": 10,
+              "false_alarms": 34,
+              "precision": 0.22727272727272727,
+              "recall": 0.08547008547008547,
+              "brier": 0.05114616936797873,
+              "rate": 0.056385542168674696,
+              "misses": 107
+            },
+            "signal": {
+              "calls": 52,
+              "hits": 23,
+              "coverage": 0.02506024096385542,
+              "precision": 0.4423076923076923,
+              "abstentions": 2023
+            },
+            "either": {
+              "events": 225,
+              "alerts": 12,
+              "hits": 10,
+              "false_alarms": 2,
+              "precision": 0.8333333333333334,
+              "recall": 0.044444444444444446,
+              "brier": 0.08841021803351032,
+              "rate": 0.10843373493975904,
+              "misses": 215
+            },
+            "scheduled": 2075,
+            "skipped": 0,
+            "mae_skill": 5.630379933663221e-05
+          },
+          {
+            "offset_hours": 3,
+            "n": 2075,
+            "accuracy": 0.5146987951807229,
+            "always_up": 0.4814457831325301,
+            "brier": 0.2501573907119739,
+            "mae": 0.8130364563697674,
+            "no_change_mae": 0.8123861344226724,
+            "mape": 0.008146858885266126,
+            "coverage_80": 0.7706024096385542,
+            "pump": {
+              "events": 113,
+              "alerts": 32,
+              "hits": 12,
+              "false_alarms": 20,
+              "precision": 0.375,
+              "recall": 0.10619469026548672,
+              "brier": 0.048548179113547994,
+              "rate": 0.05445783132530121,
+              "misses": 101
+            },
+            "dump": {
+              "events": 121,
+              "alerts": 38,
+              "hits": 8,
+              "false_alarms": 30,
+              "precision": 0.21052631578947367,
+              "recall": 0.06611570247933884,
+              "brier": 0.0528667463179378,
+              "rate": 0.05831325301204819,
+              "misses": 113
+            },
+            "signal": {
+              "calls": 59,
+              "hits": 35,
+              "coverage": 0.028433734939759037,
+              "precision": 0.5932203389830508,
+              "abstentions": 2016
+            },
+            "either": {
+              "events": 232,
+              "alerts": 18,
+              "hits": 13,
+              "false_alarms": 5,
+              "precision": 0.7222222222222222,
+              "recall": 0.05603448275862069,
+              "brier": 0.08921457610580777,
+              "rate": 0.11180722891566265,
+              "misses": 219
+            },
+            "scheduled": 2075,
+            "skipped": 0,
+            "mae_skill": -0.000800508427629909
+          }
+        ]
+      },
+      "24": {
+        "threshold": 0.05,
+        "train_n": 43023,
+        "last_train_outcome": "2025-12-31T23:00:00Z",
+        "spread": {
+          "n": {
+            "defined": 24,
+            "min": 345,
+            "median": 345.0,
+            "max": 346
+          },
+          "accuracy": {
+            "defined": 24,
+            "min": 0.48405797101449277,
+            "median": 0.5217391304347827,
+            "max": 0.553623188405797
+          },
+          "always_up": {
+            "defined": 24,
+            "min": 0.45507246376811594,
+            "median": 0.4782608695652174,
+            "max": 0.5101449275362319
+          },
+          "brier": {
+            "defined": 24,
+            "min": 0.24832668697975446,
+            "median": 0.2492782031949638,
+            "max": 0.25057750792722966
+          },
+          "mae": {
+            "defined": 24,
+            "min": 2.006599288138866,
+            "median": 2.152669624106905,
+            "max": 2.2748723966088003
+          },
+          "no_change_mae": {
+            "defined": 24,
+            "min": 2.0142789334564366,
+            "median": 2.155596395822432,
+            "max": 2.2800995968149924
+          },
+          "mape": {
+            "defined": 24,
+            "min": 0.020272125828331284,
+            "median": 0.021672740498419454,
+            "max": 0.022932259072099153
+          },
+          "coverage_80": {
+            "defined": 24,
+            "min": 0.7536231884057971,
+            "median": 0.7826086956521738,
+            "max": 0.8115942028985508
+          },
+          "pump": {
+            "events": {
+              "defined": 24,
+              "min": 18,
+              "median": 21.5,
+              "max": 25
+            },
+            "alerts": {
+              "defined": 24,
+              "min": 5,
+              "median": 7.5,
+              "max": 11
+            },
+            "hits": {
+              "defined": 24,
+              "min": 1,
+              "median": 2.0,
+              "max": 4
+            },
+            "false_alarms": {
+              "defined": 24,
+              "min": 3,
+              "median": 5.5,
+              "max": 10
+            },
+            "precision": {
+              "defined": 24,
+              "min": 0.09090909090909091,
+              "median": 0.3333333333333333,
+              "max": 0.5714285714285714
+            },
+            "recall": {
+              "defined": 24,
+              "min": 0.04,
+              "median": 0.10526315789473684,
+              "max": 0.18181818181818182
+            },
+            "brier": {
+              "defined": 24,
+              "min": 0.0500084011388313,
+              "median": 0.05735252995436969,
+              "max": 0.0663574278919003
+            },
+            "rate": {
+              "defined": 24,
+              "min": 0.05217391304347826,
+              "median": 0.06222669012314652,
+              "max": 0.07246376811594203
+            },
+            "misses": {
+              "defined": 24,
+              "min": 16,
+              "median": 19.0,
+              "max": 24
+            }
+          },
+          "dump": {
+            "events": {
+              "defined": 24,
+              "min": 23,
+              "median": 27.0,
+              "max": 30
+            },
+            "alerts": {
+              "defined": 24,
+              "min": 10,
+              "median": 13.0,
+              "max": 17
+            },
+            "hits": {
+              "defined": 24,
+              "min": 1,
+              "median": 3.0,
+              "max": 5
+            },
+            "false_alarms": {
+              "defined": 24,
+              "min": 7,
+              "median": 10.0,
+              "max": 15
+            },
+            "precision": {
+              "defined": 24,
+              "min": 0.07142857142857142,
+              "median": 0.2153846153846154,
+              "max": 0.38461538461538464
+            },
+            "recall": {
+              "defined": 24,
+              "min": 0.037037037037037035,
+              "median": 0.10555555555555556,
+              "max": 0.16666666666666666
+            },
+            "brier": {
+              "defined": 24,
+              "min": 0.061241037393473,
+              "median": 0.07111259395794486,
+              "max": 0.07817882310030988
+            },
+            "rate": {
+              "defined": 24,
+              "min": 0.06666666666666667,
+              "median": 0.0782608695652174,
+              "max": 0.08695652173913043
+            },
+            "misses": {
+              "defined": 24,
+              "min": 21,
+              "median": 24.0,
+              "max": 27
+            }
+          },
+          "signal": {
+            "calls": {
+              "defined": 24,
+              "min": 0,
+              "median": 0.0,
+              "max": 0
+            },
+            "hits": {
+              "defined": 24,
+              "min": 0,
+              "median": 0.0,
+              "max": 0
+            },
+            "coverage": {
+              "defined": 24,
+              "min": 0.0,
+              "median": 0.0,
+              "max": 0.0
+            },
+            "precision": {
+              "defined": 0,
+              "min": null,
+              "median": null,
+              "max": null
+            },
+            "abstentions": {
+              "defined": 24,
+              "min": 345,
+              "median": 345.0,
+              "max": 346
+            }
+          },
+          "either": {
+            "events": {
+              "defined": 24,
+              "min": 43,
+              "median": 48.0,
+              "max": 55
+            },
+            "alerts": {
+              "defined": 24,
+              "min": 2,
+              "median": 4.0,
+              "max": 7
+            },
+            "hits": {
+              "defined": 24,
+              "min": 2,
+              "median": 2.0,
+              "max": 3
+            },
+            "false_alarms": {
+              "defined": 24,
+              "min": 0,
+              "median": 1.0,
+              "max": 4
+            },
+            "precision": {
+              "defined": 24,
+              "min": 0.3333333333333333,
+              "median": 0.6666666666666666,
+              "max": 1.0
+            },
+            "recall": {
+              "defined": 24,
+              "min": 0.03636363636363636,
+              "median": 0.0425531914893617,
+              "max": 0.06382978723404255
+            },
+            "brier": {
+              "defined": 24,
+              "min": 0.1057080742526545,
+              "median": 0.1159618558292199,
+              "max": 0.12934069730726214
+            },
+            "rate": {
+              "defined": 24,
+              "min": 0.1246376811594203,
+              "median": 0.1391304347826087,
+              "max": 0.15942028985507245
+            },
+            "misses": {
+              "defined": 24,
+              "min": 41,
+              "median": 46.0,
+              "max": 53
+            }
+          },
+          "scheduled": {
+            "defined": 24,
+            "min": 345,
+            "median": 345.0,
+            "max": 346
+          },
+          "skipped": {
+            "defined": 24,
+            "min": 0,
+            "median": 0.0,
+            "max": 0
+          },
+          "mae_skill": {
+            "defined": 24,
+            "min": -0.0021545617917417825,
+            "median": 0.0023083467437255978,
+            "max": 0.004720463176450029
+          }
+        },
+        "pooled": {
+          "overlapping": true,
+          "n": 8281,
+          "accuracy": 0.5191402004588818,
+          "always_up": 0.48134283299118463,
+          "brier": 0.24935434099617929,
+          "mae": 2.1455569017618368,
+          "no_change_mae": 2.149996130180249,
+          "mape": 0.021607733720609996,
+          "coverage_80": 0.783359497645212,
+          "pump": {
+            "events": 515,
+            "alerts": 189,
+            "hits": 55,
+            "false_alarms": 134,
+            "precision": 0.291005291005291,
+            "recall": 0.10679611650485436,
+            "brier": 0.057240510251835464,
+            "rate": 0.062190556696051204,
+            "misses": 460
+          },
+          "dump": {
+            "events": 648,
+            "alerts": 314,
+            "hits": 69,
+            "false_alarms": 245,
+            "precision": 0.2197452229299363,
+            "recall": 0.10648148148148148,
+            "brier": 0.07083474421977907,
+            "rate": 0.07825141891075957,
+            "misses": 579
+          },
+          "signal": {
+            "calls": 0,
+            "hits": 0,
+            "coverage": 0.0,
+            "precision": null,
+            "abstentions": 8281
+          },
+          "either": {
+            "events": 1161,
+            "alerts": 95,
+            "hits": 54,
+            "false_alarms": 41,
+            "precision": 0.5684210526315789,
+            "recall": 0.046511627906976744,
+            "brier": 0.11605378322364485,
+            "rate": 0.14020045888177757,
+            "misses": 1107
+          },
+          "scheduled": 8281,
+          "skipped": 0,
+          "mae_skill": 0.0020647611203096217
+        },
+        "offsets": [
+          {
+            "offset_hours": 0,
+            "n": 346,
+            "accuracy": 0.49710982658959535,
+            "always_up": 0.48265895953757226,
+            "brier": 0.25006892609541476,
+            "mae": 2.1035578116696145,
+            "no_change_mae": 2.108458210040481,
+            "mape": 0.021188752276777918,
+            "coverage_80": 0.8034682080924855,
+            "pump": {
+              "events": 22,
+              "alerts": 10,
+              "hits": 2,
+              "false_alarms": 8,
+              "precision": 0.2,
+              "recall": 0.09090909090909091,
+              "brier": 0.05956614259584996,
+              "rate": 0.06358381502890173,
+              "misses": 20
+            },
+            "dump": {
+              "events": 24,
+              "alerts": 15,
+              "hits": 2,
+              "false_alarms": 13,
+              "precision": 0.13333333333333333,
+              "recall": 0.08333333333333333,
+              "brier": 0.06552199123509293,
+              "rate": 0.06936416184971098,
+              "misses": 22
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 346
+            },
+            "either": {
+              "events": 46,
+              "alerts": 4,
+              "hits": 2,
+              "false_alarms": 2,
+              "precision": 0.5,
+              "recall": 0.043478260869565216,
+              "brier": 0.1165736262729714,
+              "rate": 0.1329479768786127,
+              "misses": 44
+            },
+            "scheduled": 346,
+            "skipped": 0,
+            "mae_skill": 0.002324161962295901
+          },
+          {
+            "offset_hours": 1,
+            "n": 345,
+            "accuracy": 0.48405797101449277,
+            "always_up": 0.4608695652173913,
+            "brier": 0.24905345461213496,
+            "mae": 2.050386833077181,
+            "no_change_mae": 2.058486684840284,
+            "mape": 0.020686358152001774,
+            "coverage_80": 0.7971014492753623,
+            "pump": {
+              "events": 25,
+              "alerts": 8,
+              "hits": 3,
+              "false_alarms": 5,
+              "precision": 0.375,
+              "recall": 0.12,
+              "brier": 0.06600716847826757,
+              "rate": 0.07246376811594203,
+              "misses": 22
+            },
+            "dump": {
+              "events": 27,
+              "alerts": 13,
+              "hits": 1,
+              "false_alarms": 12,
+              "precision": 0.07692307692307693,
+              "recall": 0.037037037037037035,
+              "brier": 0.07416326784879036,
+              "rate": 0.0782608695652174,
+              "misses": 26
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 52,
+              "alerts": 3,
+              "hits": 2,
+              "false_alarms": 1,
+              "precision": 0.6666666666666666,
+              "recall": 0.038461538461538464,
+              "brier": 0.1292013728376455,
+              "rate": 0.15072463768115943,
+              "misses": 50
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.003934857496409427
+          },
+          {
+            "offset_hours": 2,
+            "n": 345,
+            "accuracy": 0.4927536231884058,
+            "always_up": 0.4666666666666667,
+            "brier": 0.24992019417005845,
+            "mae": 2.006599288138866,
+            "no_change_mae": 2.0142789334564366,
+            "mape": 0.020272125828331284,
+            "coverage_80": 0.8115942028985508,
+            "pump": {
+              "events": 22,
+              "alerts": 8,
+              "hits": 3,
+              "false_alarms": 5,
+              "precision": 0.375,
+              "recall": 0.13636363636363635,
+              "brier": 0.0585989467531964,
+              "rate": 0.06376811594202898,
+              "misses": 19
+            },
+            "dump": {
+              "events": 25,
+              "alerts": 17,
+              "hits": 3,
+              "false_alarms": 14,
+              "precision": 0.17647058823529413,
+              "recall": 0.12,
+              "brier": 0.06739858683185092,
+              "rate": 0.07246376811594203,
+              "misses": 22
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 47,
+              "alerts": 4,
+              "hits": 3,
+              "false_alarms": 1,
+              "precision": 0.75,
+              "recall": 0.06382978723404255,
+              "brier": 0.11580889216609033,
+              "rate": 0.13623188405797101,
+              "misses": 44
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0038126027085992886
+          },
+          {
+            "offset_hours": 3,
+            "n": 345,
+            "accuracy": 0.5072463768115942,
+            "always_up": 0.47246376811594204,
+            "brier": 0.2484671593185064,
+            "mae": 2.0935117498055944,
+            "no_change_mae": 2.103440965426728,
+            "mape": 0.0210724653145467,
+            "coverage_80": 0.7971014492753623,
+            "pump": {
+              "events": 19,
+              "alerts": 7,
+              "hits": 2,
+              "false_alarms": 5,
+              "precision": 0.2857142857142857,
+              "recall": 0.10526315789473684,
+              "brier": 0.05162675883660319,
+              "rate": 0.05507246376811594,
+              "misses": 17
+            },
+            "dump": {
+              "events": 25,
+              "alerts": 11,
+              "hits": 2,
+              "false_alarms": 9,
+              "precision": 0.18181818181818182,
+              "recall": 0.08,
+              "brier": 0.06675151201358255,
+              "rate": 0.07246376811594203,
+              "misses": 23
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 44,
+              "alerts": 2,
+              "hits": 2,
+              "false_alarms": 0,
+              "precision": 1.0,
+              "recall": 0.045454545454545456,
+              "brier": 0.10922149546936182,
+              "rate": 0.12753623188405797,
+              "misses": 42
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.004720463176450029
+          },
+          {
+            "offset_hours": 4,
+            "n": 345,
+            "accuracy": 0.5246376811594203,
+            "always_up": 0.4782608695652174,
+            "brier": 0.24910296549338085,
+            "mae": 2.0814599297483567,
+            "no_change_mae": 2.0835445777682797,
+            "mape": 0.02097626749163384,
+            "coverage_80": 0.7855072463768116,
+            "pump": {
+              "events": 19,
+              "alerts": 8,
+              "hits": 2,
+              "false_alarms": 6,
+              "precision": 0.25,
+              "recall": 0.10526315789473684,
+              "brier": 0.05158403160797988,
+              "rate": 0.05507246376811594,
+              "misses": 17
+            },
+            "dump": {
+              "events": 28,
+              "alerts": 10,
+              "hits": 2,
+              "false_alarms": 8,
+              "precision": 0.2,
+              "recall": 0.07142857142857142,
+              "brier": 0.07281866581988201,
+              "rate": 0.08115942028985507,
+              "misses": 26
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 47,
+              "alerts": 3,
+              "hits": 2,
+              "false_alarms": 1,
+              "precision": 0.6666666666666666,
+              "recall": 0.0425531914893617,
+              "brier": 0.11332858689753568,
+              "rate": 0.13623188405797101,
+              "misses": 45
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.001000529598534361
+          },
+          {
+            "offset_hours": 5,
+            "n": 345,
+            "accuracy": 0.5304347826086957,
+            "always_up": 0.45507246376811594,
+            "brier": 0.24904433701430784,
+            "mae": 2.1274300952701184,
+            "no_change_mae": 2.131980123979156,
+            "mape": 0.021408155402531902,
+            "coverage_80": 0.8028985507246377,
+            "pump": {
+              "events": 22,
+              "alerts": 7,
+              "hits": 4,
+              "false_alarms": 3,
+              "precision": 0.5714285714285714,
+              "recall": 0.18181818181818182,
+              "brier": 0.05775506617186046,
+              "rate": 0.06376811594202898,
+              "misses": 18
+            },
+            "dump": {
+              "events": 30,
+              "alerts": 12,
+              "hits": 3,
+              "false_alarms": 9,
+              "precision": 0.25,
+              "recall": 0.1,
+              "brier": 0.07548868857095158,
+              "rate": 0.08695652173913043,
+              "misses": 27
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 52,
+              "alerts": 3,
+              "hits": 2,
+              "false_alarms": 1,
+              "precision": 0.6666666666666666,
+              "recall": 0.038461538461538464,
+              "brier": 0.11699346525320498,
+              "rate": 0.15072463768115943,
+              "misses": 50
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0021341797035824284
+          },
+          {
+            "offset_hours": 6,
+            "n": 345,
+            "accuracy": 0.518840579710145,
+            "always_up": 0.4782608695652174,
+            "brier": 0.24868747782279035,
+            "mae": 2.0732854257147815,
+            "no_change_mae": 2.080855962356163,
+            "mape": 0.0208741982243873,
+            "coverage_80": 0.7797101449275362,
+            "pump": {
+              "events": 19,
+              "alerts": 6,
+              "hits": 3,
+              "false_alarms": 3,
+              "precision": 0.5,
+              "recall": 0.15789473684210525,
+              "brier": 0.050494324724407895,
+              "rate": 0.05507246376811594,
+              "misses": 16
+            },
+            "dump": {
+              "events": 30,
+              "alerts": 11,
+              "hits": 4,
+              "false_alarms": 7,
+              "precision": 0.36363636363636365,
+              "recall": 0.13333333333333333,
+              "brier": 0.07518519990252744,
+              "rate": 0.08695652173913043,
+              "misses": 26
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 49,
+              "alerts": 4,
+              "hits": 3,
+              "false_alarms": 1,
+              "precision": 0.75,
+              "recall": 0.061224489795918366,
+              "brier": 0.11076520394568284,
+              "rate": 0.14202898550724638,
+              "misses": 46
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.003638183890829816
+          },
+          {
+            "offset_hours": 7,
+            "n": 345,
+            "accuracy": 0.5333333333333333,
+            "always_up": 0.4927536231884058,
+            "brier": 0.24941130716937265,
+            "mae": 2.135326990313977,
+            "no_change_mae": 2.1415504794267486,
+            "mape": 0.021514604609957168,
+            "coverage_80": 0.7797101449275362,
+            "pump": {
+              "events": 20,
+              "alerts": 7,
+              "hits": 3,
+              "false_alarms": 4,
+              "precision": 0.42857142857142855,
+              "recall": 0.15,
+              "brier": 0.053338068421135115,
+              "rate": 0.057971014492753624,
+              "misses": 17
+            },
+            "dump": {
+              "events": 29,
+              "alerts": 12,
+              "hits": 4,
+              "false_alarms": 8,
+              "precision": 0.3333333333333333,
+              "recall": 0.13793103448275862,
+              "brier": 0.07315703564653298,
+              "rate": 0.08405797101449275,
+              "misses": 25
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 49,
+              "alerts": 3,
+              "hits": 3,
+              "false_alarms": 0,
+              "precision": 1.0,
+              "recall": 0.061224489795918366,
+              "brier": 0.11213705223633995,
+              "rate": 0.14202898550724638,
+              "misses": 46
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.002906066969963428
+          },
+          {
+            "offset_hours": 8,
+            "n": 345,
+            "accuracy": 0.5362318840579711,
+            "always_up": 0.5014492753623189,
+            "brier": 0.249071958412194,
+            "mae": 2.1167637775624732,
+            "no_change_mae": 2.122913765097266,
+            "mape": 0.02132599215435078,
+            "coverage_80": 0.7768115942028986,
+            "pump": {
+              "events": 21,
+              "alerts": 6,
+              "hits": 2,
+              "false_alarms": 4,
+              "precision": 0.3333333333333333,
+              "recall": 0.09523809523809523,
+              "brier": 0.05681985020285217,
+              "rate": 0.06086956521739131,
+              "misses": 19
+            },
+            "dump": {
+              "events": 29,
+              "alerts": 11,
+              "hits": 4,
+              "false_alarms": 7,
+              "precision": 0.36363636363636365,
+              "recall": 0.13793103448275862,
+              "brier": 0.07316469905559932,
+              "rate": 0.08405797101449275,
+              "misses": 25
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 50,
+              "alerts": 3,
+              "hits": 2,
+              "false_alarms": 1,
+              "precision": 0.6666666666666666,
+              "recall": 0.04,
+              "brier": 0.11594347138447374,
+              "rate": 0.14492753623188406,
+              "misses": 48
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.002896955889544084
+          },
+          {
+            "offset_hours": 9,
+            "n": 345,
+            "accuracy": 0.5420289855072464,
+            "always_up": 0.4782608695652174,
+            "brier": 0.24955703096173112,
+            "mae": 2.1521444395133704,
+            "no_change_mae": 2.1529848692260174,
+            "mape": 0.02167136441049288,
+            "coverage_80": 0.7652173913043478,
+            "pump": {
+              "events": 18,
+              "alerts": 5,
+              "hits": 2,
+              "false_alarms": 3,
+              "precision": 0.4,
+              "recall": 0.1111111111111111,
+              "brier": 0.0500084011388313,
+              "rate": 0.05217391304347826,
+              "misses": 16
+            },
+            "dump": {
+              "events": 29,
+              "alerts": 12,
+              "hits": 4,
+              "false_alarms": 8,
+              "precision": 0.3333333333333333,
+              "recall": 0.13793103448275862,
+              "brier": 0.07400934507519362,
+              "rate": 0.08405797101449275,
+              "misses": 25
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 47,
+              "alerts": 3,
+              "hits": 2,
+              "false_alarms": 1,
+              "precision": 0.6666666666666666,
+              "recall": 0.0425531914893617,
+              "brier": 0.11296309645815018,
+              "rate": 0.13623188405797101,
+              "misses": 45
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.00039035560568012606
+          },
+          {
+            "offset_hours": 10,
+            "n": 345,
+            "accuracy": 0.5333333333333333,
+            "always_up": 0.4782608695652174,
+            "brier": 0.24922953553817598,
+            "mae": 2.1717104716166697,
+            "no_change_mae": 2.1763196377823215,
+            "mape": 0.021841050071961004,
+            "coverage_80": 0.7565217391304347,
+            "pump": {
+              "events": 20,
+              "alerts": 5,
+              "hits": 2,
+              "false_alarms": 3,
+              "precision": 0.4,
+              "recall": 0.1,
+              "brier": 0.05397024301386534,
+              "rate": 0.057971014492753624,
+              "misses": 18
+            },
+            "dump": {
+              "events": 27,
+              "alerts": 12,
+              "hits": 4,
+              "false_alarms": 8,
+              "precision": 0.3333333333333333,
+              "recall": 0.14814814814814814,
+              "brier": 0.06912452231878995,
+              "rate": 0.0782608695652174,
+              "misses": 23
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 47,
+              "alerts": 3,
+              "hits": 2,
+              "false_alarms": 1,
+              "precision": 0.6666666666666666,
+              "recall": 0.0425531914893617,
+              "brier": 0.11023364094516433,
+              "rate": 0.13623188405797101,
+              "misses": 45
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0021178718813329445
+          },
+          {
+            "offset_hours": 11,
+            "n": 345,
+            "accuracy": 0.553623188405797,
+            "always_up": 0.47246376811594204,
+            "brier": 0.24860514478686607,
+            "mae": 2.146834330504172,
+            "no_change_mae": 2.154331549927864,
+            "mape": 0.021616130090623364,
+            "coverage_80": 0.7594202898550725,
+            "pump": {
+              "events": 23,
+              "alerts": 6,
+              "hits": 2,
+              "false_alarms": 4,
+              "precision": 0.3333333333333333,
+              "recall": 0.08695652173913043,
+              "brier": 0.061979432643263915,
+              "rate": 0.06666666666666667,
+              "misses": 21
+            },
+            "dump": {
+              "events": 27,
+              "alerts": 13,
+              "hits": 3,
+              "false_alarms": 10,
+              "precision": 0.23076923076923078,
+              "recall": 0.1111111111111111,
+              "brier": 0.07049411601923349,
+              "rate": 0.0782608695652174,
+              "misses": 24
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 50,
+              "alerts": 3,
+              "hits": 3,
+              "false_alarms": 0,
+              "precision": 1.0,
+              "recall": 0.06,
+              "brier": 0.11987228713250227,
+              "rate": 0.14492753623188406,
+              "misses": 47
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.003480067598667924
+          },
+          {
+            "offset_hours": 12,
+            "n": 345,
+            "accuracy": 0.5449275362318841,
+            "always_up": 0.48405797101449277,
+            "brier": 0.2493268708517516,
+            "mae": 2.1240891400181567,
+            "no_change_mae": 2.1269375654523115,
+            "mape": 0.021377872791789015,
+            "coverage_80": 0.7710144927536232,
+            "pump": {
+              "events": 21,
+              "alerts": 5,
+              "hits": 2,
+              "false_alarms": 3,
+              "precision": 0.4,
+              "recall": 0.09523809523809523,
+              "brier": 0.05760592215749223,
+              "rate": 0.06086956521739131,
+              "misses": 19
+            },
+            "dump": {
+              "events": 28,
+              "alerts": 12,
+              "hits": 4,
+              "false_alarms": 8,
+              "precision": 0.3333333333333333,
+              "recall": 0.14285714285714285,
+              "brier": 0.07165392144204956,
+              "rate": 0.08115942028985507,
+              "misses": 24
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 49,
+              "alerts": 2,
+              "hits": 2,
+              "false_alarms": 0,
+              "precision": 1.0,
+              "recall": 0.04081632653061224,
+              "brier": 0.11668964536544285,
+              "rate": 0.14202898550724638,
+              "misses": 47
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0013392144087449598
+          },
+          {
+            "offset_hours": 13,
+            "n": 345,
+            "accuracy": 0.5246376811594203,
+            "always_up": 0.48695652173913045,
+            "brier": 0.24963405355019308,
+            "mae": 2.155422559819911,
+            "no_change_mae": 2.156861241716999,
+            "mape": 0.0217310067422714,
+            "coverage_80": 0.7652173913043478,
+            "pump": {
+              "events": 22,
+              "alerts": 6,
+              "hits": 1,
+              "false_alarms": 5,
+              "precision": 0.16666666666666666,
+              "recall": 0.045454545454545456,
+              "brier": 0.05871065034837862,
+              "rate": 0.06376811594202898,
+              "misses": 21
+            },
+            "dump": {
+              "events": 30,
+              "alerts": 13,
+              "hits": 4,
+              "false_alarms": 9,
+              "precision": 0.3076923076923077,
+              "recall": 0.13333333333333333,
+              "brier": 0.07694403509686705,
+              "rate": 0.08695652173913043,
+              "misses": 26
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 52,
+              "alerts": 3,
+              "hits": 2,
+              "false_alarms": 1,
+              "precision": 0.6666666666666666,
+              "recall": 0.038461538461538464,
+              "brier": 0.12134448280604293,
+              "rate": 0.15072463768115943,
+              "misses": 50
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0006670257081270448
+          },
+          {
+            "offset_hours": 14,
+            "n": 345,
+            "accuracy": 0.5391304347826087,
+            "always_up": 0.48695652173913045,
+            "brier": 0.2487689576722293,
+            "mae": 2.185529030621689,
+            "no_change_mae": 2.187661547879681,
+            "mape": 0.022003365948702287,
+            "coverage_80": 0.7681159420289855,
+            "pump": {
+              "events": 25,
+              "alerts": 7,
+              "hits": 1,
+              "false_alarms": 6,
+              "precision": 0.14285714285714285,
+              "recall": 0.04,
+              "brier": 0.0663574278919003,
+              "rate": 0.07246376811594203,
+              "misses": 24
+            },
+            "dump": {
+              "events": 30,
+              "alerts": 13,
+              "hits": 5,
+              "false_alarms": 8,
+              "precision": 0.38461538461538464,
+              "recall": 0.16666666666666666,
+              "brier": 0.07817882310030988,
+              "rate": 0.08695652173913043,
+              "misses": 25
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 55,
+              "alerts": 4,
+              "hits": 2,
+              "false_alarms": 2,
+              "precision": 0.5,
+              "recall": 0.03636363636363636,
+              "brier": 0.12934069730726214,
+              "rate": 0.15942028985507245,
+              "misses": 53
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0009747930433109397
+          },
+          {
+            "offset_hours": 15,
+            "n": 345,
+            "accuracy": 0.5478260869565217,
+            "always_up": 0.48695652173913045,
+            "brier": 0.24839445426861093,
+            "mae": 2.196326718994133,
+            "no_change_mae": 2.2029848990748904,
+            "mape": 0.02205199706017123,
+            "coverage_80": 0.7710144927536232,
+            "pump": {
+              "events": 21,
+              "alerts": 7,
+              "hits": 1,
+              "false_alarms": 6,
+              "precision": 0.14285714285714285,
+              "recall": 0.047619047619047616,
+              "brier": 0.056920150617108985,
+              "rate": 0.06086956521739131,
+              "misses": 20
+            },
+            "dump": {
+              "events": 25,
+              "alerts": 13,
+              "hits": 3,
+              "false_alarms": 10,
+              "precision": 0.23076923076923078,
+              "recall": 0.12,
+              "brier": 0.06554472562585609,
+              "rate": 0.07246376811594203,
+              "misses": 22
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 46,
+              "alerts": 5,
+              "hits": 2,
+              "false_alarms": 3,
+              "precision": 0.4,
+              "recall": 0.043478260869565216,
+              "brier": 0.11133496540353016,
+              "rate": 0.13333333333333333,
+              "misses": 44
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.003022344857449233
+          },
+          {
+            "offset_hours": 16,
+            "n": 345,
+            "accuracy": 0.5246376811594203,
+            "always_up": 0.5101449275362319,
+            "brier": 0.24983031633670136,
+            "mae": 2.2748723966088003,
+            "no_change_mae": 2.2800995968149924,
+            "mape": 0.022932259072099153,
+            "coverage_80": 0.7594202898550725,
+            "pump": {
+              "events": 20,
+              "alerts": 9,
+              "hits": 1,
+              "false_alarms": 8,
+              "precision": 0.1111111111111111,
+              "recall": 0.05,
+              "brier": 0.054017466373710465,
+              "rate": 0.057971014492753624,
+              "misses": 19
+            },
+            "dump": {
+              "events": 23,
+              "alerts": 13,
+              "hits": 2,
+              "false_alarms": 11,
+              "precision": 0.15384615384615385,
+              "recall": 0.08695652173913043,
+              "brier": 0.061241037393473,
+              "rate": 0.06666666666666667,
+              "misses": 21
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 43,
+              "alerts": 5,
+              "hits": 2,
+              "false_alarms": 3,
+              "precision": 0.4,
+              "recall": 0.046511627906976744,
+              "brier": 0.1057080742526545,
+              "rate": 0.1246376811594203,
+              "misses": 41
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0022925315251552947
+          },
+          {
+            "offset_hours": 17,
+            "n": 345,
+            "accuracy": 0.5043478260869565,
+            "always_up": 0.5014492753623189,
+            "brier": 0.25057750792722966,
+            "mae": 2.234973055107543,
+            "no_change_mae": 2.235129076160177,
+            "mape": 0.02248143471735756,
+            "coverage_80": 0.7536231884057971,
+            "pump": {
+              "events": 21,
+              "alerts": 11,
+              "hits": 1,
+              "false_alarms": 10,
+              "precision": 0.09090909090909091,
+              "recall": 0.047619047619047616,
+              "brier": 0.05658804901739019,
+              "rate": 0.06086956521739131,
+              "misses": 20
+            },
+            "dump": {
+              "events": 24,
+              "alerts": 17,
+              "hits": 2,
+              "false_alarms": 15,
+              "precision": 0.11764705882352941,
+              "recall": 0.08333333333333333,
+              "brier": 0.06439430406529206,
+              "rate": 0.06956521739130435,
+              "misses": 22
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 45,
+              "alerts": 5,
+              "hits": 2,
+              "false_alarms": 3,
+              "precision": 0.4,
+              "recall": 0.044444444444444446,
+              "brier": 0.1108230425977493,
+              "rate": 0.13043478260869565,
+              "misses": 43
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 6.980404590406497e-05
+          },
+          {
+            "offset_hours": 18,
+            "n": 345,
+            "accuracy": 0.4927536231884058,
+            "always_up": 0.47246376811594204,
+            "brier": 0.2504520073741707,
+            "mae": 2.188912800699835,
+            "no_change_mae": 2.184206792200098,
+            "mape": 0.022031746758670437,
+            "coverage_80": 0.8,
+            "pump": {
+              "events": 23,
+              "alerts": 11,
+              "hits": 2,
+              "false_alarms": 9,
+              "precision": 0.18181818181818182,
+              "recall": 0.08695652173913043,
+              "brier": 0.06031278998882285,
+              "rate": 0.06666666666666667,
+              "misses": 21
+            },
+            "dump": {
+              "events": 26,
+              "alerts": 15,
+              "hits": 2,
+              "false_alarms": 13,
+              "precision": 0.13333333333333333,
+              "recall": 0.07692307692307693,
+              "brier": 0.06940887689686388,
+              "rate": 0.07536231884057971,
+              "misses": 24
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 48,
+              "alerts": 5,
+              "hits": 2,
+              "false_alarms": 3,
+              "precision": 0.4,
+              "recall": 0.041666666666666664,
+              "brier": 0.1181596833592735,
+              "rate": 0.1391304347826087,
+              "misses": 46
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": -0.0021545617917417825
+          },
+          {
+            "offset_hours": 19,
+            "n": 345,
+            "accuracy": 0.518840579710145,
+            "always_up": 0.5072463768115942,
+            "brier": 0.25000328437228886,
+            "mae": 2.1784260122196275,
+            "no_change_mae": 2.1787053091325244,
+            "mape": 0.021976588684610394,
+            "coverage_80": 0.7942028985507247,
+            "pump": {
+              "events": 22,
+              "alerts": 9,
+              "hits": 3,
+              "false_alarms": 6,
+              "precision": 0.3333333333333333,
+              "recall": 0.13636363636363635,
+              "brier": 0.05709913775124714,
+              "rate": 0.06376811594202898,
+              "misses": 19
+            },
+            "dump": {
+              "events": 26,
+              "alerts": 16,
+              "hits": 2,
+              "false_alarms": 14,
+              "precision": 0.125,
+              "recall": 0.07692307692307693,
+              "brier": 0.06982750379952286,
+              "rate": 0.07536231884057971,
+              "misses": 24
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 47,
+              "alerts": 6,
+              "hits": 2,
+              "false_alarms": 4,
+              "precision": 0.3333333333333333,
+              "recall": 0.0425531914893617,
+              "brier": 0.11598024027396607,
+              "rate": 0.13623188405797101,
+              "misses": 45
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.000128193983705005
+          },
+          {
+            "offset_hours": 20,
+            "n": 345,
+            "accuracy": 0.4985507246376812,
+            "always_up": 0.4753623188405797,
+            "brier": 0.250169535418127,
+            "mae": 2.1829718464394694,
+            "no_change_mae": 2.181098241688614,
+            "mape": 0.02200049802423712,
+            "coverage_80": 0.8115942028985508,
+            "pump": {
+              "events": 21,
+              "alerts": 11,
+              "hits": 3,
+              "false_alarms": 8,
+              "precision": 0.2727272727272727,
+              "recall": 0.14285714285714285,
+              "brier": 0.05505362335892219,
+              "rate": 0.06086956521739131,
+              "misses": 18
+            },
+            "dump": {
+              "events": 27,
+              "alerts": 14,
+              "hits": 1,
+              "false_alarms": 13,
+              "precision": 0.07142857142857142,
+              "recall": 0.037037037037037035,
+              "brier": 0.07356864797437015,
+              "rate": 0.0782608695652174,
+              "misses": 26
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 48,
+              "alerts": 4,
+              "hits": 2,
+              "false_alarms": 2,
+              "precision": 0.5,
+              "recall": 0.041666666666666664,
+              "brier": 0.11877742333518856,
+              "rate": 0.1391304347826087,
+              "misses": 46
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": -0.0008590189634947176
+          },
+          {
+            "offset_hours": 21,
+            "n": 345,
+            "accuracy": 0.48695652173913045,
+            "always_up": 0.46956521739130436,
+            "brier": 0.2496463952281326,
+            "mae": 2.1934275056675325,
+            "no_change_mae": 2.201556648106592,
+            "mape": 0.022101452802881536,
+            "coverage_80": 0.7971014492753623,
+            "pump": {
+              "events": 23,
+              "alerts": 9,
+              "hits": 3,
+              "false_alarms": 6,
+              "precision": 0.3333333333333333,
+              "recall": 0.13043478260869565,
+              "brier": 0.05991202890608094,
+              "rate": 0.06666666666666667,
+              "misses": 20
+            },
+            "dump": {
+              "events": 26,
+              "alerts": 12,
+              "hits": 2,
+              "false_alarms": 10,
+              "precision": 0.16666666666666666,
+              "recall": 0.07692307692307693,
+              "brier": 0.07057126647384016,
+              "rate": 0.07536231884057971,
+              "misses": 24
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 49,
+              "alerts": 7,
+              "hits": 3,
+              "false_alarms": 4,
+              "precision": 0.42857142857142855,
+              "recall": 0.061224489795918366,
+              "brier": 0.11920000074478343,
+              "rate": 0.14202898550724638,
+              "misses": 46
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0036924520865955213
+          },
+          {
+            "offset_hours": 22,
+            "n": 345,
+            "accuracy": 0.5072463768115942,
+            "always_up": 0.4811594202898551,
+            "brier": 0.24832668697975446,
+            "mae": 2.166330360944789,
+            "no_change_mae": 2.17511463465869,
+            "mape": 0.021777020516875436,
+            "coverage_80": 0.8,
+            "pump": {
+              "events": 23,
+              "alerts": 11,
+              "hits": 3,
+              "false_alarms": 8,
+              "precision": 0.2727272727272727,
+              "recall": 0.13043478260869565,
+              "brier": 0.05917143234536618,
+              "rate": 0.06666666666666667,
+              "misses": 20
+            },
+            "dump": {
+              "events": 28,
+              "alerts": 14,
+              "hits": 4,
+              "false_alarms": 10,
+              "precision": 0.2857142857142857,
+              "recall": 0.14285714285714285,
+              "brier": 0.07415397600085206,
+              "rate": 0.08115942028985507,
+              "misses": 24
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 51,
+              "alerts": 6,
+              "hits": 2,
+              "false_alarms": 4,
+              "precision": 0.3333333333333333,
+              "recall": 0.0392156862745098,
+              "brier": 0.11905960908349202,
+              "rate": 0.14782608695652175,
+              "misses": 49
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.004038533681825496
+          },
+          {
+            "offset_hours": 23,
+            "n": 345,
+            "accuracy": 0.5159420289855072,
+            "always_up": 0.47246376811594204,
+            "brier": 0.24915255127302233,
+            "mae": 2.1531948087004404,
+            "no_change_mae": 2.1605262118811877,
+            "mape": 0.021674116586346024,
+            "coverage_80": 0.7942028985507247,
+            "pump": {
+              "events": 23,
+              "alerts": 10,
+              "hits": 4,
+              "false_alarms": 6,
+              "precision": 0.4,
+              "recall": 0.17391304347826086,
+              "brier": 0.06026839173620221,
+              "rate": 0.06666666666666667,
+              "misses": 19
+            },
+            "dump": {
+              "events": 25,
+              "alerts": 13,
+              "hits": 2,
+              "false_alarms": 11,
+              "precision": 0.15384615384615385,
+              "recall": 0.08,
+              "brier": 0.06728451235138751,
+              "rate": 0.07246376811594203,
+              "misses": 23
+            },
+            "signal": {
+              "calls": 0,
+              "hits": 0,
+              "coverage": 0.0,
+              "precision": null,
+              "abstentions": 345
+            },
+            "either": {
+              "events": 48,
+              "alerts": 5,
+              "hits": 3,
+              "false_alarms": 2,
+              "precision": 0.6,
+              "recall": 0.0625,
+              "brier": 0.11582923504752056,
+              "rate": 0.1391304347826087,
+              "misses": 45
+            },
+            "scheduled": 345,
+            "skipped": 0,
+            "mae_skill": 0.0033933414648849025
+          }
+        ]
+      }
+    }
+  }
+}

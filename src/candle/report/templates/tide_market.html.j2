@@ -1,0 +1,56 @@
+{% macro stamp_tide(t) -%}
+<time datetime="{{ t }}">{{ utc(t).day }} {{ fmt.MONTHS[utc(t).month-1] }} · {{ t[11:16] }} UTC</time>
+{%- endmacro %}
+{% macro horizon(h) %}{{ h }}h{% endmacro %}
+{% macro odds(row, side) -%}
+{% set p = row['prob_' + side] %}
+{% set cutoff = row.either_cutoff if side == 'either' else row.warning_cutoff %}
+{% set warned = row['warn_' + side] %}
+<span class="tide-odds{% if warned %} tide-warn{% endif %}">{% if not warned and fmt.pct(p) == fmt.pct(cutoff) %}&lt;{{ fmt.pct(cutoff, 0) }}{% else %}{{ fmt.pct(p) }}{% endif %}{% if warned %} <b>!</b>{% endif %}</span>
+{%- endmacro %}
+<div class="tide-block">
+{% if tide.get('release', {}).get('notice') %}<p><strong>{{ tide.release.notice }}</strong></p>{% endif %}
+<p>Forecast from {{ stamp_tide(tide.origin) }}. The basket starts at 100 with equal hourly weights in {{ tide.market_outlook.symbols|join(', ') }}. It represents a slice of the crypto market.</p>
+<div class="tide-grid">
+{% for snapshot in [tide.outlook, tide.market_outlook] %}
+{% set btc = loop.first %}
+<article class="tide-board">
+<h3>{{ 'Bitcoin' if btc else 'Crypto basket' }} <small>{{ 'BTC/USDT' if btc else 'Excluding BTC' }}</small></h3>
+{% for r in snapshot.horizons if r.hours <= 24 %}
+<div class="tide-window" data-until="{{ r.target_time }}" data-expired="{{ 'true' if utc(r.target_time)<=generated_at else 'false' }}">
+<div class="tide-line"><strong>{{ horizon(r.hours) }} · ±{{ fmt.pct(r.threshold, 0) }}</strong>
+<span><span class="tide-over">Ended · </span>{{ stamp_tide(r.target_time) }}</span></div>
+<div class="tide-numbers">
+<div><span>Pump</span>{{ odds(r, "pump") }}<small>≥ {{ fmt.number(r.pump_price, 2) }}</small></div>
+<div><span>Dump</span>{{ odds(r, "dump") }}<small>≤ {{ fmt.number(r.dump_price, 2) }}</small></div>
+<div><span>Either</span>{{ odds(r, "either") }}<small>±{{ fmt.pct(r.threshold, 0) }}</small></div>
+</div>
+{% if r.warn_pump and r.warn_dump %}
+<div class="tide-line"><strong>Both sides flagged</strong><span>Direction uncertain</span></div>
+{% endif %}
+<div class="tide-line"><span>Median close <b>{{ fmt.number(r.median, 2) }}</b></span><span>{{ fmt.pct(r.prob_up) }} higher</span></div>
+<div class="tide-line"><span>80% range</span><span>{{ fmt.number(r.lo_80, 2) }} – {{ fmt.number(r.hi_80, 2) }}</span></div>
+{% if r.signal != 'No clear signal' %}
+{% set calls = tide.evaluation.assets['btc' if btc else 'market'][r.hours|string].signal %}
+<div class="tide-line tide-call"><span>{{ r.verdict }}</span><span>{{ fmt.count(calls.hits) }}/{{ fmt.count(calls.calls) }} past calls correct</span></div>
+{% endif %}
+{% if r.checkpoints %}
+<details class="tide-early">
+<summary>When could it reach ±2%?</summary>
+<div class="tide-scroll"><table><thead><tr><th scope="col">By UTC</th><th scope="col">Pump</th><th scope="col">Dump</th><th scope="col">Either</th></tr></thead>
+<tbody>
+{% for p in r.checkpoints + [r] %}
+<tr data-until="{{ p.target_time }}" data-expired="{{ 'true' if utc(p.target_time)<=generated_at else 'false' }}">
+<th scope="row"><time datetime="{{ p.target_time }}">{{ p.target_time[11:16] }} · {{ utc(p.target_time).day }} {{ fmt.MONTHS[utc(p.target_time).month-1] }}</time><span class="tide-over">Ended</span></th><td>{{ fmt.pct(p.prob_pump) }}</td><td>{{ fmt.pct(p.prob_dump) }}</td><td>{{ fmt.pct(p.prob_either) }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<p>Each estimate covers the time from the original close through that deadline. The last row includes the earlier hours.</p>
+</details>
+{% endif %}
+</div>
+{% endfor %}
+</article>
+{% endfor %}
+</div>
+<p><b>!</b> marks at least 20% risk on a side or 50% for either side. “Either” measures the risk of a large move without predicting which way it will go. Bitcoin uses hourly highs and lows. The basket uses simultaneous hourly closes. Both sides can hit. The forecast includes time already elapsed.</p>
+</div>

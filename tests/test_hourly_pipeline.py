@@ -41,7 +41,8 @@ def experiment(tmp_path, history, monkeypatch):
     return settings, live, issued
 
 
-def test_hourly_pipeline_and_cli_share_results_but_never_backfill(experiment, history, monkeypatch):
+def test_archived_hourly_pipeline_and_cli_share_results_but_never_backfill(experiment, history, monkeypatch):
+    monkeypatch.setattr(pipeline, "hourly_review", pipeline.archived_hourly_review)
     settings, live, issue = experiment
     path = settings.artifacts_dir / "shadow.jsonl"
     TableStore(settings.raw_dir, "btc_1h").write(history, {})

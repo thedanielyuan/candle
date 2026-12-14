@@ -269,6 +269,7 @@ def test_update_prints_every_value_whole(home, monkeypatch, env, width):
         return {r.name: r for r in results}
 
     monkeypatch.setattr(data, "update", fake_update)
+    monkeypatch.setattr(cli, "update_market", lambda *a, **kw: dict.fromkeys(range(8)))
     text = _run(["update"], env)
     values = ["result", "rows added", "seconds", "btc_1d_bitstamp", "ok", "ok, with warning", "1,234,567",
               "2021-01-01 02:00", "12.3"]  # fmt: skip

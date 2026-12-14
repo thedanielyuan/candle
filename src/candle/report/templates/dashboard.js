@@ -38,7 +38,7 @@
   }
 
   function priceLine(svg, points, interval, bottom) {
-    const fill = gradient(svg, "area", "var(--accent)", [[0,.34],[.55,.12],[1,0]]);
+    const fill = gradient(svg, "area", "var(--accent)", [[0,.2],[.55,.085],[1,0]]);
     let start = 0;
     for (let i = 1; i <= points.length; i++) {
       if (i < points.length && points[i].t - points[i - 1].t <= interval * 1.6) continue;
@@ -124,9 +124,14 @@
     const pad = (span * 1.12 - (high - low)) / 2;
     const left = Math.ceil(money.format(high + pad).length * (compact ? 6.4 : 7.2)) + (compact ? 8 : 13);
     const labels = rows.length ? rows.at(-1).map(estimate) : [];
-    const digits = Math.max(0, ...labels.map(label => label.length));
+    // Market shows the last close of its selected series, independent of the live tape.
+    const close = days ? "" : money.format(prices.at(-1));
+    const digits = Math.max(close.length, ...labels.map(label => label.length));
     const tagWidth = compact ? 10 + 6.8 * digits : 16 + 8 * digits;
-    const right = width - (labels.length ? tagWidth + (compact ? 9 : 16) : 10);
+    const tagGap = compact ? (days ? 9 : 12) : 16;
+    // Preserve at least two readable time intervals on the narrowest screens.
+    const showClose = !days && width - left - tagWidth - tagGap >= 150 && height >= 116;
+    const right = width - (labels.length || showClose ? tagWidth + tagGap : 10);
     const start = samples[0][0], end = origin + (rows.length ? days * day : 0);
     svg.setAttribute("data-dense", samples.length * 1.5 > right - left);
     const x = t => left + (t - start) / (end - start) * (right - left);
@@ -142,7 +147,7 @@
     const date = days ? shortDate : axisFormats[period];
     for (let i=0; i<=ticks; i++) {
       const t = start + (end - start) * i/ticks;
-      const anchor = i === ticks && !rows.length ? "end" : "middle";
+      const anchor = i === ticks && !rows.length && !showClose ? "end" : "middle";
       if (!rows.length || Math.abs(x(t) - x(origin)) > 1) {
         add(svg, "line", {x1:x(t), x2:x(t), y1:top, y2:bottom, class:"grid date-grid"});
       }
@@ -163,13 +168,20 @@
         points.push({x:x(t), y:y(range[1]), t, range, interpolated:!card});
       });
     }
-    add(svg, "circle", {cx:last.x, cy:last.y, r:10, class:"close-halo"});
-    add(svg, "circle", {cx:last.x, cy:last.y, r:5, class:"last-close"});
+    add(svg, "circle", {cx:last.x, cy:last.y, r:showClose && compact ? 8 : 10, class:"close-halo"});
+    add(svg, "circle", {cx:last.x, cy:last.y, r:showClose && compact ? 4 : 5, class:"last-close"});
+    if (showClose) {
+      const gx = last.x + tagGap;
+      const group = add(svg, "g", {class:"close-tag"});
+      add(group, "rect", {x:gx, y:last.y-12, width:tagWidth, height:24, rx:4});
+      add(group, "text", {x:gx + tagWidth/2, y:last.y, dy:".34em", "text-anchor":"middle"}, close);
+    }
     const freq = period === "All" ? "Weekly" : period === "1Y" ? "Daily" : "Hourly";
     const label = freq + " closes · " + money.format(Math.min(...prices)) + " – " + money.format(Math.max(...prices));
     if (!days) caption.textContent = label;
     const summary = rows.length ? days + "-day forecast. Median " + estimate(rows.at(-1)[1]) +
-      ", 80% range " + estimate(rows.at(-1)[0]) + " to " + estimate(rows.at(-1)[2]) : label;
+      ", 80% range " + estimate(rows.at(-1)[0]) + " to " + estimate(rows.at(-1)[2]) :
+      label + (showClose ? ". Last close " + close : "");
     svg.setAttribute("aria-label", "Bitcoin price. " + summary + ". Use arrow keys for prices, Escape to dismiss.");
     return points;
   }
@@ -298,35 +310,59 @@
     for (const row of windows) row.classList.toggle("selected", row.dataset.horizon === value);
   });
 
-  const directionEnds = document.querySelectorAll("[data-direction-end]");
-  const old = document.getElementById("old-window");
-  const news = document.querySelector("[data-news-checked]");
-  const expiryLabels = document.querySelectorAll("[data-reading-expiry]");
+  // Show an edge fade only while the reader has more columns to the right.
+  function tableEdges(box) {
+    const end = box.scrollWidth - box.clientWidth;
+    box.toggleAttribute("data-scrollable", end > 1);
+    box.toggleAttribute("data-more", end - box.scrollLeft > 1);
+  }
+  const tableSizes = window.ResizeObserver && new ResizeObserver(entries => {
+    // The scroll cue can wrap a heading. Allow that layout on the next frame.
+    requestAnimationFrame(() => {
+      for (const {target} of entries) tableEdges(target);
+    });
+  });
+  for (const box of document.querySelectorAll("#track-record .score-wrap, #track-record .tide-scroll")) {
+    tableSizes?.observe(box);
+    box.addEventListener("scroll", () => tableEdges(box), {passive: true});
+  }
+
+  // A slow clock must never re-open a window already closed in the report.
+  // Parse each timestamp once. Between deadlines a tick only compares times.
+  const changes = [];
+  function schedule(element, when, hidden = false) {
+    if (element && Number.isFinite(when) && element.hidden !== hidden) {
+      changes.push({element, when, hidden});
+    }
+  }
+  for (const card of outlooks) schedule(card.querySelector(".ended"), Date.parse(card.dataset.target));
+  for (const el of document.querySelectorAll("[data-direction-end]")) schedule(el, Date.parse(el.dataset.directionEnd));
+  for (const row of windows) schedule(row.querySelector(".deadline strong"), Date.parse(row.dataset.end));
+  if (windows.length) schedule(byId("old-window"), Date.parse(windows[0].dataset.end));
+  for (const el of document.querySelectorAll("[data-reading-expiry]")) schedule(el, Date.parse(el.dataset.readingExpiry));
   const calendar = Array.from(document.querySelectorAll("[data-event-time]"));
+  for (const row of calendar) schedule(row, Date.parse(row.dataset.eventTime), true);
+  const news = document.querySelector("[data-news-checked]");
+  if (news) {
+    schedule(news, Date.parse(news.dataset.newsChecked) + 6 * 3600000);
+    schedule(news, Date.parse(news.dataset.newestStory) + 24 * 3600000);
+  }
+  changes.sort((a,b) => a.when - b.when);
   function checkTime() {
     const now = Date.now();
-    for (const card of outlooks) {
-      const ended = card.querySelector(".ended");
-      if (ended) ended.hidden = now < Date.parse(card.dataset.target);
+    if (!changes.length || now < changes[0].when) return;
+    while (changes.length && now >= changes[0].when) {
+      const {element, hidden} = changes.shift();
+      element.hidden = hidden;
     }
-    for (const el of expiryLabels) {
-      if (Date.parse(el.dataset.readingExpiry) <= now) el.hidden = false;
-    }
-    for (const row of calendar) row.hidden = Date.parse(row.dataset.eventTime) <= now;
-    if (calendar.length) byId("calendar-ended").hidden = calendar.some(row => !row.hidden);
-    for (const marker of directionEnds) {
-      marker.hidden = now < Date.parse(marker.dataset.directionEnd);
-    }
-    for (const row of windows) {
-      row.querySelector(".deadline strong").hidden = now < Date.parse(row.dataset.end);
-    }
-    if (old) old.hidden = now < Date.parse(windows[0].dataset.end);
-    if (news && (now - Date.parse(news.dataset.newsChecked) >= 6 * 3600000 ||
-                 now - Date.parse(news.dataset.newestStory) >= 24 * 3600000)) news.hidden = false;
+    if (calendar.length && calendar.every(row => row.hidden)) byId("calendar-ended").hidden = false;
   }
   checkTime();
-  setInterval(checkTime, 30000);
-  document.addEventListener("visibilitychange", checkTime);
+  if (changes.length) {
+    setInterval(checkTime, 1000);
+    document.addEventListener("visibilitychange", checkTime);
+    window.addEventListener("pageshow", checkTime);
+  }
   // Local watch mode rewrites this file. A hosted page can check just its
   // response headers and keep the current view until a new snapshot arrives.
   const local = location.protocol === "file:";

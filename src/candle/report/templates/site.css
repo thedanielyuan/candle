@@ -1,11 +1,11 @@
-/* candle public page: the Night look.  System fonts only; no outside resources. */
+/* Shared reading styles and the static, system-font page. */
 :root {
   --bg: #0a0d14;
   --raise: #11151e;
   --border: #1b2130;
   --ink: #eef1f6;
-  --ink-2: #8b93a7;
-  --ink-3: #6b7385;
+  --ink-2: #b4c2d7;
+  --ink-3: #96a6bf;
   --soft: #c9cfdb;
   --accent: #f7931a;
   --accent-soft: #ffd08a;

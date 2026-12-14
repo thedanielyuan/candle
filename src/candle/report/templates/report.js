@@ -107,27 +107,49 @@
       var figBox = fig.getBoundingClientRect();
       var anchor = toClient(px, py);
       var left, top;
+      var w = tip.offsetWidth, h = tip.offsetHeight;
+      var right = fig.clientWidth - w - 6, bottom = fig.clientHeight - h - 6;
       if (horizontal) {
         left = anchor.x - figBox.left + 14;
-        if (left + tip.offsetWidth > figBox.width - 4) left = anchor.x - figBox.left - tip.offsetWidth - 14;
+        if (left > right) left = anchor.x - figBox.left - w - 14;
         top = toClient(px, y0).y - figBox.top;
+        // A narrow screen may have no room on either side. Then put the
+        // readout above or below the selected dot, clear of the price.
+        if (left < 6 && point.dots.length) {
+          var y = toClient(px, y1 - point.dots[0][0] * (y1 - y0)).y - figBox.top;
+          top = y > h + 20 ? y - h - 14 : y + 14;
+        }
       } else {
-        left = toClient(x1, py).x - figBox.left - tip.offsetWidth;
+        left = toClient(x1, py).x - figBox.left - w;
         top = anchor.y - figBox.top + 14;
+        if (top > bottom) top = anchor.y - figBox.top - h - 14;
       }
-      tip.style.left = Math.max(4, left) + "px";
-      tip.style.top = Math.max(4, top) + "px";
+      tip.style.left = Math.max(6, Math.min(right, left)) + "px";
+      tip.style.top = Math.max(6, Math.min(bottom, top)) + "px";
     }
 
-    svg.addEventListener("pointermove", function (e) {
+    function explore(e) {
       var p = toSvg(e.clientX, e.clientY);
       var f = horizontal ? (p.x - x0) / (x1 - x0) : (p.y - y0) / (y1 - y0);
       if (f < -0.03 || f > 1.03) { hide(); return; }
       var i = nearest(points, f);
       if (i !== current) show(i);
+    }
+    svg.addEventListener("pointerdown", explore);
+    svg.addEventListener("pointermove", explore);
+    svg.addEventListener("pointercancel", hide);
+    svg.addEventListener("pointerleave", function (e) {
+      if (e.pointerType !== "touch") hide();
     });
-    svg.addEventListener("pointerleave", hide);
-    svg.addEventListener("focus", function () { show(current >= 0 ? current : points.length - 1); });
+    document.addEventListener("pointerdown", function (e) {
+      if (current >= 0 && !svg.contains(e.target)) hide();
+    });
+    window.addEventListener("resize", function () {
+      if (current >= 0) hide();
+    });
+    svg.addEventListener("focus", function () {
+      if (current < 0 && svg.matches(":focus-visible")) show(points.length - 1);
+    });
     svg.addEventListener("blur", hide);
     svg.addEventListener("keydown", function (e) {
       var i = current < 0 ? points.length - 1 : current;

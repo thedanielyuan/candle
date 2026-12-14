@@ -1,5 +1,13 @@
 # Eclipse
 
+## Current dashboard
+
+[Compare desktop and phone screenshots](eclipse-review/index.html) · [Read the rendering and verification notes](eclipse-review/README.md)
+
+The matching screenshots use the same quote, hourly close, forecast and browser time in both versions. The review also shows the daily chart, Market, price alerts and a simulated pair of warnings.
+
+## Earlier design rounds
+
 The owner chose [Eclipse](eclipse/index.html). The jury ranked the first pass fourth and advanced [Koi](koi2/), [Tide](tide2/) and [Beast](beast2/) for a second pass. The prototype rankings below are preserved.
 
 | Live page | Desktop | Phone |
@@ -10,7 +18,7 @@ The owner chose [Eclipse](eclipse/index.html). The jury ranked the first pass fo
 
 Two screenshot reviews led to a larger live price, clearer contrast on the lunar disk, an explicit price and time for the forecast comparison, an absolute UTC alert deadline and a simpler phone header. Captures use the generated single-file page and real exchange trades. The timestamps and prices differ between shots.
 
-The original canvas layers use a seeded sky, curved atmosphere, cloud and light textures, radial plasma and a moving diamond ring. The 24h price range controls brightness, four-hour taker flow shifts the flare, and the selected warning changes the light. Tap a marker to inspect a range boundary. The page uses system fonts and generates the entire scene locally.
+The original canvas layers use a seeded sky, curved atmosphere, cloud and light textures, radial plasma and a moving diamond ring. The 24h price range controls brightness, four-hour taker flow shifts the flare, and the selected warning changes the light. Tap a marker to inspect a range boundary. That version used system fonts and generated the entire scene locally.
 
 At 1440 × 930, an eight-second headless Chromium 160 run on the development Mac with GPU acceleration disabled averaged 60.0 animation callbacks/s (95th percentile interval 16.7 ms) while processing 98 trades. This measures browser scheduling on one device. The cached shimmer updates at most about 12 times/s on desktop and 5 times/s on narrow screens. It stops offscreen, on pause and with reduced motion. The forecast remains usable without canvas. Checks covered widths from 320 to 1920 px, four lighting states and alert expiry.
 

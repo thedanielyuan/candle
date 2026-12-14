@@ -1,0 +1,101 @@
+{% macro span_ci(ci) -%}
+{% if ci %}<small>{{ fmt.pct(ci[0]) }} to {{ fmt.pct(ci[1]) }}</small>{% endif %}
+{%- endmacro %}
+{% macro label_tide(h) -%}{{ (h|string + 'h') if h<=24 else ((h//24)|string + 'd') }}{%- endmacro %}
+<div class="tide-block tide-record">
+<p><strong>Tide v1 · historical test</strong> &nbsp; {{ tide.evaluation.start[:10] }} to {{ tide.evaluation.end[:10] }} UTC</p>
+{% if tide.get('release', {}).get('notice') %}<p><strong>{{ tide.release.notice }}</strong></p>
+{% elif tide.get('release', {}).get('matches') %}<p>The model, data, fitted parameters and test rows match the original Tide v1 release.</p>{% endif %}
+<div class="tide-grid tide-evidence">
+{% for name, series in [('Bitcoin', tide.evaluation.assets.btc), ('Crypto basket', tide.evaluation.assets.market)] %}
+{% set hour = series['1'] %}
+<article class="tide-board">
+<h3>{{ name }} <small>1 hour · {{ fmt.count(hour.n) }} tests</small></h3>
+<div class="tide-findings">
+<div><b>{{ fmt.pct(hour.direction.accuracy) }}</b><span>Direction correct</span></div>
+<div><b>{{ fmt.pct(hour.either.precision) }}</b><span>±1% warnings correct</span></div>
+<div><b>{{ fmt.pct(hour.either.recall) }}</b><span>±1% moves caught</span></div>
+</div>
+<p>Warnings caught {{ fmt.count(hour.either.hits) }} of {{ fmt.count(hour.either.events) }} moves in either direction. {{ fmt.count(hour.either.false_alarms) }} of {{ fmt.count(hour.either.alerts) }} warnings missed.</p>
+<p>For a specific side, {{ fmt.count(hour.pump.hits) }} of {{ fmt.count(hour.pump.alerts) }} upside warnings hit ({{ fmt.pct(hour.pump.precision) }}), as did {{ fmt.count(hour.dump.hits) }} of {{ fmt.count(hour.dump.alerts) }} downside warnings ({{ fmt.pct(hour.dump.precision) }}). Both warnings can appear at once.</p>
+<p>The median missed by {{ fmt.number(hour.price.mae, 2 if loop.first else 3) }} {{ 'USDT' if loop.first else 'points' }} on average. Assuming no price change missed by {{ fmt.number(hour.price.no_change_mae, 2 if loop.first else 3) }}.</p>
+</article>
+{% endfor %}
+</div>
+<p>A sharp move can be easier to anticipate than its direction. At the 60% call threshold, the 1h forecasts were right {{ fmt.pct(tide.evaluation.assets.btc['1'].signal.precision) }} of the time for Bitcoin and {{ fmt.pct(tide.evaluation.assets.market['1'].signal.precision) }} for the basket. Treat the quoted odds with caution.</p>
+<p>Training ended before the first test close. The fitted model stayed fixed. Each series uses non-overlapping windows starting at midnight UTC, then every full horizon. Results can differ at other hours. Earlier Candle research had already reported aggregate Bitcoin results for part of this period.</p>
+<p class="tide-pan">Swipe across each table to see all columns.</p>
+{% for key, name in [('btc', 'Bitcoin'), ('market', 'Crypto basket')] %}
+{% set scores = tide.evaluation.assets[key] %}
+<details class="tide-results"{% if key == 'btc' %} open{% endif %}>
+<summary>{{ name }} · closing price and direction</summary>
+<div class="tide-scroll" tabindex="0" role="region" aria-label="{{ name }} price outcomes">
+<table>
+<thead><tr><th scope="col">Time</th><th scope="col">Tests</th><th scope="col">Direction</th><th scope="col">Always up</th><th scope="col">MAE</th><th scope="col">No change</th><th scope="col">80% held</th><th scope="col">Calls</th><th scope="col">Call hits</th></tr></thead>
+<tbody>
+{% for row in scores.values() %}
+<tr><th scope="row">{{ label_tide(row.hours) }}</th><td>{{ fmt.count(row.n) }}</td>
+<td>{{ fmt.pct(row.direction.accuracy) }}{{ span_ci(row.direction.ci95.accuracy) }}</td>
+<td>{{ fmt.pct(row.direction.always_up) }}</td>
+<td>{{ fmt.number(row.price.mae, 2 if key=='btc' else 3) }}</td><td>{{ fmt.number(row.price.no_change_mae, 2 if key=='btc' else 3) }}</td>
+<td>{{ fmt.pct(row.price.coverage_80) }}</td><td>{{ fmt.count(row.signal.calls) }}</td><td>{{ fmt.pct(row.signal.precision) }}{{ span_ci(row.signal.ci95.precision) }}</td></tr>
+{% endfor %}
+</tbody></table>
+</div>
+<p>MAE is the average absolute miss of the median in {{ 'USDT' if key=='btc' else 'index points per 100' }}. Compare it with predicting the starting price. Direction includes all windows. Only the 1h and 4h forecasts with at least 60% on one side issue a call.</p>
+</details>
+<details class="tide-results">
+<summary>{{ name }} · pump and dump warnings</summary>
+<div class="tide-scroll" tabindex="0" role="region" aria-label="{{ name }} warning outcomes">
+<table>
+<thead><tr><th scope="col">Event</th><th scope="col">Frequency</th><th scope="col">Hits / alerts</th><th scope="col">Precision</th><th scope="col">False alerts</th><th scope="col">Recall</th><th scope="col">Brier</th><th scope="col">Base</th><th scope="col">30 days</th></tr></thead>
+<tbody>
+{% for row in scores.values() if row.hours<=24 %}
+{% for side in ['pump','dump','either'] %}
+{% set s = row[side] %}
+<tr><th scope="row">{{ row.hours }}h {{ side }} {{ fmt.pct(row.threshold,0) }}</th>
+<td>{{ fmt.pct(s.rate) }}</td><td>{{ fmt.count(s.hits) }} / {{ fmt.count(s.alerts) }}</td><td>{{ fmt.pct(s.precision) }}{{ span_ci(s.ci95.precision) }}</td>
+<td>{{ fmt.pct(s.false_share) }}</td><td>{{ fmt.pct(s.recall) }}</td>
+<td>{{ fmt.number(s.brier,4) }}</td><td>{{ fmt.number(s.baseline_brier,4) }}</td><td>{{ fmt.number(s.recent_brier,4) if s.recent_n == row.n else 'Incomplete' }}</td></tr>
+{% endfor %}
+{% endfor %}
+</tbody></table>
+</div>
+<p>Precision counts the warnings that hit. Recall counts the events caught. Lower Brier scores mean smaller probability errors. The benchmarks use the training frequency and the previous 30 days of completed windows.</p>
+</details>
+{% endfor %}
+<p>Smaller figures show approximate 95% intervals from resampling blocks of at least a week. Some samples are too small for an interval. The intervals cover individual comparisons. Past scores cannot guarantee future results.</p>
+<details class="tide-results">
+<summary>Live forecasts · {{ fmt.count(tide.forward.records) }} on-time issues</summary>
+<p>Only the first forecast within five minutes of each close counts. Overlapping live windows share outcomes. A move in those first minutes can precede publication.</p>
+{% if tide.forward.get('other_fits') %}<p>{{ fmt.count(tide.forward.other_fits) }} issues from a different fit are outside this record.</p>{% endif %}
+{% if tide.forward.records %}
+<div class="tide-scroll" tabindex="0" role="region" aria-label="Live forecast performance">
+<table>
+<thead><tr><th scope="col">Market</th><th scope="col">Time</th><th scope="col">Scored</th><th scope="col">Pending</th><th scope="col">Missing</th><th scope="col">Direction</th><th scope="col">MAE</th><th scope="col">No change</th><th scope="col">80% held</th></tr></thead>
+<tbody>
+{% for k, windows in tide.forward.assets.items() %}
+{% for s in windows.values() %}
+<tr><th scope="row">{{ 'BTC' if k == 'btc' else 'Basket' }}</th><td>{{ label_tide(s.hours) }}</td><td>{{ fmt.count(s.n) }}</td><td>{{ fmt.count(s.pending) }}</td><td>{{ fmt.count(s.missing) }}</td><td>{{ fmt.pct(s.accuracy) }}</td><td>{{ fmt.number(s.mae,3) }}</td><td>{{ fmt.number(s.no_change_mae,3) }}</td><td>{{ fmt.pct(s.coverage_80) }}</td></tr>
+{% endfor %}
+{% endfor %}
+</tbody></table>
+</div>
+<div class="tide-scroll" tabindex="0" role="region" aria-label="Live warnings and calls, hits per alert">
+<table>
+<thead><tr><th scope="col">Market</th><th scope="col">Time</th><th scope="col">Calls</th><th scope="col">Pump</th><th scope="col">Dump</th><th scope="col">Either</th><th scope="col">Either recall</th></tr></thead>
+<tbody>
+{% for k, windows in tide.forward.assets.items() %}
+{% for s in windows.values() if s.hours <= 24 and s.n %}
+<tr><th scope="row">{{ 'BTC' if k == 'btc' else 'Basket' }}</th><td>{{ label_tide(s.hours) }}</td><td>{{ s.signal.hits }} / {{ s.signal.calls }}</td>
+{% for side in ['pump','dump','either'] %}<td>{{ s[side].hits }} / {{ s[side].alerts }}</td>{% endfor %}
+<td>{{ fmt.pct(s.either.recall) }}</td></tr>
+{% else %}<tr><th scope="row">{{ 'BTC' if k == 'btc' else 'Basket' }}</th><td colspan="6">Waiting for the first close</td></tr>
+{% endfor %}
+{% endfor %}
+</tbody></table>
+</div>
+<p>Counts show hits per call or warning. Rows appear once the first window closes.</p>
+{% endif %}
+</details>
+</div>

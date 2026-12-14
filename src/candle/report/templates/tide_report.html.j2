@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tide · Bitcoin and crypto market forecast</title>
+<style>{{ css }}</style>
+</head>
+<body class="tide-page">
+<main>
+<header>
+<div class="tide-line"><b>Candle / Tide v1</b><time datetime="{{ tide.issued_at }}">Issued {{ fmt.when(utc(tide.issued_at)) }}</time></div>
+<h1>Bitcoin and the crypto market</h1>
+<p>Binance BTC/USDT closed at <b>{{ fmt.number(tide.origin_price, 2) }}</b> on {{ fmt.when(utc(tide.origin)) }}. All windows start at that close. This snapshot stays fixed.</p>
+</header>
+{% include "tide_market.html.j2" %}
+<h2>Closing prices</h2>
+<div class="tide-block">
+<div class="tide-scroll" tabindex="0" role="region" aria-label="Closing prices for all forecast horizons">
+<table>
+<thead><tr><th scope="col">Market</th><th scope="col">Time</th><th scope="col">Deadline</th><th scope="col">Median</th><th scope="col">80% range</th><th scope="col">Higher</th><th scope="col">Call</th></tr></thead>
+<tbody>
+{% for asset, rows in [('BTC/USDT', tide.outlook.horizons + tide.horizons[1:]), ('Basket', tide.market_outlook.horizons)] %}
+{% for r in rows %}
+<tr><th scope="row">{{ asset }}</th><td>{{ r.hours if r.hours<=24 else r.hours//24 }}{{ 'h' if r.hours<=24 else 'd' }}</td>
+<td>{{ fmt.when(utc(r.target_time)) }}</td><td>{{ fmt.number(r.median,2) }}</td>
+<td>{{ fmt.number(r.lo_80,2) }} – {{ fmt.number(r.hi_80,2) }}</td>
+<td>{{ fmt.pct(r.prob_up) }}</td><td>{{ r.signal if r.hours<=4 else '—' }}</td></tr>
+{% endfor %}
+{% endfor %}
+</tbody></table>
+</div>
+<p>The range targets 80% of closes at the deadline. Prices can leave it during the window. The basket is rebalanced hourly and treats all eight USDT markets equally.</p>
+</div>
+<h2>How accurate was Tide?</h2>
+{% include "tide_record.html.j2" %}
+<footer>
+<p>Tide estimates direction and move size from closed hourly candles. It rescales prior price paths to estimate closing ranges and the chance of reaching each level. Only public spot data enters the model. USDT can differ from USD.</p>
+<p>Model SHA-256 &nbsp; <code>{{ tide.evaluation.model_sha256 }}</code></p>
+{% if tide.get('fit_sha256') %}<p>Fitted parameters &nbsp; <code>{{ tide.fit_sha256 }}</code></p>{% endif %}
+<p>These forecasts are uncertain. Not financial advice.</p>
+</footer>
+</main>
+</body>
+</html>

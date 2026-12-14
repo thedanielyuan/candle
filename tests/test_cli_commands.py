@@ -139,11 +139,11 @@ def test_report_names_the_public_page(home, monkeypatch):
 def test_backtest_rejects_unknown_models_and_bad_dates(home):
     write_raw_cache(home)
     out = runner.invoke(cli.app, ["backtest", "--models", "garch,nope", "--no-tsfm"])
-    assert out.exit_code == 1 and "unknown model(s) nope" in out.output
+    assert out.exit_code == 1 and "Only tide_v1" in out.output
     out = runner.invoke(cli.app, ["backtest", "--start", "yesterday-ish"])
     assert out.exit_code == 1 and "--start" in out.output
     out = runner.invoke(cli.app, ["backtest", "--models", "gbm_ridge", "--no-tsfm"])
-    assert out.exit_code == 1 and "ensemble member" in out.output
+    assert out.exit_code == 1 and "Only tide_v1" in out.output
 
 
 def test_forecast_json_prints_only_the_summary(home, monkeypatch):

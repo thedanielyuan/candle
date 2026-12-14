@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eclipse · Candle dashboard comparison</title>
+<style>
+  :root { color-scheme: dark; background: #04070f; color: #f4f7ff; font: 15px/1.5 system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { width: min(94%, 1560px); margin: auto; padding: 2.4rem 0 3rem; }
+  header, .tools, .views, .choice { display: flex; align-items: center; }
+  header { flex-wrap: wrap; justify-content: space-between; gap: 1.4rem 2rem; margin-bottom: 1.6rem; }
+  h1 { font-size: clamp(25px, 3vw, 36px); font-weight: 590; letter-spacing: -.04em; line-height: 1.1; }
+  h1, p, figure { margin: 0; }
+  h1 span { color: #ffc17b; }
+  p { margin-top: .55rem; color: #b5c4dd; }
+  a { color: #ffc17b; text-underline-offset: .2rem; }
+  a:focus-visible, label:has(:focus-visible) { outline: 2px solid #ffc17b; outline-offset: 4px; }
+  .tools { gap: .8rem; flex-wrap: wrap; }
+  .choice { background: #0d1422; border: 1px solid #2b3a54; padding: .25rem; border-radius: 1.7rem; }
+  label { position: relative; cursor: pointer; }
+  input { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+  label, label span { display: block; border-radius: 1.4rem; }
+  label span { padding: .6rem 1.05rem; color: #becde4; font-size: .9rem; font-weight: 550; text-align: center; }
+  label:hover span { color: white; }
+  label input:checked + span { background: #f4f7ff; color: #07101d; }
+  .views { align-items: flex-start; justify-content: center; gap: clamp(14px, 2vw, 32px); }
+  figure { min-width: 0; flex: 1; max-width: 1440px; }
+  figcaption { display: flex; justify-content: space-between; align-items: baseline; color: #bfcee7; margin: 0 0 .7rem; }
+  figcaption strong { color: #f5f7ff; font-weight: 550; font-size: 1.1rem; }
+  .after strong { color: #ffc17b; }
+  small { font-size: .83rem; font-variant-numeric: tabular-nums; }
+  figure a { display: block; border-radius: 12px; box-shadow: 0 0 0 1px #27354b; }
+  img { width: 100%; height: auto; display: block; border-radius: inherit; }
+  body:has(#desktop:checked) .phone, body:has(#phone:checked) .desktop,
+  body:has(#before:checked) .after, body:has(#after:checked) .before { display: none; }
+  .phone figure { max-width: 390px; }
+  footer { border-top: 1px solid #27354b; margin-top: 2rem; padding-top: 1.1rem; }
+  nav { display: flex; flex-wrap: wrap; column-gap: 1.4rem; row-gap: .6rem; }
+  footer p { max-width: 78ch; font-size: .9rem; margin-top: 1rem; }
+  @media (max-width: 760px) {
+    body { width: 92%; padding-top: 1.5rem; }
+    header { gap: 1rem; }
+    .tools { width: 100%; gap: .55rem; }
+    .choice { flex: 1 0 auto; }
+    label { flex: 1 0 auto; }
+    label span { padding-inline: .75rem; }
+    .views { flex-direction: column; align-items: center; gap: 1.75rem; }
+    figure { width: 100%; }
+  }
+</style>
+<header>
+  <div>
+    <h1>Eclipse<span>.</span> Dashboard review</h1>
+    <p>12 Dec 2026 · 22:00 UTC close · 4h forecast</p>
+  </div>
+  <div class="tools">
+    <div class="choice" role="group" aria-label="Screen size">
+      <label><input type="radio" id="desktop" name="device" checked><span>Desktop</span></label>
+      <label><input type="radio" id="phone" name="device"><span>Phone</span></label>
+    </div>
+    <div class="choice" role="group" aria-label="Show screenshots">
+      <label><input type="radio" id="before" name="view"><span>Before</span></label>
+      <label><input type="radio" id="both" name="view"><span>Both</span></label>
+      <label><input type="radio" id="after" name="view" checked><span>After</span></label>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="views desktop">
+    <figure class="before">
+      <figcaption><strong>Before</strong> <small>1440 × 930 viewport</small></figcaption>
+      <a href="before-desktop.png"><img src="before-desktop.png" width="1440" height="997" alt="Open the original desktop capture before the Eclipse redesign"></a>
+    </figure>
+    <figure class="after">
+      <figcaption><strong>After</strong> <small>1440 × 930 viewport</small></figcaption>
+      <a href="desktop.png"><img src="desktop.png" width="1440" height="1025" alt="Open the original desktop capture after the Eclipse redesign"></a>
+    </figure>
+  </div>
+  <div class="views phone">
+    <figure class="before">
+      <figcaption><strong>Before</strong> <small>390 × 844 viewport</small></figcaption>
+      <a href="before-phone.png"><img src="before-phone.png" width="390" height="977" alt="Open the original phone capture before the Eclipse redesign"></a>
+    </figure>
+    <figure class="after">
+      <figcaption><strong>After</strong> <small>390 × 844 viewport</small></figcaption>
+      <a href="phone.png"><img src="phone.png" width="390" height="1149" alt="Open the original phone capture after the Eclipse redesign"></a>
+    </figure>
+  </div>
+</main>
+<footer>
+  <nav aria-label="Additional dashboard views">
+    <a href="live-phone.png">Live trade on phone</a>
+    <a href="forecast-chart.png">Seven-day forecast</a>
+    <a href="warning-sample.png">Simulated warnings</a>
+    <a href="market.png">Market and intelligence</a>
+    <a href="alerts.png">Price alerts</a>
+  </nav>
+  <p>Open a screenshot for its original size. Both versions use the same saved quote and forecast inputs with a fixed browser clock. The full pages have different heights. Market and price alerts use a separate 13 December snapshot. The live example shows a Coinbase trade at 17:55 UTC that day.</p>
+</footer>
+<script>
+  if (matchMedia("(max-width: 760px)").matches) document.querySelector("#phone").checked = true;
+</script>
+</html>
