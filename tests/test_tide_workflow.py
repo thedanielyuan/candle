@@ -19,7 +19,7 @@ from candle.data.store import TableStore
 from candle.report import render
 from candle.tide import live, replay, service
 from candle.tide.feeds import SYMBOLS, _digest
-from candle.tide.frame import BARRIERS, HOUR
+from candle.tide.frame import BARRIERS
 from candle.tide.law import MODEL
 
 from .test_tide_law import END, SPLIT, laws, raw

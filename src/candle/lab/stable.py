@@ -1,6 +1,5 @@
 """Daily stablecoin supply changes from immutable observations of completed days."""
 
-import numpy as np
 import pandas as pd
 
 from candle.core import ContractError, check_time_index

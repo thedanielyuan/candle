@@ -7,8 +7,6 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-import pandas as pd
-
 from candle import __version__, data
 from candle.config import Settings
 from candle.core import utc_timestamp

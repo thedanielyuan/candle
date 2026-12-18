@@ -14,7 +14,6 @@ import jinja2
 from markupsafe import Markup
 
 from . import fmt
-
 from .outlook import hourly_view
 from .schema import normalize
 from .site import build_site_view

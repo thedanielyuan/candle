@@ -34,7 +34,6 @@ from candle.testing import (
     assert_forecast_contract,
     assert_no_lookahead,
     corrupt_after,
-    make_synthetic_dataset,
 )
 
 # ---------------------------------------------------------------------------------------
