@@ -11,5 +11,6 @@ build/
 /artifacts/
 /reports/
 
-# Design mockups from brainstorming sessions
+# Superpowers plugin: brainstorming mockups, and specs, plans and logs from past builds
 .superpowers/
+/docs/superpowers/
